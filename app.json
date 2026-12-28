@@ -7,11 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "voxa",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/images/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#301938"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.baheemferrell.voxa",
@@ -41,6 +36,14 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#301938"
+        }
+      ],
       "expo-router",
       "expo-secure-store",
       "expo-audio",
@@ -48,7 +51,9 @@
       "expo-asset",
       "./plugins/stripPushEntitlement.js",
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-splash-screen",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
