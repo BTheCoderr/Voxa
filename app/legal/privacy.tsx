@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { spacing } from '@/constants/theme';
+import { spacing, TRANSPARENT_HEADER_HEIGHT } from '@/constants/theme';
 
 export default function PrivacyScreen() {
   const insets = useSafeAreaInsets();
@@ -13,7 +13,7 @@ export default function PrivacyScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.body,
-          { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl },
+          { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.xl },
         ]}>
         <VoxaText variant="title">Privacy</VoxaText>
         <VoxaText variant="body" style={styles.p}>
@@ -85,11 +85,10 @@ export default function PrivacyScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   p: {
-    opacity: 0.92,
     lineHeight: 22,
   },
   h2: {

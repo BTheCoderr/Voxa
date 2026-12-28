@@ -1,47 +1,57 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import { Platform } from 'react-native';
+import type { ComponentProps } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { palette } from '@/constants/theme';
+import { palette, radii } from '@/constants/theme';
+
+type IconName = ComponentProps<typeof Ionicons>['name'];
+
+function tabIcon(name: IconName, activeName: IconName) {
+  return ({ color, focused }: { color: string; focused: boolean }) => (
+    <Ionicons name={focused ? activeName : name} size={24} color={color} />
+  );
+}
 
 export default function AppTabsLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: 'rgba(7, 10, 18, 0.94)',
-          borderTopColor: palette.frost,
-          height: Platform.select({ ios: 88, default: 68 }),
-          paddingTop: 8,
+          backgroundColor: palette.canvas,
+          borderTopColor: palette.line,
+          elevation: 0,
+          height: 68 + insets.bottom,
+          paddingTop: 6,
+          paddingHorizontal: 8,
         },
-        tabBarActiveTintColor: palette.cyan,
+        tabBarItemStyle: {
+          height: 56,
+          marginHorizontal: 4,
+          borderRadius: radii.md,
+          overflow: 'hidden',
+        },
+        tabBarActiveBackgroundColor: palette.selected,
+        tabBarActiveTintColor: palette.onSelected,
         tabBarInactiveTintColor: palette.textMuted,
         tabBarLabelStyle: {
+          fontSize: 12,
           fontWeight: '600',
         },
       }}>
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home-outline', 'home') }} />
       <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Practice',
-          tabBarIcon: ({ color, size }) => <Ionicons name="mic-outline" size={size} color={color} />,
-        }}
+        name="library"
+        options={{ title: 'Library', tabBarIcon: tabIcon('layers-outline', 'layers') }}
       />
       <Tabs.Screen
         name="progress"
-        options={{
-          title: 'Progress',
-          tabBarIcon: ({ color, size }) => <Ionicons name="pulse-outline" size={size} color={color} />,
-        }}
+        options={{ title: 'Progress', tabBarIcon: tabIcon('stats-chart-outline', 'stats-chart') }}
       />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ color, size }) => <Ionicons name="person-circle-outline" size={size} color={color} />,
-        }}
-      />
+      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tabIcon('person-outline', 'person') }} />
     </Tabs>
   );
 }

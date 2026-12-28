@@ -29,7 +29,7 @@ export function LiveTranscriptList({ messages }: Props) {
         <View
           key={m.id}
           style={[styles.bubble, m.role === 'user' ? styles.userBubble : styles.assistantBubble]}>
-          <VoxaText variant="caption" style={styles.label}>
+          <VoxaText variant="caption" style={[styles.label, m.role === 'user' ? styles.userText : styles.assistantText]}>
             {m.role === 'user' ? 'You' : 'Voxa'}
           </VoxaText>
           <VoxaText variant="body" style={m.role === 'user' ? styles.userText : styles.assistantText}>
@@ -65,22 +65,21 @@ const styles = StyleSheet.create({
   },
   userBubble: {
     alignSelf: 'flex-end',
-    backgroundColor: 'rgba(56, 217, 255, 0.12)',
+    backgroundColor: palette.selected,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(56, 217, 255, 0.35)',
+    borderColor: palette.selectedLine,
   },
   assistantBubble: {
     alignSelf: 'flex-start',
-    backgroundColor: palette.frost,
+    backgroundColor: palette.fill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
+    borderColor: palette.line,
   },
   label: {
     marginBottom: 4,
-    opacity: 0.85,
   },
   userText: {
-    color: palette.textPrimary,
+    color: palette.onSelected,
   },
   assistantText: {
     color: palette.textSecondary,

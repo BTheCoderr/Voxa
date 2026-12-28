@@ -24,7 +24,7 @@ export default function Index() {
     return (
       <GradientBackground>
         <View style={styles.boot}>
-          <ActivityIndicator size="large" color={palette.cyan} />
+          <ActivityIndicator size="large" color={palette.accent} />
           <VoxaText variant="body" style={styles.bootText}>
             Starting Voxa…
           </VoxaText>

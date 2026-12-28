@@ -18,7 +18,7 @@ export function AdaptiveDifficultyCard({ recommendation, onApplySuggested }: Pro
   const hasSuggestion = Boolean(recommendation.suggestedLevel);
 
   return (
-    <GlassPanel style={styles.card} intensity={34}>
+    <GlassPanel style={styles.card}>
       <VoxaText variant="caption" style={styles.overline}>
         Adaptive difficulty
       </VoxaText>
@@ -60,7 +60,7 @@ export function AdaptiveDifficultyCard({ recommendation, onApplySuggested }: Pro
 const styles = StyleSheet.create({
   card: { borderRadius: radii.xl },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: spacing.xs,
@@ -71,11 +71,11 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: spacing.sm,
     borderRadius: radii.md,
-    backgroundColor: palette.frost,
+    backgroundColor: palette.fill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
+    borderColor: palette.line,
   },
   metricValue: { color: palette.textPrimary, fontWeight: '800' },
-  note: { marginTop: spacing.md, opacity: 0.8 },
+  note: { marginTop: spacing.md },
   button: { marginTop: spacing.lg },
 });

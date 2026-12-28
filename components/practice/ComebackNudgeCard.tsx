@@ -14,7 +14,7 @@ type Props = {
 
 export function ComebackNudgeCard({ nudge, onStart, onDismiss }: Props) {
   return (
-    <GlassPanel style={styles.card} intensity={36}>
+    <GlassPanel style={styles.card}>
       <View style={styles.headerRow}>
         <View style={styles.copy}>
           <VoxaText variant="caption" style={styles.overline}>
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     borderRadius: radii.xl,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
+    borderColor: palette.selectedLine,
   },
   headerRow: {
     flexDirection: 'row',
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   },
   copy: { flex: 1 },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: spacing.xs,
@@ -89,7 +89,6 @@ const styles = StyleSheet.create({
   },
   footnote: {
     marginTop: spacing.sm,
-    opacity: 0.72,
   },
   pressed: {
     opacity: 0.65,

@@ -36,7 +36,7 @@ export function WeeklyCoachPlanCard({ plan, languageLabel, levelLabel, onStart }
   }%` as `${number}%`;
 
   return (
-    <GlassPanel style={styles.card} intensity={34}>
+    <GlassPanel style={styles.card}>
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           <VoxaText variant="caption" style={styles.overline}>
@@ -116,25 +116,25 @@ const styles = StyleSheet.create({
   card: { borderRadius: radii.xl },
   header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md },
   headerCopy: { flex: 1 },
-  overline: { color: palette.cyan, textTransform: 'uppercase', letterSpacing: 1.1, marginBottom: spacing.xs },
+  overline: { color: palette.accent, textTransform: 'uppercase', letterSpacing: 1.1, marginBottom: spacing.xs },
   summary: { marginTop: spacing.xs },
-  progressPill: { minWidth: 48, paddingHorizontal: 10, paddingVertical: 7, borderRadius: radii.full, alignItems: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: palette.cyanMuted, backgroundColor: 'rgba(56, 217, 255, 0.08)' },
-  progressText: { color: palette.cyan, fontWeight: '800' },
-  track: { height: 7, borderRadius: radii.full, backgroundColor: palette.frostStrong, overflow: 'hidden', marginTop: spacing.lg },
-  fill: { height: '100%', borderRadius: radii.full, backgroundColor: palette.cyan },
+  progressPill: { minWidth: 48, paddingHorizontal: 10, paddingVertical: 7, borderRadius: radii.full, alignItems: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: palette.selectedLine, backgroundColor: palette.selected },
+  progressText: { color: palette.selectedAccent, fontWeight: '800' },
+  track: { height: 7, borderRadius: radii.full, backgroundColor: palette.line, overflow: 'hidden', marginTop: spacing.lg },
+  fill: { height: '100%', borderRadius: radii.full, backgroundColor: palette.accent },
   items: { marginTop: spacing.lg, gap: spacing.sm },
-  item: { padding: spacing.md, borderRadius: radii.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.frostStrong, backgroundColor: palette.frost },
-  itemComplete: { opacity: 0.7 },
+  item: { padding: spacing.md, borderRadius: radii.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.line, backgroundColor: palette.fill },
+  itemComplete: { backgroundColor: 'transparent' },
   itemTop: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
-  numberWrap: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: palette.cyanMuted, backgroundColor: 'rgba(56, 217, 255, 0.08)' },
-  number: { color: palette.cyan, fontWeight: '800' },
+  numberWrap: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: palette.selectedLine, backgroundColor: palette.selected },
+  number: { color: palette.selectedAccent, fontWeight: '800' },
   itemCopy: { flex: 1 },
-  source: { color: palette.cyan, textTransform: 'uppercase', letterSpacing: 0.6, fontWeight: '700' },
+  source: { color: palette.accent, textTransform: 'uppercase', letterSpacing: 0.6, fontWeight: '700' },
   title: { color: palette.textPrimary, fontWeight: '700', marginTop: 2 },
   focus: { color: palette.textPrimary, fontWeight: '700', marginTop: spacing.md },
   mission: { marginTop: spacing.md, gap: 3 },
   missionLabel: { color: palette.textMuted, textTransform: 'uppercase', letterSpacing: 0.6 },
   button: { marginTop: spacing.md },
-  completeLabel: { color: palette.cyan, fontWeight: '700', marginTop: spacing.md },
-  footnote: { marginTop: spacing.lg, opacity: 0.8 },
+  completeLabel: { color: palette.accent, fontWeight: '700', marginTop: spacing.md },
+  footnote: { marginTop: spacing.lg },
 });

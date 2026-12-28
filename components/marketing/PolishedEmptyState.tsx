@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
-import { VoiceWaveDecoration } from '@/components/marketing/VoiceWaveDecoration';
 import { GlassPanel } from '@/components/ui/GlassPanel';
+import { VoiceWave } from '@/components/ui/VoiceWave';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { spacing } from '@/constants/theme';
 
@@ -16,7 +16,7 @@ type Props = {
 export function PolishedEmptyState({ title, body, footnote, compact }: Props) {
   return (
     <GlassPanel style={[styles.panel, compact && styles.panelCompact]}>
-      <VoiceWaveDecoration compact={!!compact} />
+      <VoiceWave style={styles.wave} />
       <VoxaText variant="lead" style={styles.title}>
         {title}
       </VoxaText>
@@ -35,6 +35,9 @@ export function PolishedEmptyState({ title, body, footnote, compact }: Props) {
 }
 
 const styles = StyleSheet.create({
+  wave: {
+    width: '72%',
+  },
   panel: {
     marginTop: spacing.md,
     gap: spacing.sm,
@@ -51,7 +54,6 @@ const styles = StyleSheet.create({
   },
   body: {
     textAlign: 'center',
-    opacity: 0.88,
     lineHeight: 22,
   },
   foot: {
@@ -59,7 +61,6 @@ const styles = StyleSheet.create({
   },
   footnote: {
     textAlign: 'center',
-    opacity: 0.55,
     lineHeight: 18,
   },
 });

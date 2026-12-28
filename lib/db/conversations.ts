@@ -352,6 +352,25 @@ export async function getCompletedConversationsBetween(
 }
 
 
+/** Completed sessions in every language, for weekly totals. */
+export async function getCompletedSessionTimes(
+  client: SupabaseClient<Database>,
+  userId: string,
+  from: string,
+  before: string,
+): Promise<Pick<ConversationHistoryItem, 'started_at' | 'ended_at'>[]> {
+  const { data, error } = await client
+    .from('conversations')
+    .select('started_at, ended_at')
+    .eq('user_id', userId)
+    .eq('status', 'completed')
+    .gte('ended_at', from)
+    .lt('ended_at', before);
+
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function getAdaptiveDifficultyData(
   client: SupabaseClient<Database>,
   userId: string,

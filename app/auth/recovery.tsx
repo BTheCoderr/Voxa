@@ -90,7 +90,7 @@ export default function PasswordRecoveryScreen() {
             styles.center,
             { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl },
           ]}>
-          <ActivityIndicator size="large" color={palette.cyan} />
+          <ActivityIndicator size="large" color={palette.accent} />
           <VoxaText variant="title">Preparing password reset…</VoxaText>
           <VoxaText variant="muted" style={styles.centerText}>
             Checking your secure recovery session.
@@ -172,7 +172,8 @@ export default function PasswordRecoveryScreen() {
 
           <VoxaButton
             title={phase === 'saving' ? 'Updating password…' : 'Update password'}
-            disabled={phase === 'saving' || !password || !confirm}
+            loading={phase === 'saving'}
+            disabled={ !password || !confirm}
             onPress={() => void savePassword()}
           />
           <BetaDisclaimer compact />
@@ -187,14 +188,14 @@ const styles = StyleSheet.create({
   wrap: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   centerText: {
@@ -205,9 +206,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderWidth: 1,
+    borderColor: palette.controlLine,
+    backgroundColor: palette.fill,
     color: palette.textPrimary,
     fontSize: 16,
   },

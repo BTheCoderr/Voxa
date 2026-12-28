@@ -146,7 +146,7 @@ export default function AuthCallbackScreen() {
           },
         ]}>
         {phase === 'working' || phase === 'redirecting' ? (
-          <ActivityIndicator size="large" color={palette.cyan} style={styles.spinner} />
+          <ActivityIndicator size="large" color={palette.accent} style={styles.spinner} />
         ) : null}
 
         <VoxaText variant="title" style={styles.title}>
@@ -176,7 +176,7 @@ export default function AuthCallbackScreen() {
 const styles = StyleSheet.create({
   wrap: {
     flex: 1,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
     justifyContent: 'center',
   },
@@ -188,7 +188,6 @@ const styles = StyleSheet.create({
   },
   body: {
     textAlign: 'center',
-    opacity: 0.9,
   },
   actions: {
     marginTop: spacing.lg,

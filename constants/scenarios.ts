@@ -10,6 +10,7 @@ export type ScenarioId =
   | 'dating';
 
 export type LaunchLanguage = 'english_business' | 'spanish' | 'mandarin';
+export type ScenarioTopic = 'work' | 'travel' | 'social';
 export type ScenarioDifficulty = 'Starter' | 'Intermediate' | 'Challenge';
 
 export type Scenario = {
@@ -20,6 +21,7 @@ export type Scenario = {
   focus: string;
   mission: string;
   difficulty: ScenarioDifficulty;
+  topic: ScenarioTopic;
   /** Languages this scenario is tuned for at launch */
   languages: LaunchLanguage[];
 };
@@ -28,6 +30,12 @@ export const LAUNCH_LANGUAGES: { id: LaunchLanguage; label: string; hint: string
   { id: 'english_business', label: 'Business English', hint: 'Meetings, interviews, professional tone' },
   { id: 'spanish', label: 'Spanish', hint: 'Natural conversational Spanish' },
   { id: 'mandarin', label: 'Mandarin', hint: 'Mandarin with pinyin when helpful' },
+];
+
+export const SCENARIO_TOPICS: { id: ScenarioTopic; label: string }[] = [
+  { id: 'work', label: 'Work' },
+  { id: 'travel', label: 'Travel' },
+  { id: 'social', label: 'Social' },
 ];
 
 export const SCENARIOS: Scenario[] = [
@@ -39,6 +47,7 @@ export const SCENARIOS: Scenario[] = [
     focus: 'Clear answers',
     mission: 'Practice a concise introduction, one accomplishment story, and one confident follow-up answer.',
     difficulty: 'Challenge',
+    topic: 'work',
     languages: ['english_business', 'spanish', 'mandarin'],
   },
   {
@@ -49,6 +58,7 @@ export const SCENARIOS: Scenario[] = [
     focus: 'Professional tone',
     mission: 'Make one point, disagree once without sounding harsh, and close with a clear next step.',
     difficulty: 'Challenge',
+    topic: 'work',
     languages: ['english_business', 'spanish', 'mandarin'],
   },
   {
@@ -59,6 +69,7 @@ export const SCENARIOS: Scenario[] = [
     focus: 'Conversation flow',
     mission: 'Open naturally, ask two useful follow-ups, and exit the conversation without an awkward stop.',
     difficulty: 'Intermediate',
+    topic: 'work',
     languages: ['english_business', 'spanish', 'mandarin'],
   },
   {
@@ -69,6 +80,7 @@ export const SCENARIOS: Scenario[] = [
     focus: 'Natural rhythm',
     mission: 'Keep a casual conversation moving for a few turns without overthinking every sentence.',
     difficulty: 'Starter',
+    topic: 'social',
     languages: ['english_business', 'spanish', 'mandarin'],
   },
   {
@@ -79,6 +91,7 @@ export const SCENARIOS: Scenario[] = [
     focus: 'Quick responses',
     mission: 'Handle a check-in problem, ask for clarification, and confirm the next step under light pressure.',
     difficulty: 'Intermediate',
+    topic: 'travel',
     languages: ['english_business', 'spanish', 'mandarin'],
   },
   {
@@ -89,6 +102,7 @@ export const SCENARIOS: Scenario[] = [
     focus: 'Everyday confidence',
     mission: 'Order, make one change politely, and handle a follow-up question without switching out of the conversation.',
     difficulty: 'Starter',
+    topic: 'travel',
     languages: ['english_business', 'spanish', 'mandarin'],
   },
   {
@@ -99,6 +113,7 @@ export const SCENARIOS: Scenario[] = [
     focus: 'Calm under pressure',
     mission: 'Clarify the problem, acknowledge frustration, and explain a solution in a calm, structured way.',
     difficulty: 'Challenge',
+    topic: 'work',
     languages: ['english_business', 'spanish', 'mandarin'],
   },
   {
@@ -109,6 +124,7 @@ export const SCENARIOS: Scenario[] = [
     focus: 'Useful phrases',
     mission: 'Ask for help, clarify one detail, and repeat back information so you know you understood it.',
     difficulty: 'Starter',
+    topic: 'travel',
     languages: ['english_business', 'spanish', 'mandarin'],
   },
   {
@@ -119,6 +135,7 @@ export const SCENARIOS: Scenario[] = [
     focus: 'Tone & spontaneity',
     mission: 'Keep the exchange light, ask a real follow-up, and respond naturally instead of rehearsing the “perfect” line.',
     difficulty: 'Intermediate',
+    topic: 'social',
     languages: ['english_business', 'spanish', 'mandarin'],
   },
 ];

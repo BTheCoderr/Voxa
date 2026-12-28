@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router';
 
+import { palette } from '@/constants/theme';
+
 export default function AppLayout() {
   return (
     <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
@@ -18,6 +20,8 @@ export default function AppLayout() {
           animation: 'slide_from_bottom',
         }}
       />
+      <Stack.Screen name="lesson-map" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="lesson/[lessonId]" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen
         name="history"
         options={{
@@ -25,7 +29,7 @@ export default function AppLayout() {
           headerShown: true,
           headerTransparent: true,
           headerTitle: '',
-          headerTintColor: '#F4F7FF',
+          headerTintColor: palette.textPrimary,
         }}
       />
       <Stack.Screen
@@ -34,7 +38,7 @@ export default function AppLayout() {
           headerShown: true,
           headerTransparent: true,
           headerTitle: '',
-          headerTintColor: '#F4F7FF',
+          headerTintColor: palette.textPrimary,
           animation: 'slide_from_right',
         }}
       />
@@ -45,7 +49,7 @@ export default function AppLayout() {
           headerShown: true,
           headerTransparent: true,
           headerTitle: '',
-          headerTintColor: '#F4F7FF',
+          headerTintColor: palette.textPrimary,
         }}
       />
       <Stack.Screen
@@ -55,7 +59,7 @@ export default function AppLayout() {
           headerShown: true,
           headerTransparent: true,
           headerTitle: '',
-          headerTintColor: '#F4F7FF',
+          headerTintColor: palette.textPrimary,
         }}
       />
       <Stack.Screen
@@ -65,7 +69,7 @@ export default function AppLayout() {
           headerShown: true,
           headerTransparent: true,
           headerTitle: '',
-          headerTintColor: '#F4F7FF',
+          headerTintColor: palette.textPrimary,
         }}
       />
     </Stack>
