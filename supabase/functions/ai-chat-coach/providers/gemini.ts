@@ -1,3 +1,4 @@
+import { normalizeProviderSecretOrThrow } from "../envNormalize.ts";
 import type { ChatCoachResponse, CoachProviderParams, CoachSkillTag } from "./types.ts";
 
 const COACH_SKILL_TAGS = new Set<CoachSkillTag>([
@@ -79,8 +80,9 @@ export async function callGeminiCoach(
   apiKey: string,
   model = "gemini-2.0-flash-lite",
 ): Promise<ChatCoachResponse> {
+  const key = normalizeProviderSecretOrThrow(apiKey, "GEMINI_API_KEY");
   const url =
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
 
   const contents = params.messages.map((m) => ({
     role: m.role === "assistant" ? "model" : "user",

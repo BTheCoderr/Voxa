@@ -13,6 +13,7 @@ type Props = Omit<TextProps, 'role'> & {
 export function VoxaText({ variant = 'body', tone = 'default', style, children, ...rest }: Props) {
   const appearance = useVoxaAppearance();
   const onDark = tone === 'onDark' || appearance === 'immersive';
+  const softOnDark = onDark && (variant === 'muted' || variant === 'caption' || variant === 'lead');
   const mapped = {
     hero: styles.hero,
     title: styles.title,
@@ -25,7 +26,7 @@ export function VoxaText({ variant = 'body', tone = 'default', style, children, 
   return (
     <Text
       allowFontScaling
-      style={[mapped, onDark ? styles.onDark : null, style]}
+      style={[mapped, onDark ? styles.onDark : null, softOnDark ? styles.onDarkSoft : null, style]}
       {...rest}>
       {children}
     </Text>
@@ -84,5 +85,8 @@ const styles = {
   },
   onDark: {
     color: colors.ivory,
+  },
+  onDarkSoft: {
+    color: colors.lavender,
   },
 };

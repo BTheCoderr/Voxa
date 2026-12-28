@@ -43,4 +43,5 @@ yarn-error.*
 
 # QA captures and design prototypes (not shipped)
 visual-review/*.png
+screen-audit/captures/
 design-handoff/

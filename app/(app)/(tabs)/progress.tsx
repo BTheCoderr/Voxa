@@ -433,7 +433,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    backgroundColor: palette.pillBg,
   },
   xpPillText: {
     color: palette.cyan,

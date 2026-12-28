@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router';
 
+import { stackAnimation } from '@/lib/navigation/stackAnimation';
+
 export default function LegalLayout() {
   return (
     <Stack
@@ -8,7 +10,7 @@ export default function LegalLayout() {
         headerTransparent: true,
         headerTitle: '',
         headerTintColor: '#F4F7FF',
-        animation: 'slide_from_right',
+        animation: stackAnimation('slide_from_right'),
       }}
     />
   );

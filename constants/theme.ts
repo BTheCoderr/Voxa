@@ -21,8 +21,11 @@ export const palette = {
   deepIndigo: colors.lavender,
   indigo: colors.panel,
   electricBlue: colors.grape,
+  /** @deprecated Use `colors.grape` on ivory or `immersive.accent` on plum — legacy alias */
   cyan: colors.grape,
   cyanMuted: 'rgba(112, 44, 134, 0.28)',
+  pillBg: 'rgba(112, 44, 134, 0.1)',
+  pillBgStrong: 'rgba(112, 44, 134, 0.14)',
   frost: 'rgba(48, 25, 56, 0.06)',
   frostStrong: 'rgba(48, 25, 56, 0.14)',
   textPrimary: colors.plum,

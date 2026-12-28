@@ -1,3 +1,8 @@
+import {
+  coachRetryDelayMs,
+  shouldRetryCoachRequest,
+  waitForCoachRetry,
+} from '@/lib/ai/chatCoachRetry';
 import { env } from '@/lib/env';
 import { isCoachSkillTag } from '@/lib/progress/coachSkills';
 import type {
@@ -35,49 +40,86 @@ export async function fetchChatCoachReply(
     headers.apikey = env.supabaseAnonKey;
   }
 
-  const res = await fetch(env.aiChatCoachUrl, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(input),
-  });
+  const maxAttempts = 2;
+  let lastFailure: { status: number; code?: string; message: string } | null = null;
 
-  const raw = await res.text();
-  let json: Record<string, unknown> | undefined;
-  try {
-    json = raw ? (JSON.parse(raw) as Record<string, unknown>) : undefined;
-  } catch {
-    json = undefined;
-  }
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const res = await fetch(env.aiChatCoachUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(input),
+    });
 
-  if (!res.ok) {
-    const err = json as ErrorBody | undefined;
-    const code = typeof err?.code === 'string' ? err.code : undefined;
+    const raw = await res.text();
+    let json: Record<string, unknown> | undefined;
+    try {
+      json = raw ? (JSON.parse(raw) as Record<string, unknown>) : undefined;
+    } catch {
+      json = undefined;
+    }
 
-    if (res.status === 401 || res.status === 403) {
-      throw new Error('Please sign in again.');
-    }
-    if (code === 'invalid_payload' || code === 'invalid_body') {
-      throw new Error('Could not send your message. Try again.');
-    }
-    if (code === 'provider_error' || res.status === 502 || res.status === 503 || res.status === 504) {
-      throw new Error('The AI coach is temporarily unavailable. Try again in a moment.');
-    }
-    if (code === 'usage_quota_error') {
-      throw new Error('The AI coach is temporarily unavailable. Try again in a moment.');
-    }
-    if (res.status === 429) {
-      if (code === 'ai_daily_limit' && typeof err?.error === 'string') {
-        throw new Error(err.error);
+    if (!res.ok) {
+      const err = json as ErrorBody | undefined;
+      const code = typeof err?.code === 'string' ? err.code : undefined;
+      const serverMessage = typeof err?.error === 'string' ? err.error : undefined;
+
+      if (shouldRetryCoachRequest(res.status, code) && attempt < maxAttempts) {
+        await waitForCoachRetry(coachRetryDelayMs(attempt));
+        continue;
       }
-      throw new Error('The AI coach is busy. Wait a few seconds and try again.');
+
+      if (res.status === 401 || res.status === 403) {
+        throw new Error('Please sign in again.');
+      }
+      if (code === 'invalid_payload' || code === 'invalid_body') {
+        throw new Error('Could not send your message. Try again.');
+      }
+      if (code === 'usage_quota_error') {
+        throw new Error('The AI coach is temporarily unavailable. Try again in a moment.');
+      }
+      if (res.status === 429) {
+        if (code === 'ai_daily_limit' && serverMessage) {
+          throw new Error(serverMessage);
+        }
+        throw new Error('The AI coach is busy. Wait a few seconds and try again.');
+      }
+      if (code === 'provider_error' || res.status === 502 || res.status === 503 || res.status === 504) {
+        const base = 'The AI coach is temporarily unavailable.';
+        throw new Error(
+          attempt > 1
+            ? `${base} Tap Send to try again.`
+            : `${base} Try again in a moment.`,
+        );
+      }
+
+      lastFailure = {
+        status: res.status,
+        code,
+        message: serverMessage ?? 'request_failed',
+      };
+      throw new Error('Could not reach the AI coach. Check your connection and try again.');
     }
 
-    throw new Error('Could not reach the AI coach. Check your connection and try again.');
+    if (!json) {
+      if (attempt < maxAttempts) {
+        await waitForCoachRetry(coachRetryDelayMs(attempt));
+        continue;
+      }
+      throw new Error('Empty response from ai-chat-coach function.');
+    }
+
+    lastFailure = null;
+    return parseChatCoachSuccess(json);
   }
 
-  if (!json) {
-    throw new Error('Empty response from ai-chat-coach function.');
-  }
+  throw new Error(
+    lastFailure
+      ? 'Could not reach the AI coach. Check your connection and try again.'
+      : 'The AI coach is temporarily unavailable. Tap Send to try again.',
+  );
+}
+
+function parseChatCoachSuccess(json: Record<string, unknown>): ChatCoachResponse {
 
   const reply = json.reply;
   const encouragement = json.encouragement;

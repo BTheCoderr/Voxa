@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
   },
   chipActive: {
     borderColor: palette.cyan,
-    backgroundColor: 'rgba(56, 217, 255, 0.12)',
+    backgroundColor: 'palette.pillBgStrong',
   },
   chipText: {
     color: palette.textSecondary,

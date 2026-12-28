@@ -3,8 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, radii, spacing } from '@/constants/theme';
+import { colors, radii, spacing } from '@/constants/theme';
 import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers/types';
+import { useThemeSurface } from '@/lib/ui/surfaces';
 
 type Props = {
   review: SessionCoachReview;
@@ -25,21 +26,27 @@ export function CoachRecap({
   onHistory,
   onDone,
 }: Props) {
+  const surface = useThemeSurface();
+
   return (
-    <GlassPanel style={styles.panel} intensity={34}>
-      <VoxaText variant="caption" style={styles.overline}>
+    <GlassPanel style={styles.panel}>
+      <VoxaText variant="caption" style={[styles.overline, { color: surface.accent }]}>
         Coach recap
       </VoxaText>
       <VoxaText variant="title">{review.headline}</VoxaText>
 
       <View style={styles.coachGrid}>
-        <CoachPoint label="What worked" body={review.strength} />
-        <CoachPoint label="Work on next" body={review.focus} />
+        <CoachPoint label="What worked" body={review.strength} accent={surface.accent} />
+        <CoachPoint label="Work on next" body={review.focus} accent={surface.accent} />
       </View>
 
       {correction?.improved ? (
-        <View style={styles.correction}>
-          <VoxaText variant="caption" style={styles.pointLabel}>
+        <View
+          style={[
+            styles.correction,
+            { backgroundColor: surface.correctionBg, borderColor: surface.correctionBorder },
+          ]}>
+          <VoxaText variant="caption" style={[styles.pointLabel, { color: surface.accent }]}>
             Keep this phrase
           </VoxaText>
           {correction.original ? (
@@ -54,9 +61,13 @@ export function CoachRecap({
         </View>
       ) : null}
 
-      <View style={styles.nextMission}>
-        <View style={styles.nextBadge}>
-          <VoxaText variant="caption" style={styles.nextBadgeText}>
+      <View
+        style={[
+          styles.nextMission,
+          { backgroundColor: surface.pillBg, borderColor: surface.pillBorder },
+        ]}>
+        <View style={[styles.nextBadge, { backgroundColor: surface.pillBg, borderColor: surface.pillBorder }]}>
+          <VoxaText variant="caption" style={[styles.nextBadgeText, { color: surface.accent }]}>
             Next mission
           </VoxaText>
         </View>
@@ -80,10 +91,18 @@ export function CoachRecap({
   );
 }
 
-function CoachPoint({ label, body }: { label: string; body: string }) {
+function CoachPoint({
+  label,
+  body,
+  accent,
+}: {
+  label: string;
+  body: string;
+  accent: string;
+}) {
   return (
     <View style={styles.point}>
-      <VoxaText variant="caption" style={styles.pointLabel}>
+      <VoxaText variant="caption" style={[styles.pointLabel, { color: accent }]}>
         {label}
       </VoxaText>
       <VoxaText variant="body">{body}</VoxaText>
@@ -94,12 +113,12 @@ function CoachPoint({ label, body }: { label: string; body: string }) {
 const styles = StyleSheet.create({
   panel: {
     borderRadius: radii.xl,
+    gap: spacing.xs,
   },
   overline: {
-    color: palette.cyan,
     textTransform: 'uppercase',
     letterSpacing: 1.3,
-    marginBottom: spacing.xs,
+    fontWeight: '700',
   },
   coachGrid: {
     gap: spacing.md,
@@ -109,7 +128,6 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   pointLabel: {
-    color: palette.cyan,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.6,
@@ -119,9 +137,7 @@ const styles = StyleSheet.create({
     gap: 4,
     padding: spacing.md,
     borderRadius: radii.md,
-    backgroundColor: palette.frost,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
   },
   original: {
     textDecorationLine: 'line-through',
@@ -133,9 +149,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     padding: spacing.md,
     borderRadius: radii.lg,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
     gap: spacing.sm,
   },
   nextBadge: {
@@ -143,10 +157,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     paddingHorizontal: 9,
     paddingVertical: 4,
-    backgroundColor: 'rgba(56, 217, 255, 0.1)',
+    borderWidth: StyleSheet.hairlineWidth,
   },
   nextBadgeText: {
-    color: palette.cyan,
     fontWeight: '700',
     textTransform: 'uppercase',
   },
@@ -163,7 +176,7 @@ const styles = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: palette.textMuted,
+    backgroundColor: colors.line,
   },
   primary: {
     marginTop: spacing.lg,

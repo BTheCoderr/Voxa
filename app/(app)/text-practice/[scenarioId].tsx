@@ -8,7 +8,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +20,7 @@ import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
+import { VoxaTextInput } from '@/components/ui/VoxaTextInput';
 import { VoxaText } from '@/components/ui/VoxaText';
 import type { Scenario, ScenarioId } from '@/constants/scenarios';
 import { getScenario } from '@/constants/scenarios';
@@ -55,6 +55,7 @@ import { fromApiLearningPath, toApiLearningPath } from '@/lib/realtime/learningP
 import type { UserLevel } from '@/lib/realtime/types';
 import { supabase } from '@/lib/supabase/client';
 import { fetchTtsAudio, getTtsUserErrorMessage, playBase64Audio } from '@/lib/tts/elevenLabsTts';
+import { immersiveSurface, useThemeSurface } from '@/lib/ui/surfaces';
 
 const XP_FOR_SESSION = 20;
 
@@ -91,6 +92,7 @@ function TextSessionActive({
   coachingMission,
 }: TextSessionActiveProps) {
   const insets = useSafeAreaInsets();
+  const surface = useThemeSurface();
   const { addXpFromSession } = useProgress();
   const listRef = useRef<ScrollView>(null);
   const sessionGoal = coachingMission?.trim() || coachingFocus?.trim() || undefined;
@@ -291,6 +293,8 @@ function TextSessionActive({
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not reach the AI coach.';
       setErrorMessage(msg);
+      setDraft(text);
+      setMessages(messages);
     } finally {
       setBusy(false);
     }
@@ -482,7 +486,7 @@ function TextSessionActive({
                 }
               }}
               hitSlop={12}>
-              <VoxaText variant="caption" style={styles.close}>
+              <VoxaText variant="caption" style={[styles.close, { color: surface.link }]}>
                 {sessionActive ? 'End' : 'Close'}
               </VoxaText>
             </Pressable>
@@ -494,7 +498,7 @@ function TextSessionActive({
             </VoxaText>
             <VoxaText variant="title">{scenario.title}</VoxaText>
             <VoxaText variant="muted">{scenario.subtitle}</VoxaText>
-            <VoxaText variant="caption" style={styles.levelHint}>
+            <VoxaText variant="caption" style={[styles.levelHint, { color: surface.accent }]}>
               {practiceLevelLabel(userLevel)} · adaptive coaching
             </VoxaText>
             <BetaDisclaimer compact />
@@ -531,12 +535,12 @@ function TextSessionActive({
                     Type or dictate your line. Voxa will reply, correct you gently, and help you sound more
                     natural.
                   </VoxaText>
-                  <VoxaText variant="caption" style={styles.helperMuted}>
-                    Text practice — not full voice conversation. Tap &quot;Hear this response&quot; after a reply
-                    for optional playback.
+                  <VoxaText variant="caption">
+                    Optional: tap Hear this response after a reply for playback. Choose live voice from the library
+                    when it is enabled for your build.
                   </VoxaText>
                   {errorMessage ? (
-                    <VoxaText variant="body" style={styles.error}>
+                    <VoxaText variant="body" style={[styles.error, { color: surface.danger }]}>
                       {errorMessage}
                     </VoxaText>
                   ) : null}
@@ -570,24 +574,22 @@ function TextSessionActive({
                   />
                   <View style={styles.bottomDock}>
                     {errorMessage ? (
-                      <VoxaText variant="body" style={styles.error}>
+                      <VoxaText variant="body" style={{ color: surface.danger }}>
                         {errorMessage}
                       </VoxaText>
                     ) : null}
                     {busy ? (
                       <View style={styles.rowCenter}>
-                        <ActivityIndicator color={palette.cyan} />
+                        <ActivityIndicator color={surface.spinner} />
                         <VoxaText variant="body">Voxa is thinking…</VoxaText>
                       </View>
                     ) : null}
                     <View style={styles.composer}>
-                      <TextInput
+                      <VoxaTextInput
                         value={draft}
                         onChangeText={setDraft}
                         placeholder="Type or dictate your line…"
-                        placeholderTextColor={palette.textMuted}
                         multiline
-                        style={styles.input}
                         editable={!busy}
                       />
                       <VoxaButton
@@ -667,7 +669,7 @@ export default function TextPracticeScreen() {
     return (
       <GradientBackground appearance="immersive">
         <View style={[styles.center, { padding: spacing.xl }]}>
-          <ActivityIndicator color={palette.cyan} />
+          <ActivityIndicator color={immersiveSurface.spinner} />
         </View>
       </GradientBackground>
     );
@@ -698,7 +700,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   close: {
-    color: palette.cyan,
     fontWeight: '600',
   },
   header: {
@@ -712,12 +713,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   levelHint: {
-    color: palette.cyan,
     fontWeight: '700',
-  },
-  helperMuted: {
-    marginTop: spacing.sm,
-    opacity: 0.75,
   },
   gap: {
     marginTop: spacing.md,
@@ -734,27 +730,13 @@ const styles = StyleSheet.create({
   composer: {
     gap: spacing.sm,
   },
-  input: {
-    minHeight: 48,
-    maxHeight: 120,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
-    fontWeight: '700',
-    fontSize: 16,
-  },
   sendBtn: {},
   rowCenter: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
   },
-  error: {
-    color: palette.danger,
-  },
+  error: {},
   voiceRow: {
     gap: spacing.xs,
   },

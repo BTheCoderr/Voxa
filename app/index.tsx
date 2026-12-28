@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, spacing } from '@/constants/theme';
+import { colors, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { getOnboardingComplete } from '@/lib/onboarding/storage';
 
@@ -24,7 +24,7 @@ export default function Index() {
     return (
       <GradientBackground>
         <View style={styles.boot}>
-          <ActivityIndicator size="large" color={palette.cyan} />
+          <ActivityIndicator size="large" color={colors.grape} />
           <VoxaText variant="body" style={styles.bootText}>
             Starting Voxa…
           </VoxaText>

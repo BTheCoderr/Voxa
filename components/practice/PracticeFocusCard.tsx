@@ -2,7 +2,8 @@ import { StyleSheet } from 'react-native';
 
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, radii, spacing } from '@/constants/theme';
+import { spacing } from '@/constants/theme';
+import { useThemeSurface } from '@/lib/ui/surfaces';
 
 type Props = {
   focus?: string | null;
@@ -10,14 +11,15 @@ type Props = {
 };
 
 export function PracticeFocusCard({ focus, mission }: Props) {
+  const surface = useThemeSurface();
   const cleanFocus = focus?.trim();
   const cleanMission = mission?.trim();
 
   if (!cleanFocus && !cleanMission) return null;
 
   return (
-    <GlassPanel style={styles.card} intensity={34}>
-      <VoxaText variant="caption" style={styles.overline}>
+    <GlassPanel style={styles.card}>
+      <VoxaText variant="caption" style={[styles.overline, { color: surface.accent }]}>
         Coach focus
       </VoxaText>
       {cleanFocus ? (
@@ -36,18 +38,14 @@ export function PracticeFocusCard({ focus, mission }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: radii.lg,
-    borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.06)',
+    gap: spacing.xs,
   },
   overline: {
-    color: palette.cyan,
     textTransform: 'uppercase',
     letterSpacing: 1,
-    marginBottom: spacing.xs,
+    fontWeight: '700',
   },
   focus: {
-    color: palette.textPrimary,
     fontWeight: '700',
   },
   mission: {

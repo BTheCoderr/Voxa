@@ -41,14 +41,16 @@ export function VoxaButton({
         styles.base,
         variant === 'primary' && styles.primary,
         variant === 'ghost' && styles.ghost,
-        variant === 'subtle' && styles.subtle,
+        variant === 'subtle' && (appearance === 'immersive' ? styles.subtleImmersive : styles.subtle),
         pressed && !isDisabled && styles.pressed,
         isDisabled && styles.disabled,
         containerStyle,
       ]}
       {...rest}>
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? colors.plum : colors.grape} />
+        <ActivityIndicator
+          color={variant === 'primary' ? colors.plum : appearance === 'immersive' ? colors.apricot : colors.grape}
+        />
       ) : (
         <Text
           style={[
@@ -57,6 +59,7 @@ export function VoxaButton({
             variant === 'ghost' && styles.ghostLabel,
             variant === 'ghost' && { color: ghostColor },
             variant === 'subtle' && styles.subtleLabel,
+            variant === 'subtle' && appearance === 'immersive' && styles.subtleLabelImmersive,
             textStyle,
           ]}>
           {title}
@@ -86,6 +89,13 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     backgroundColor: colors.lavender,
   },
+  subtleImmersive: {
+    minHeight: 48,
+    borderRadius: radii.md,
+    backgroundColor: colors.panel,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(239, 217, 236, 0.35)',
+  },
   label: {
     fontSize: typography.sizes.lead,
     fontWeight: '700',
@@ -99,6 +109,9 @@ const styles = StyleSheet.create({
   },
   subtleLabel: {
     color: colors.plum,
+  },
+  subtleLabelImmersive: {
+    color: colors.ivory,
   },
   pressed: {
     transform: [{ scale: 0.98 }],

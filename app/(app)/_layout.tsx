@@ -1,21 +1,23 @@
 import { Stack } from 'expo-router';
 
+import { stackAnimation } from '@/lib/navigation/stackAnimation';
+
 export default function AppLayout() {
   return (
-    <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+    <Stack screenOptions={{ headerShown: false, animation: stackAnimation('fade') }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen
         name="text-practice/[scenarioId]"
         options={{
           presentation: 'fullScreenModal',
-          animation: 'slide_from_bottom',
+          animation: stackAnimation('slide_from_bottom'),
         }}
       />
       <Stack.Screen
         name="conversation/[scenarioId]"
         options={{
           presentation: 'fullScreenModal',
-          animation: 'slide_from_bottom',
+          animation: stackAnimation('slide_from_bottom'),
         }}
       />
       <Stack.Screen
@@ -35,7 +37,7 @@ export default function AppLayout() {
           headerTransparent: true,
           headerTitle: '',
           headerTintColor: '#301938',
-          animation: 'slide_from_right',
+          animation: stackAnimation('slide_from_right'),
         }}
       />
       <Stack.Screen
@@ -62,7 +64,7 @@ export default function AppLayout() {
         name="plus"
         options={{
           presentation: 'fullScreenModal',
-          animation: 'slide_from_bottom',
+          animation: stackAnimation('slide_from_bottom'),
         }}
       />
       <Stack.Screen
@@ -70,7 +72,7 @@ export default function AppLayout() {
         options={{
           presentation: 'modal',
           headerShown: false,
-          animation: 'slide_from_bottom',
+          animation: stackAnimation('slide_from_bottom'),
         }}
       />
       <Stack.Screen

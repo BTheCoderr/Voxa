@@ -20,6 +20,14 @@ import { callGeminiCoach } from "./providers/gemini.ts";
 import { callGroqCoach } from "./providers/groq.ts";
 import type { ChatCoachResponse } from "./providers/types.ts";
 import {
+  diagnosticsFlags,
+  normalizeModelId,
+  normalizeProviderSecret,
+  normalizeProviderSecretOrThrow,
+  providerSecretHealth,
+} from "./envNormalize.ts";
+import { classifyProviderFailure, shouldFallbackToSecondary } from "./providerErrors.ts";
+import {
   AI_DAILY_LIMIT_MESSAGE,
   envInt,
   getCompletedSessionsToday,
@@ -168,29 +176,8 @@ function resolveFallbackProvider(primary: ProviderName): ProviderName {
 }
 
 function providerConfigured(name: ProviderName): boolean {
-  if (name === "groq") return Boolean(Deno.env.get("GROQ_API_KEY")?.trim());
-  return Boolean(Deno.env.get("GEMINI_API_KEY")?.trim());
-}
-
-function isRetriableProviderError(e: unknown): boolean {
-  const msg = e instanceof Error ? e.message : String(e);
-  if (/timeout|timed out|abort/i.test(msg)) return true;
-  if (/\berror (401|403|429|500|502|503|504)\b/i.test(msg)) return true;
-  if (/fetch failed|network|econnreset|enotfound|socket hang up/i.test(msg)) return true;
-  if (/invalid api key|invalid_api_key|unauthorized|authentication/i.test(msg)) return true;
-  if (/rate.?limit|overloaded|unavailable|resource.?exhausted/i.test(msg)) return true;
-  return false;
-}
-
-/** Groq primary: also fall back on malformed model output (invalid JSON, missing reply). */
-function shouldFallbackToSecondary(e: unknown): boolean {
-  if (isRetriableProviderError(e)) return true;
-  if (e instanceof SyntaxError) return true;
-  const msg = e instanceof Error ? e.message : String(e);
-  if (/missing reply|invalid json|unexpected token|empty content|json\.parse|malformed/i.test(msg)) {
-    return true;
-  }
-  return false;
+  const raw = name === "groq" ? Deno.env.get("GROQ_API_KEY") : Deno.env.get("GEMINI_API_KEY");
+  return Boolean(raw?.trim());
 }
 
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -219,15 +206,41 @@ async function callProvider(
   const params = { ...body, systemPrompt, maxOutputTokens };
 
   if (name === "groq") {
-    const key = Deno.env.get("GROQ_API_KEY")?.trim();
-    if (!key) throw new Error("Missing GROQ_API_KEY");
-    const model = Deno.env.get("GROQ_MODEL")?.trim() || undefined;
+    const rawGroq = Deno.env.get("GROQ_API_KEY");
+    const normalizedGroq = normalizeProviderSecret(rawGroq, "GROQ_API_KEY");
+    if (normalizedGroq.ok && normalizedGroq.diagnostics) {
+      const d = normalizedGroq.diagnostics;
+      if (d.hadUtf8Bom || d.hadWrappingQuotes || d.hadLeadingOrTrailingWhitespace) {
+        console.warn(JSON.stringify({
+          event: "ai_coach_groq_key_normalized",
+          hadUtf8Bom: d.hadUtf8Bom,
+          hadWrappingQuotes: d.hadWrappingQuotes,
+          hadLeadingOrTrailingWhitespace: d.hadLeadingOrTrailingWhitespace,
+          lengthAfterNormalize: d.lengthAfterNormalize,
+        }));
+      }
+    }
+    const key = normalizeProviderSecretOrThrow(rawGroq, "GROQ_API_KEY");
+    const model = normalizeModelId(Deno.env.get("GROQ_MODEL"), "llama-3.1-8b-instant");
     return callGroqCoach(params, key, model);
   }
 
-  const key = Deno.env.get("GEMINI_API_KEY")?.trim();
-  if (!key) throw new Error("Missing GEMINI_API_KEY");
-  const model = Deno.env.get("GEMINI_MODEL")?.trim() || undefined;
+  const rawGemini = Deno.env.get("GEMINI_API_KEY");
+  const normalizedGemini = normalizeProviderSecret(rawGemini, "GEMINI_API_KEY");
+  if (normalizedGemini.ok && normalizedGemini.diagnostics) {
+    const d = normalizedGemini.diagnostics;
+    if (d.hadUtf8Bom || d.hadWrappingQuotes || d.hadLeadingOrTrailingWhitespace) {
+      console.warn(JSON.stringify({
+        event: "ai_coach_gemini_key_normalized",
+        hadUtf8Bom: d.hadUtf8Bom,
+        hadWrappingQuotes: d.hadWrappingQuotes,
+        hadLeadingOrTrailingWhitespace: d.hadLeadingOrTrailingWhitespace,
+        lengthAfterNormalize: d.lengthAfterNormalize,
+      }));
+    }
+  }
+  const key = normalizeProviderSecretOrThrow(rawGemini, "GEMINI_API_KEY");
+  const model = normalizeModelId(Deno.env.get("GEMINI_MODEL"), "gemini-2.0-flash-lite");
   return callGeminiCoach(params, key, model);
 }
 
@@ -261,10 +274,13 @@ async function runCoachWithFallback(
     if (!providerConfigured(fallback) || !shouldFallbackToSecondary(primaryError)) {
       throw primaryError;
     }
-    console.warn(
-      `Primary provider ${primary} failed; falling back to ${fallback}:`,
-      primaryError instanceof Error ? primaryError.message : primaryError,
-    );
+    console.warn(JSON.stringify({
+      event: "ai_coach_primary_provider_failed",
+      primary,
+      fallback,
+      failureClass: classifyProviderFailure(primaryError),
+      groqKeyFlags: primary === "groq" ? diagnosticsFlags(Deno.env.get("GROQ_API_KEY")) : undefined,
+    }));
     const result = await withTimeout(
       callProvider(fallback, body, systemPrompt, maxOutputTokens),
       COACH_TIMEOUT_MS,
@@ -276,17 +292,19 @@ async function runCoachWithFallback(
 function healthResponse(): Response {
   const primary = resolvePrimaryProvider();
   const fallback = resolveFallbackProvider(primary);
-  const geminiConfigured = providerConfigured("gemini");
-  const groqConfigured = providerConfigured("groq");
+  const groqHealth = providerSecretHealth(Deno.env.get("GROQ_API_KEY"));
+  const geminiHealth = providerSecretHealth(Deno.env.get("GEMINI_API_KEY"));
+  const groqCallable = groqHealth === "ok";
+  const geminiCallable = geminiHealth === "ok";
 
   return jsonResponse({
-    ok: geminiConfigured || groqConfigured,
+    ok: groqCallable || geminiCallable,
     primaryProvider: primary,
     fallbackProvider: fallback,
-    fallbackAvailable: providerConfigured(fallback),
+    fallbackAvailable: fallback === "groq" ? groqCallable : geminiCallable,
     providers: {
-      gemini: geminiConfigured ? "configured" : "missing",
-      groq: groqConfigured ? "configured" : "missing",
+      groq: groqHealth,
+      gemini: geminiHealth,
     },
   });
 }
@@ -421,6 +439,9 @@ Deno.serve(async (req) => {
       event: "ai_coach_provider_error",
       userId,
       scenarioId: body.scenarioId,
+      failureClass: classifyProviderFailure(e),
+      groqKeyFlags: diagnosticsFlags(Deno.env.get("GROQ_API_KEY")),
+      geminiKeyFlags: diagnosticsFlags(Deno.env.get("GEMINI_API_KEY")),
       message: e instanceof Error ? e.message : String(e),
     }));
     return errorResponse(

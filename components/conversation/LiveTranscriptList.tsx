@@ -1,14 +1,17 @@
-import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, radii, spacing } from '@/constants/theme';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { VoxaText } from '@/components/ui/VoxaText';
+import { radii, spacing } from '@/constants/theme';
 import type { TranscriptMessage } from '@/lib/realtime/voiceSessionTypes';
+import { useThemeSurface } from '@/lib/ui/surfaces';
 
 type Props = {
   messages: TranscriptMessage[];
 };
 
 export function LiveTranscriptList({ messages }: Props) {
+  const surface = useThemeSurface();
+
   if (messages.length === 0) {
     return (
       <View style={styles.empty}>
@@ -28,11 +31,24 @@ export function LiveTranscriptList({ messages }: Props) {
       {[...messages].reverse().map((m) => (
         <View
           key={m.id}
-          style={[styles.bubble, m.role === 'user' ? styles.userBubble : styles.assistantBubble]}>
+          style={[
+            styles.bubble,
+            m.role === 'user'
+              ? {
+                  alignSelf: 'flex-end',
+                  backgroundColor: surface.bubbleUserBg,
+                  borderColor: surface.bubbleUserBorder,
+                }
+              : {
+                  alignSelf: 'flex-start',
+                  backgroundColor: surface.bubbleAssistantBg,
+                  borderColor: surface.bubbleAssistantBorder,
+                },
+          ]}>
           <VoxaText variant="caption" style={styles.label}>
             {m.role === 'user' ? 'You' : 'Voxa'}
           </VoxaText>
-          <VoxaText variant="body" style={m.role === 'user' ? styles.userText : styles.assistantText}>
+          <VoxaText variant="body">
             {m.text}
             {m.partial ? '…' : ''}
           </VoxaText>
@@ -62,27 +78,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     maxWidth: '92%',
-  },
-  userBubble: {
-    alignSelf: 'flex-end',
-    backgroundColor: 'rgba(56, 217, 255, 0.12)',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(56, 217, 255, 0.35)',
-  },
-  assistantBubble: {
-    alignSelf: 'flex-start',
-    backgroundColor: palette.frost,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
   },
   label: {
     marginBottom: 4,
-    opacity: 0.85,
-  },
-  userText: {
-    color: palette.textPrimary,
-  },
-  assistantText: {
-    color: palette.textSecondary,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
 });

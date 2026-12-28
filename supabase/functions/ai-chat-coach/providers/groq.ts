@@ -1,3 +1,4 @@
+import { buildGroqAuthorizationHeader, normalizeProviderSecretOrThrow } from "../envNormalize.ts";
 import type { ChatCoachResponse, CoachProviderParams, CoachSkillTag } from "./types.ts";
 
 const COACH_SKILL_TAGS = new Set<CoachSkillTag>([
@@ -79,6 +80,7 @@ export async function callGroqCoach(
   apiKey: string,
   model = "llama-3.1-8b-instant",
 ): Promise<ChatCoachResponse> {
+  const key = normalizeProviderSecretOrThrow(apiKey, "GROQ_API_KEY");
   const messages = [
     { role: "system" as const, content: params.systemPrompt },
     ...params.messages.map((m) => ({
@@ -87,20 +89,28 @@ export async function callGroqCoach(
     })),
   ];
 
-  const res = await fetch(GROQ_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      temperature: 0.75,
-      max_tokens: params.maxOutputTokens,
-      response_format: { type: "json_object" },
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(GROQ_URL, {
+      method: "POST",
+      headers: buildGroqAuthorizationHeader(key),
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature: 0.75,
+        max_tokens: params.maxOutputTokens,
+        response_format: { type: "json_object" },
+      }),
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/valid ByteString|Failed to construct Request|headers of RequestInit/i.test(msg)) {
+      throw new Error(
+        "Malformed GROQ_API_KEY: value contains characters invalid for HTTP headers",
+      );
+    }
+    throw e;
+  }
 
   const raw = await res.text();
   if (!res.ok) {

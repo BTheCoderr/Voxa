@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   },
   optionActive: {
     borderColor: palette.cyan,
-    backgroundColor: 'rgba(56, 217, 255, 0.10)',
+    backgroundColor: 'palette.pillBgStrong',
   },
   label: { fontWeight: '700' },
   labelActive: { color: palette.cyan },

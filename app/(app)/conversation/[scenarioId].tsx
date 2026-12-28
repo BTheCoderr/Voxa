@@ -45,6 +45,7 @@ import type { UseVoxaVoiceSessionParams } from '@/lib/realtime/useVoxaVoiceSessi
 import { useVoxaVoiceSession } from '@/lib/realtime/useVoxaVoiceSession';
 import type { TranscriptPersistPayload, VoiceSessionPhase } from '@/lib/realtime/voiceSessionTypes';
 import { supabase } from '@/lib/supabase/client';
+import { immersiveSurface, useThemeSurface } from '@/lib/ui/surfaces';
 
 const XP_FOR_SESSION = 28;
 const TRANSCRIPT_DEBOUNCE_MS = 380;
@@ -101,6 +102,7 @@ function ConversationSessionActive({
   coachingMission,
 }: ConversationSessionActiveProps) {
   const insets = useSafeAreaInsets();
+  const surface = useThemeSurface();
   const { addXpFromSession } = useProgress();
   const sessionGoal = coachingMission?.trim() || coachingFocus?.trim() || undefined;
 
@@ -359,7 +361,7 @@ function ConversationSessionActive({
           </VoxaText>
           <VoxaText variant="title">{scenario.title}</VoxaText>
           <VoxaText variant="muted">{scenario.subtitle}</VoxaText>
-          <VoxaText variant="caption" style={styles.levelHint}>
+            <VoxaText variant="caption" style={[styles.levelHint, { color: surface.accent }]}>
             {practiceLevelLabel(userLevel)} · adaptive coaching
           </VoxaText>
           <BetaDisclaimer compact />
@@ -393,7 +395,7 @@ function ConversationSessionActive({
             <GlassPanel style={styles.panel}>
               {busyStarting ? (
                 <View style={styles.rowCenter}>
-                  <ActivityIndicator color={palette.cyan} />
+                  <ActivityIndicator color={surface.spinner} />
                   <VoxaText variant="body" style={styles.statusPad}>
                     {phaseHint(phase)}
                   </VoxaText>
@@ -416,10 +418,17 @@ function ConversationSessionActive({
                 <View style={styles.row}>
                   <Pressable
                     onPress={toggleMute}
-                    style={({ pressed }) => [styles.iconBtn, pressed && styles.iconPressed]}
+                    style={({ pressed }) => [
+                      styles.iconBtn,
+                      {
+                        backgroundColor: surface.chipActiveBg,
+                        borderColor: surface.inputBorder,
+                      },
+                      pressed && styles.iconPressed,
+                    ]}
                     accessibilityRole="button"
                     accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}>
-                    <Ionicons name={muted ? 'mic-off' : 'mic'} size={22} color={palette.cyan} />
+                    <Ionicons name={muted ? 'mic-off' : 'mic'} size={22} color={surface.accent} />
                   </Pressable>
                   <VoxaButton
                     title="End session"
@@ -501,7 +510,7 @@ export default function ConversationScreen() {
     return (
       <GradientBackground appearance="immersive">
         <View style={[styles.center, { padding: spacing.xl }]}>
-          <ActivityIndicator color={palette.cyan} />
+          <ActivityIndicator color={immersiveSurface.spinner} />
         </View>
       </GradientBackground>
     );
@@ -542,7 +551,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   levelHint: {
-    color: palette.cyan,
     fontWeight: '700',
   },
   orb: {
@@ -594,9 +602,7 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: palette.frost,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
   },
   iconPressed: {
     opacity: 0.85,

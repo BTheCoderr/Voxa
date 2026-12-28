@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router';
 
+import { stackAnimation } from '@/lib/navigation/stackAnimation';
+
 export default function AuthLayout() {
   return (
     <Stack
@@ -8,6 +10,7 @@ export default function AuthLayout() {
         headerTransparent: true,
         headerTitle: '',
         headerTintColor: '#F4F7FF',
+        animation: stackAnimation('fade'),
       }}
     />
   );

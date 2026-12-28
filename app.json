@@ -48,7 +48,8 @@
       "expo-audio",
       "@edkimmel/expo-audio-stream/app.plugin.js",
       "expo-asset",
-      "./plugins/stripPushEntitlement.js"
+      "./plugins/stripPushEntitlement.js",
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true

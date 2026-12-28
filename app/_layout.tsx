@@ -19,7 +19,8 @@ import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, spacing } from '@/constants/theme';
+import { palette, spacing, voxaNavTheme } from '@/constants/theme';
+import { stackAnimation } from '@/lib/navigation/stackAnimation';
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
@@ -51,15 +52,12 @@ SplashScreen.preventAutoHideAsync();
 
 const VoxaNavigationTheme = {
   ...DefaultTheme,
+  dark: voxaNavTheme.dark,
   colors: {
     ...DefaultTheme.colors,
-    primary: palette.electricBlue,
-    background: palette.void,
-    card: palette.void,
-    text: palette.textPrimary,
-    border: palette.frostStrong,
-    notification: palette.cyan,
+    ...voxaNavTheme.colors,
   },
+  fonts: DefaultTheme.fonts,
 };
 
 export default function RootLayout() {
@@ -92,7 +90,12 @@ function RootStack() {
   const stack = useMemo(
     () => (
       <ThemeProvider value={VoxaNavigationTheme}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.void } }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: palette.void },
+            animation: stackAnimation('fade'),
+          }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="auth" options={{ headerShown: false }} />
           <Stack.Screen name="(onboarding)" />
