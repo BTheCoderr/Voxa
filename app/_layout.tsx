@@ -1,4 +1,4 @@
-import { ThemeProvider, DarkTheme } from '@react-navigation/native';
+import { ThemeProvider, DefaultTheme } from '@react-navigation/native';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -11,6 +11,9 @@ import { AnalyticsProvider } from '@/lib/analytics/posthog';
 import { trackEvent } from '@/lib/analytics/track';
 import { AuthProvider, useAuth } from '@/lib/auth/AuthContext';
 import { configureRevenueCat } from '@/lib/purchases/revenuecat';
+import { attachRetentionLifecycle, markAppLaunchForRetention } from '@/lib/retention/bootstrap';
+import { classifyEngagement } from '@/lib/retention/engagement';
+import { getFirstOpenDay } from '@/lib/retention/storage';
 
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
@@ -47,21 +50,29 @@ export const unstable_settings = {
 SplashScreen.preventAutoHideAsync();
 
 const VoxaNavigationTheme = {
-  ...DarkTheme,
+  ...DefaultTheme,
   colors: {
-    ...DarkTheme.colors,
+    ...DefaultTheme.colors,
     primary: palette.electricBlue,
     background: palette.void,
-    card: palette.deepIndigo,
+    card: palette.void,
     text: palette.textPrimary,
-    border: palette.frost,
+    border: palette.frostStrong,
     notification: palette.cyan,
   },
 };
 
 export default function RootLayout() {
   useEffect(() => {
+    markAppLaunchForRetention();
     configureRevenueCat();
+    attachRetentionLifecycle(async () =>
+      classifyEngagement({
+        completedSessionCount: 0,
+        streak: 0,
+        firstAppOpenDay: await getFirstOpenDay(),
+      }),
+    );
   }, []);
 
   return (

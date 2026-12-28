@@ -127,7 +127,6 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   improved: {
-    color: palette.textPrimary,
     fontWeight: '700',
   },
   nextMission: {
@@ -152,7 +151,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   nextCopy: {
-    color: palette.textPrimary,
     fontWeight: '600',
   },
   stats: {

@@ -25,6 +25,14 @@ import {
   getComebackNudgesEnabled,
   setComebackNudgesEnabled,
 } from '@/lib/practice/comeback';
+import {
+  cancelAllPracticeReminders,
+  requestNotificationPermissionIfNeeded,
+  syncPracticeReminders,
+} from '@/lib/retention/reminders';
+import { getReminderPrefs, setReminderPrefs } from '@/lib/retention/storage';
+import { classifyEngagement } from '@/lib/retention/engagement';
+import { getFirstOpenDay } from '@/lib/retention/storage';
 import { practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import type { UserLevel } from '@/lib/realtime/types';
 
@@ -34,6 +42,9 @@ export default function ProfileScreen() {
   const [practiceLanguage, setPracticeLanguage] = useState<LaunchLanguage>(DEFAULT_LAUNCH_LANGUAGE);
   const [practiceLevel, setPracticeLevelState] = useState<UserLevel>('intermediate');
   const [coachNudgesEnabled, setCoachNudgesEnabledState] = useState(true);
+  const [pushRemindersEnabled, setPushRemindersEnabled] = useState(false);
+  const [reminderHour, setReminderHour] = useState(18);
+  const [reminderMinute, setReminderMinute] = useState(30);
   const [deletingAccount, setDeletingAccount] = useState(false);
 
   const confirmDeleteAccount = useCallback(() => {
@@ -69,14 +80,18 @@ export default function ProfileScreen() {
       let active = true;
       void (async () => {
         const language = (await getPreferredLanguage()) ?? DEFAULT_LAUNCH_LANGUAGE;
-        const [level, nudgesEnabled] = await Promise.all([
+        const [level, nudgesEnabled, reminderPrefs] = await Promise.all([
           getPreferredLevel(language),
           getComebackNudgesEnabled(),
+          getReminderPrefs(),
         ]);
         if (!active) return;
         setPracticeLanguage(language);
         setPracticeLevelState(level);
         setCoachNudgesEnabledState(nudgesEnabled);
+        setPushRemindersEnabled(reminderPrefs.pushOptIn);
+        setReminderHour(reminderPrefs.hour);
+        setReminderMinute(reminderPrefs.minute);
       })();
       return () => {
         active = false;
@@ -103,13 +118,7 @@ export default function ProfileScreen() {
           { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl },
         ]}
         showsVerticalScrollIndicator={false}>
-        <VoxaText variant="caption" style={styles.overline}>
-          Voxa
-        </VoxaText>
-        <VoxaText variant="hero">Your space.</VoxaText>
-        <VoxaText variant="body" style={styles.intro}>
-          Keep practice history synced, manage your session, and find the important account links in one place.
-        </VoxaText>
+        <VoxaText variant="hero">Profile</VoxaText>
 
         <GlassPanel style={styles.accountCard}>
           <VoxaText variant="caption" style={styles.cardLabel}>
@@ -178,16 +187,16 @@ export default function ProfileScreen() {
         </GlassPanel>
 
         <VoxaText variant="lead" style={styles.section}>
-          Coach nudges
+          Reminders
         </VoxaText>
         <GlassPanel style={styles.nudgeCard}>
           <View style={styles.nudgeRow}>
             <View style={styles.nudgeCopy}>
               <VoxaText variant="body" style={styles.link}>
-                Come-back nudges
+                In-app coaching nudges
               </VoxaText>
               <VoxaText variant="caption">
-                One in-app reminder at a time for weekly-plan progress, streak risk, or returning after a few quiet days.
+                One contextual card on Home for streak risk, weekly plan progress, or an easy comeback.
               </VoxaText>
             </View>
             <Switch
@@ -197,6 +206,76 @@ export default function ProfileScreen() {
                 void setComebackNudgesEnabled(enabled);
               }}
             />
+          </View>
+          <View style={[styles.nudgeRow, styles.reminderRow]}>
+            <View style={styles.nudgeCopy}>
+              <VoxaText variant="body" style={styles.link}>
+                Practice push reminders
+              </VoxaText>
+              <VoxaText variant="caption">
+                Opt-in only. Quiet hours 10pm–8am. Frequency eases off if ignored.
+              </VoxaText>
+            </View>
+            <Switch
+              value={pushRemindersEnabled}
+              onValueChange={(enabled) => {
+                setPushRemindersEnabled(enabled);
+                void (async () => {
+                  if (enabled) {
+                    const granted = await requestNotificationPermissionIfNeeded();
+                    if (!granted) {
+                      setPushRemindersEnabled(false);
+                      Alert.alert(
+                        'Notifications off',
+                        'Enable notifications in system settings to receive practice reminders.',
+                      );
+                      return;
+                    }
+                  } else {
+                    await cancelAllPracticeReminders();
+                  }
+                  await setReminderPrefs({ pushOptIn: enabled });
+                  const engagement = classifyEngagement({
+                    completedSessionCount: 0,
+                    streak: 0,
+                    firstAppOpenDay: await getFirstOpenDay(),
+                  });
+                  if (enabled) await syncPracticeReminders(engagement);
+                })();
+              }}
+            />
+          </View>
+          <View style={styles.reminderTimes}>
+            {[
+              { label: 'Morning', hour: 8, minute: 30 },
+              { label: 'Midday', hour: 12, minute: 30 },
+              { label: 'Evening', hour: 18, minute: 30 },
+            ].map((slot) => (
+              <Pressable
+                key={slot.label}
+                accessibilityRole="button"
+                disabled={!pushRemindersEnabled}
+                onPress={() => {
+                  setReminderHour(slot.hour);
+                  setReminderMinute(slot.minute);
+                  void (async () => {
+                    await setReminderPrefs({ hour: slot.hour, minute: slot.minute });
+                    const engagement = classifyEngagement({
+                      completedSessionCount: 0,
+                      streak: 0,
+                      firstAppOpenDay: await getFirstOpenDay(),
+                    });
+                    if (pushRemindersEnabled) await syncPracticeReminders(engagement);
+                  })();
+                }}
+                style={[
+                  styles.timeChip,
+                  reminderHour === slot.hour && reminderMinute === slot.minute && styles.timeChipActive,
+                  !pushRemindersEnabled && styles.timeChipDisabled,
+                ]}>
+                <VoxaText variant="caption">{slot.label}</VoxaText>
+              </Pressable>
+            ))}
           </View>
         </GlassPanel>
 
@@ -212,6 +291,17 @@ export default function ProfileScreen() {
         </View>
 
         <VoxaText variant="lead" style={styles.section}>
+          Voxa Plus
+        </VoxaText>
+        <View style={styles.links}>
+          <ProfileLink
+            label="Voxa Plus"
+            detail="See Plus details. Free practice stays available."
+            onPress={() => router.push('/(app)/plus')}
+          />
+        </View>
+
+        <VoxaText variant="lead" style={styles.section}>
           Legal
         </VoxaText>
         <View style={styles.links}>
@@ -220,6 +310,14 @@ export default function ProfileScreen() {
         </View>
 
         <BetaDisclaimer />
+
+        {__DEV__ ? (
+          <Pressable onPress={() => router.push('/(app)/retention-preview')} style={styles.debugHit}>
+            <VoxaText variant="caption" style={styles.debug}>
+              Adaptive home preview
+            </VoxaText>
+          </Pressable>
+        ) : null}
 
         {isDiagnosticsEnabled() ? (
           <Pressable onPress={() => router.push('/(app)/debug-health')} style={styles.debugHit}>
@@ -307,6 +405,31 @@ const styles = StyleSheet.create({
   nudgeCopy: {
     flex: 1,
     gap: 3,
+  },
+  reminderRow: {
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: palette.frost,
+  },
+  reminderTimes: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  timeChip: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: palette.frostStrong,
+    borderRadius: 999,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  timeChipActive: {
+    backgroundColor: palette.deepIndigo,
+  },
+  timeChipDisabled: {
+    opacity: 0.45,
   },
   practiceHeader: {
     flexDirection: 'row',

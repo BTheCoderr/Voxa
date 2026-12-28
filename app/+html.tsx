@@ -28,11 +28,28 @@ export default function Root({ children }: { children: React.ReactNode }) {
 }
 
 const responsiveBackground = `
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
 body {
-  background-color: #070A12;
+  background-color: #FFFAF1;
+}
+#root {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-height: 100%;
+}
+#root > div {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-height: 100%;
 }
 @media (prefers-color-scheme: dark) {
   body {
-    background-color: #070A12;
+    background-color: #301938;
   }
 }`;

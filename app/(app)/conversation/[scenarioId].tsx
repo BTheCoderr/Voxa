@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CorrectionChips } from '@/components/conversation/CorrectionChips';
 import { LiveTranscriptList } from '@/components/conversation/LiveTranscriptList';
 import { VoiceOrb } from '@/components/conversation/VoiceOrb';
+import { Waveform } from '@/components/practice/Waveform';
 import { CoachRecap } from '@/components/practice/CoachRecap';
 import { PracticeFocusCard } from '@/components/practice/PracticeFocusCard';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
@@ -21,6 +22,11 @@ import { fetchSessionCoachReview } from '@/lib/ai/chatCoach';
 import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers/types';
 import { fallbackSessionReview, sessionSummaryFromReview } from '@/lib/ai/sessionReview';
 import { trackEvent } from '@/lib/analytics/track';
+import {
+  trackFirstConversationActivation,
+  trackPracticeCompletedRetention,
+} from '@/lib/retention/analytics';
+import { markPracticeCompletedLocal, markPracticeStarted } from '@/lib/retention/practiceSession';
 import { useAuth } from '@/lib/auth/AuthContext';
 import {
   addConversationMessage,
@@ -209,6 +215,13 @@ function ConversationSessionActive({
           userLevel,
         });
         conversationIdRef.current = row.id;
+        void markPracticeStarted({
+          scenarioId: scenario.id,
+          scenarioTitle: scenario.title,
+          conversationId: row.id,
+          mode: 'voice',
+          learningPath: fromApiLearningPath(learningPath),
+        });
       } catch (e) {
         console.warn('createConversation', e);
         Alert.alert('Could not start', 'We could not create your session record. Check your connection and try again.');
@@ -296,6 +309,10 @@ function ConversationSessionActive({
         await addXpFromSession(XP_FOR_SESSION, { conversationId: cid ?? undefined, source: 'voice_session' });
       }
 
+      trackEvent('practice_completed', { mode: 'voice', scenario_id: scenario.id });
+      void markPracticeCompletedLocal();
+      void trackFirstConversationActivation({ scenarioId: scenario.id, mode: 'voice' });
+      trackPracticeCompletedRetention({ scenarioId: scenario.id, mode: 'voice', source: 'voice_session' });
       trackEvent('voice_session_completed', {
         scenario_id: scenario.id,
         duration_seconds: summaryResult.durationSeconds,
@@ -315,7 +332,7 @@ function ConversationSessionActive({
   const live = phase === 'connected' || phase === 'listening' || phase === 'ai_speaking';
 
   return (
-    <GradientBackground>
+    <GradientBackground appearance="immersive">
       <View style={[styles.container, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.lg }]}>
         <View style={styles.topBar}>
           <Pressable
@@ -350,6 +367,7 @@ function ConversationSessionActive({
 
         <PracticeFocusCard focus={coachingFocus} mission={coachingMission} />
 
+        <Waveform active={live} height={96} />
         <View style={styles.orb}>
           <VoiceOrb phase={phase} />
         </View>
@@ -451,7 +469,7 @@ export default function ConversationScreen() {
 
   if (!scenario) {
     return (
-      <GradientBackground>
+      <GradientBackground appearance="immersive">
         <View style={[styles.center, { padding: spacing.xl }]}>
           <VoxaText variant="title">Scenario not found</VoxaText>
           <VoxaText variant="body" style={styles.centerText}>
@@ -466,7 +484,7 @@ export default function ConversationScreen() {
 
   if (!user || !session?.access_token) {
     return (
-      <GradientBackground>
+      <GradientBackground appearance="immersive">
         <View style={[styles.center, { padding: spacing.xl }]}>
           <VoxaText variant="title">Sign in to practice</VoxaText>
           <VoxaText variant="body" style={styles.centerText}>
@@ -481,7 +499,7 @@ export default function ConversationScreen() {
 
   if (!learningPath || !userLevel) {
     return (
-      <GradientBackground>
+      <GradientBackground appearance="immersive">
         <View style={[styles.center, { padding: spacing.xl }]}>
           <ActivityIndicator color={palette.cyan} />
         </View>
@@ -513,7 +531,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   close: {
-    color: '#38D9FF',
+    color: '#FFAB72',
     fontWeight: '600',
   },
   header: {
@@ -543,10 +561,16 @@ const styles = StyleSheet.create({
   center: {
     flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
   },
   centerText: {
     textAlign: 'center',
     marginVertical: spacing.md,
+    maxWidth: 320,
+    width: '100%',
   },
   rowCenter: {
     flexDirection: 'row',

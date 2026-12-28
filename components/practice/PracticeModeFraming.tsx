@@ -4,6 +4,10 @@ import { GlassPanel } from '@/components/ui/GlassPanel';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, spacing } from '@/constants/theme';
 import { isVoicePracticeMode } from '@/lib/ai/mode';
+import {
+  isLiveVoicePracticeReachable,
+  LIVE_VOICE_SERVER_NOTE,
+} from '@/lib/ai/practiceAccess';
 
 export function PracticeModeFraming() {
   if (isVoicePracticeMode()) {
@@ -34,10 +38,14 @@ export function PracticeModeFraming() {
       />
       <View style={styles.divider} />
       <ModeRow
-        badge="Voice mode"
+        badge={isLiveVoicePracticeReachable() ? 'Choose' : 'Soon'}
         title="Live Voice Practice"
-        body="Full speech-to-speech practice is built into Voxa and can be enabled in supported release builds."
-        muted
+        body={
+          isLiveVoicePracticeReachable()
+            ? `Pick “Live voice practice” when you start a scenario. ${LIVE_VOICE_SERVER_NOTE}`
+            : 'Live voice needs the native app with realtime configured. This build defaults to text to manage AI cost.'
+        }
+        muted={!isLiveVoicePracticeReachable()}
       />
     </GlassPanel>
   );

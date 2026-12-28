@@ -1,4 +1,4 @@
-import { Audio } from 'expo-av';
+import { Platform } from 'react-native';
 
 import { env } from '@/lib/env';
 import type { ApiLearningPath } from '@/lib/realtime/learningPath';
@@ -199,19 +199,50 @@ export async function fetchTtsTestAudio(authToken?: string): Promise<TtsResponse
   );
 }
 
-let activeSound: Audio.Sound | null = null;
+type ExpoAvSound = import('expo-av').Audio.Sound;
+
+let activeSound: ExpoAvSound | null = null;
+let activeWebAudio: HTMLAudioElement | null = null;
+
+async function stopNativeTtsPlayback(): Promise<void> {
+  if (!activeSound) return;
+  try {
+    await activeSound.stopAsync();
+    await activeSound.unloadAsync();
+  } catch {
+    /* ignore */
+  }
+  activeSound = null;
+}
+
+function stopWebTtsPlayback(): void {
+  if (!activeWebAudio) return;
+  try {
+    activeWebAudio.pause();
+    activeWebAudio.src = '';
+  } catch {
+    /* ignore */
+  }
+  activeWebAudio = null;
+}
 
 /** Play base64 MP3; stops any prior playback. */
 export async function playBase64Audio(audioBase64: string, contentType = 'audio/mpeg'): Promise<void> {
-  if (activeSound) {
-    try {
-      await activeSound.stopAsync();
-      await activeSound.unloadAsync();
-    } catch {
-      /* ignore */
-    }
-    activeSound = null;
+  if (Platform.OS === 'web') {
+    if (typeof window === 'undefined') return;
+    stopWebTtsPlayback();
+    const clip = new window.Audio(`data:${contentType};base64,${audioBase64}`);
+    activeWebAudio = clip;
+    clip.onended = () => {
+      if (activeWebAudio === clip) activeWebAudio = null;
+    };
+    await clip.play();
+    return;
   }
+
+  await stopNativeTtsPlayback();
+
+  const { Audio } = await import('expo-av');
 
   await Audio.setAudioModeAsync({
     allowsRecordingIOS: false,
@@ -235,12 +266,9 @@ export async function playBase64Audio(audioBase64: string, contentType = 'audio/
 }
 
 export async function stopTtsPlayback(): Promise<void> {
-  if (!activeSound) return;
-  try {
-    await activeSound.stopAsync();
-    await activeSound.unloadAsync();
-  } catch {
-    /* ignore */
+  if (Platform.OS === 'web') {
+    stopWebTtsPlayback();
+    return;
   }
-  activeSound = null;
+  await stopNativeTtsPlayback();
 }

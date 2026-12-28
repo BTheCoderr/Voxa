@@ -1,4 +1,3 @@
-import { setAudioModeAsync } from 'expo-audio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
@@ -369,6 +368,7 @@ export function useVoxaVoiceSession(params: UseVoxaVoiceSessionParams) {
 
     setPhase('connecting');
 
+    const { setAudioModeAsync } = await import('expo-audio');
     await setAudioModeAsync({
       allowsRecording: true,
       playsInSilentMode: true,

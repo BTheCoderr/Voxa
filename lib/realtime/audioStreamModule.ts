@@ -1,4 +1,5 @@
 import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { Platform } from 'react-native';
 
 type AudioStreamModule = typeof import('@edkimmel/expo-audio-stream');
 
@@ -16,6 +17,10 @@ function isExpoGoNoNativeAudio(): boolean {
  */
 export function getAudioStreamModule(): AudioStreamModule | null {
   if (cached !== undefined) return cached;
+  if (Platform.OS === 'web') {
+    cached = null;
+    return null;
+  }
   if (isExpoGoNoNativeAudio()) {
     cached = null;
     return null;

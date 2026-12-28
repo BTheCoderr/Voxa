@@ -8,6 +8,7 @@ import { AdaptiveDifficultyCard } from '@/components/progress/AdaptiveDifficulty
 import { CoachMemoryCard } from '@/components/progress/CoachMemoryCard';
 import { CorrectionMasterySnapshot } from '@/components/progress/CorrectionMasterySnapshot';
 import { ProgressTrendsSnapshot } from '@/components/progress/ProgressTrendsSnapshot';
+import { WeekStrip } from '@/components/progress/WeekStrip';
 import { WeeklyCoachPlanCard } from '@/components/progress/WeeklyCoachPlanCard';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GlassPanel } from '@/components/ui/GlassPanel';
@@ -169,13 +170,11 @@ export default function ProgressScreen() {
           { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xxl },
         ]}
         showsVerticalScrollIndicator={false}>
-        <VoxaText variant="caption" style={styles.overline}>
-          Your momentum
-        </VoxaText>
-        <VoxaText variant="hero">Keep showing up.</VoxaText>
+        <VoxaText variant="hero">Your progress</VoxaText>
         <VoxaText variant="body" style={styles.intro}>
-          Voxa rewards completed practice, not perfect answers. The goal is to make speaking feel more automatic over time.
+          Completed sessions this week. Time shown is elapsed session time, not measured speaking time.
         </VoxaText>
+        <WeekStrip activeDays={weekActiveDays(progress?.lastDay)} />
 
         <GlassPanel style={styles.levelCard} intensity={34}>
           <View style={styles.levelTop}>
@@ -375,6 +374,25 @@ function ProgressPrinciple({ number, title, body }: { number: string; title: str
       </View>
     </View>
   );
+}
+
+function weekActiveDays(lastDay?: string | null): boolean[] {
+  const days = [false, false, false, false, false, false, false];
+  if (!lastDay) return days;
+  const date = new Date(`${lastDay}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return days;
+  const now = new Date();
+  const day = now.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  start.setDate(now.getDate() + diff);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 7);
+  if (date < start || date >= end) return days;
+  const index = (date.getDay() + 6) % 7;
+  days[index] = true;
+  return days;
 }
 
 const styles = StyleSheet.create({

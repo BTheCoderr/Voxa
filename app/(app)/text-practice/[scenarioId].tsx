@@ -29,6 +29,11 @@ import { fetchChatCoachReply, fetchSessionCoachReview } from '@/lib/ai/chatCoach
 import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers/types';
 import { fallbackSessionReview, sessionSummaryFromReview } from '@/lib/ai/sessionReview';
 import { trackEvent } from '@/lib/analytics/track';
+import {
+  trackFirstConversationActivation,
+  trackPracticeCompletedRetention,
+} from '@/lib/retention/analytics';
+import { markPracticeCompletedLocal, markPracticeStarted } from '@/lib/retention/practiceSession';
 import { useAuth } from '@/lib/auth/AuthContext';
 import {
   addConversationMessage,
@@ -147,6 +152,13 @@ function TextSessionActive({
         userLevel,
       });
       conversationIdRef.current = row.id;
+      void markPracticeStarted({
+        scenarioId: scenario.id,
+        scenarioTitle: scenario.title,
+        conversationId: row.id,
+        mode: 'text',
+        learningPath: fromApiLearningPath(learningPath),
+      });
       return true;
     } catch (e) {
       console.warn('createConversation', e);
@@ -424,6 +436,10 @@ function TextSessionActive({
       }
     }
 
+    trackEvent('practice_completed', { mode: 'text', scenario_id: scenario.id });
+    void markPracticeCompletedLocal();
+    void trackFirstConversationActivation({ scenarioId: scenario.id, mode: 'text' });
+    trackPracticeCompletedRetention({ scenarioId: scenario.id, mode: 'text', source: 'text_session' });
     trackEvent('text_session_completed', {
       scenario_id: scenario.id,
       duration_seconds: durationSeconds,
@@ -438,7 +454,7 @@ function TextSessionActive({
   const showRecap = sessionSummary !== null && sessionReview !== null;
 
   return (
-    <GradientBackground>
+    <GradientBackground appearance="immersive">
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -624,7 +640,7 @@ export default function TextPracticeScreen() {
 
   if (!scenario) {
     return (
-      <GradientBackground>
+      <GradientBackground appearance="immersive">
         <View style={[styles.center, { padding: spacing.xl }]}>
           <VoxaText variant="title">Scenario not found</VoxaText>
           <VoxaButton title="Go back" onPress={() => router.back()} containerStyle={{ marginTop: spacing.lg }} />
@@ -635,7 +651,7 @@ export default function TextPracticeScreen() {
 
   if (!user || !session?.access_token) {
     return (
-      <GradientBackground>
+      <GradientBackground appearance="immersive">
         <View style={[styles.center, { padding: spacing.xl }]}>
           <VoxaText variant="title">Sign in to practice</VoxaText>
           <VoxaText variant="body" style={styles.centerText}>
@@ -649,7 +665,7 @@ export default function TextPracticeScreen() {
 
   if (!learningPath || !userLevel) {
     return (
-      <GradientBackground>
+      <GradientBackground appearance="immersive">
         <View style={[styles.center, { padding: spacing.xl }]}>
           <ActivityIndicator color={palette.cyan} />
         </View>
@@ -727,7 +743,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: palette.frostStrong,
     backgroundColor: palette.frost,
-    color: palette.textPrimary,
+    fontWeight: '700',
     fontSize: 16,
   },
   sendBtn: {},
@@ -749,10 +765,16 @@ const styles = StyleSheet.create({
   center: {
     flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
   },
   centerText: {
     textAlign: 'center',
     marginVertical: spacing.md,
+    maxWidth: 320,
+    width: '100%',
   },
   recapLabel: {
     letterSpacing: 1.2,

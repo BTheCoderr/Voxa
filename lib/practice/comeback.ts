@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { ScenarioId } from '@/constants/scenarios';
 import type { WeeklyCoachPlan, WeeklyCoachPlanItem } from '@/lib/progress/weeklyCoachPlan';
+import { localDayKey } from '@/lib/retention/time';
 
 const DISMISS_KEY = '@voxa/retention/v1/dismissed';
 const ENABLED_KEY = '@voxa/retention/v1/enabled';
@@ -40,37 +41,10 @@ type DismissedState = {
   dayKey: string;
 };
 
-function localDayKey(date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function parseDayKey(value?: string | null): Date | null {
-  if (!value) return null;
-
-  const localMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (localMatch) {
-    const [, y, m, d] = localMatch;
-    return new Date(Number(y), Number(m) - 1, Number(d));
-  }
-
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
+import { daysSinceDayKey } from '@/lib/retention/time';
 
 function daysSince(value?: string | null, now = new Date()): number | null {
-  const parsed = parseDayKey(value);
-  if (!parsed) return null;
-
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-
-  const then = new Date(parsed);
-  then.setHours(0, 0, 0, 0);
-
-  return Math.max(0, Math.floor((today.getTime() - then.getTime()) / 86_400_000));
+  return daysSinceDayKey(value, now);
 }
 
 function incompleteItems(plan: WeeklyCoachPlan | null): WeeklyCoachPlanItem[] {
@@ -217,10 +191,15 @@ export async function dismissComebackNudgeToday(
 
 
 export async function getComebackNudgesEnabled(): Promise<boolean> {
+  const { isInAppNudgesEnabled } = await import('@/lib/retention/storage');
+  const fromRetention = await isInAppNudgesEnabled();
   const raw = await AsyncStorage.getItem(ENABLED_KEY);
+  if (raw === null) return fromRetention;
   return raw !== 'false';
 }
 
 export async function setComebackNudgesEnabled(enabled: boolean): Promise<void> {
   await AsyncStorage.setItem(ENABLED_KEY, enabled ? 'true' : 'false');
+  const { syncLegacyComebackToggle } = await import('@/lib/retention/storage');
+  await syncLegacyComebackToggle(enabled);
 }

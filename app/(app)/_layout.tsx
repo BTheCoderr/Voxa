@@ -25,7 +25,7 @@ export default function AppLayout() {
           headerShown: true,
           headerTransparent: true,
           headerTitle: '',
-          headerTintColor: '#F4F7FF',
+          headerTintColor: '#301938',
         }}
       />
       <Stack.Screen
@@ -34,7 +34,7 @@ export default function AppLayout() {
           headerShown: true,
           headerTransparent: true,
           headerTitle: '',
-          headerTintColor: '#F4F7FF',
+          headerTintColor: '#301938',
           animation: 'slide_from_right',
         }}
       />
@@ -45,7 +45,7 @@ export default function AppLayout() {
           headerShown: true,
           headerTransparent: true,
           headerTitle: '',
-          headerTintColor: '#F4F7FF',
+          headerTintColor: '#301938',
         }}
       />
       <Stack.Screen
@@ -55,7 +55,22 @@ export default function AppLayout() {
           headerShown: true,
           headerTransparent: true,
           headerTitle: '',
-          headerTintColor: '#F4F7FF',
+          headerTintColor: '#301938',
+        }}
+      />
+      <Stack.Screen
+        name="plus"
+        options={{
+          presentation: 'fullScreenModal',
+          animation: 'slide_from_bottom',
+        }}
+      />
+      <Stack.Screen
+        name="retention-preview"
+        options={{
+          presentation: 'modal',
+          headerShown: false,
+          animation: 'slide_from_bottom',
         }}
       />
       <Stack.Screen
@@ -65,7 +80,7 @@ export default function AppLayout() {
           headerShown: true,
           headerTransparent: true,
           headerTitle: '',
-          headerTintColor: '#F4F7FF',
+          headerTintColor: '#301938',
         }}
       />
     </Stack>

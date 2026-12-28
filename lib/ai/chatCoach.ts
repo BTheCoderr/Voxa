@@ -62,6 +62,9 @@ export async function fetchChatCoachReply(
     if (code === 'provider_error' || res.status === 502 || res.status === 503 || res.status === 504) {
       throw new Error('The AI coach is temporarily unavailable. Try again in a moment.');
     }
+    if (code === 'usage_quota_error') {
+      throw new Error('The AI coach is temporarily unavailable. Try again in a moment.');
+    }
     if (res.status === 429) {
       if (code === 'ai_daily_limit' && typeof err?.error === 'string') {
         throw new Error(err.error);
