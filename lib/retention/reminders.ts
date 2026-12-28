@@ -17,15 +17,16 @@ import {
 } from '@/lib/retention/storage';
 import { localDayKey } from '@/lib/retention/time';
 import { trackRetentionEvent } from '@/lib/retention/analytics';
+import { isNotificationPermissionGranted } from '@/lib/retention/notificationPermissions';
 
 export async function requestNotificationPermissionIfNeeded(): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   try {
     const Notifications = await import('expo-notifications');
     const current = await Notifications.getPermissionsAsync();
-    if (current.granted) return true;
+    if (isNotificationPermissionGranted(current)) return true;
     const asked = await Notifications.requestPermissionsAsync();
-    return asked.granted ?? false;
+    return isNotificationPermissionGranted(asked);
   } catch {
     return false;
   }
