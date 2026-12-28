@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ElementRef } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -94,7 +94,7 @@ function TextSessionActive({
   const insets = useSafeAreaInsets();
   const surface = useThemeSurface();
   const { addXpFromSession } = useProgress();
-  const listRef = useRef<ScrollView>(null);
+  const listRef = useRef<ElementRef<typeof ScrollView>>(null);
   const sessionGoal = coachingMission?.trim() || coachingFocus?.trim() || undefined;
 
   const [draft, setDraft] = useState('');
