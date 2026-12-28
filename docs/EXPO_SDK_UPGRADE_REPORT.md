@@ -12,7 +12,7 @@
 | SDK 55 | `05883fb` | ^55 | 0.83.10 | 4.2.1 | 0.7.4 | 18/18 |
 | SDK 56 | `f75054c` | ^56 | 0.85.3 | 4.3.1 | 0.8.3 | 18/18 |
 | SDK 57 | `fcd8f04` | ^57.0.17 | 0.86.3 | 4.5.1 | 0.10.1 | 18/18 |
-| SDK 58 | _(pending commit)_ | ~58.1.5 | 0.88.2 | 4.7.1 | 0.13.3 | 18/18 |
+| SDK 58 | `f9f70e6` | ~58.1.5 | 0.88.2 | 4.7.1 | 0.13.3 | 18/18 |
 
 Each step: `npx expo install expo@<sdk>` → `npx expo install --fix` → `npm run typecheck` → `npm test` → `npx expo-doctor`.
 
@@ -28,7 +28,7 @@ Each step: `npx expo install expo@<sdk>` → `npx expo install --fix` → `npm r
 
 - **SDK 55:** Removed `newArchEnabled`, `android.edgeToEdgeEnabled` (New Arch only; edge-to-edge mandatory on Android 16+).
 - **SDK 56:** Moved splash to **`expo-splash-screen` plugin** (root `splash` key removed from schema).
-- **SDK 57+:** Added **`expo-build-properties`** with `ios.enableSceneSupport: true` (UIKit scenes for **Xcode 27**; SDK 58 also enables scenes by default).
+- **SDK 57:** Added **`expo-build-properties`** with `ios.enableSceneSupport: true` (UIKit scenes for **Xcode 27**). **Removed on SDK 58** — scene support is built-in and the flag now only logs warnings.
 - **SDK 58:** Added optional **`expo-symbols`** (expo-router peer). **`eas.json`** iOS `image: "sdk-58"` on all profiles (Xcode **27.1**, iOS **27** SDK on EAS — **no builds run** in this effort).
 
 ### Code fixes (SDK 58 / RN 0.88 types)

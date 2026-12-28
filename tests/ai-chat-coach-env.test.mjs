@@ -77,5 +77,9 @@ test('shouldFallbackToSecondary treats ByteString and Malformed key errors as re
     true,
   );
   assert.equal(shouldFallbackToSecondary(new Error('Groq error 401: unauthorized')), true);
+  assert.equal(
+    shouldFallbackToSecondary(new Error('Malformed GEMINI_API_KEY: value contains characters invalid for HTTP headers')),
+    true,
+  );
   assert.equal(shouldFallbackToSecondary(new Error('validation failed')), false);
 });

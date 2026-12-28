@@ -44,14 +44,6 @@
           "backgroundColor": "#301938"
         }
       ],
-      [
-        "expo-build-properties",
-        {
-          "ios": {
-            "enableSceneSupport": true
-          }
-        }
-      ],
       "expo-router",
       "expo-secure-store",
       "expo-audio",

@@ -4,6 +4,7 @@ import {
   waitForCoachRetry,
 } from '@/lib/ai/chatCoachRetry';
 import { env } from '@/lib/env';
+import { latin1HeaderValue } from '@/lib/http/latin1Headers';
 import { isCoachSkillTag } from '@/lib/progress/coachSkills';
 import type {
   ChatCoachMessage,
@@ -33,11 +34,11 @@ export async function fetchChatCoachReply(
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${authToken}`,
+    Authorization: `Bearer ${latin1HeaderValue(authToken, 'session token')}`,
   };
 
   if (env.supabaseAnonKey) {
-    headers.apikey = env.supabaseAnonKey;
+    headers.apikey = latin1HeaderValue(env.supabaseAnonKey, 'Supabase anon key');
   }
 
   const maxAttempts = 2;

@@ -89,19 +89,30 @@ export async function callGeminiCoach(
     parts: [{ text: m.content }],
   }));
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: params.systemPrompt }] },
-      contents,
-      generationConfig: {
-        temperature: 0.75,
-        maxOutputTokens: params.maxOutputTokens,
-        responseMimeType: "application/json",
-      },
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: params.systemPrompt }] },
+        contents,
+        generationConfig: {
+          temperature: 0.75,
+          maxOutputTokens: params.maxOutputTokens,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/valid ByteString|Failed to construct Request|headers of RequestInit/i.test(msg)) {
+      throw new Error(
+        "Malformed GEMINI_API_KEY: value contains characters invalid for HTTP headers",
+      );
+    }
+    throw e;
+  }
 
   const raw = await res.text();
   if (!res.ok) {

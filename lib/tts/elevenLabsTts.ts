@@ -199,20 +199,20 @@ export async function fetchTtsTestAudio(authToken?: string): Promise<TtsResponse
   );
 }
 
-type ExpoAvSound = import('expo-av').Audio.Sound;
+type ExpoAudioPlayer = import('expo-audio').AudioPlayer;
 
-let activeSound: ExpoAvSound | null = null;
+let activePlayer: ExpoAudioPlayer | null = null;
 let activeWebAudio: HTMLAudioElement | null = null;
 
 async function stopNativeTtsPlayback(): Promise<void> {
-  if (!activeSound) return;
+  if (!activePlayer) return;
   try {
-    await activeSound.stopAsync();
-    await activeSound.unloadAsync();
+    activePlayer.pause();
+    activePlayer.remove();
   } catch {
     /* ignore */
   }
-  activeSound = null;
+  activePlayer = null;
 }
 
 function stopWebTtsPlayback(): void {
@@ -242,27 +242,27 @@ export async function playBase64Audio(audioBase64: string, contentType = 'audio/
 
   await stopNativeTtsPlayback();
 
-  const { Audio } = await import('expo-av');
+  const { createAudioPlayer, setAudioModeAsync } = await import('expo-audio');
 
-  await Audio.setAudioModeAsync({
-    allowsRecordingIOS: false,
-    playsInSilentModeIOS: true,
-    shouldDuckAndroid: true,
-    playThroughEarpieceAndroid: false,
+  await setAudioModeAsync({
+    allowsRecording: false,
+    playsInSilentMode: true,
+    interruptionMode: 'duckOthers',
   });
 
-  const { sound } = await Audio.Sound.createAsync(
-    { uri: `data:${contentType};base64,${audioBase64}` },
-    { shouldPlay: true },
-  );
-  activeSound = sound;
-
-  sound.setOnPlaybackStatusUpdate((status) => {
-    if (status.isLoaded && status.didJustFinish) {
-      void sound.unloadAsync();
-      if (activeSound === sound) activeSound = null;
+  const player = createAudioPlayer({ uri: `data:${contentType};base64,${audioBase64}` });
+  activePlayer = player;
+  player.addListener('playbackStatusUpdate', (status) => {
+    if (status.didJustFinish) {
+      try {
+        player.remove();
+      } catch {
+        /* ignore */
+      }
+      if (activePlayer === player) activePlayer = null;
     }
   });
+  player.play();
 }
 
 export async function stopTtsPlayback(): Promise<void> {
