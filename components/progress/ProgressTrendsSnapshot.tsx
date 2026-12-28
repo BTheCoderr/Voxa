@@ -103,10 +103,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.accentLine,
+    borderColor: palette.selectedLine,
     backgroundColor: palette.selected,
   },
-  windowText: { color: palette.accent, fontWeight: '700' },
+  windowText: { color: palette.selectedAccent, fontWeight: '700' },
   items: { marginTop: spacing.lg, gap: spacing.md },
   item: {
     paddingTop: spacing.md,

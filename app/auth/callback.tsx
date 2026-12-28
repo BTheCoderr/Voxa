@@ -176,7 +176,7 @@ export default function AuthCallbackScreen() {
 const styles = StyleSheet.create({
   wrap: {
     flex: 1,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
     justifyContent: 'center',
   },

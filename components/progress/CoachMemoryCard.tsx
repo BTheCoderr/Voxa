@@ -64,7 +64,7 @@ export function CoachMemoryCard({ memory, languageLabel, onStartScenario }: Prop
       </View>
 
       {primaryScenario ? (
-        <View style={styles.plan}>
+        <GlassPanel tone="lavender" style={styles.plan}>
           <VoxaText variant="caption" style={styles.planLabel}>
             This week
           </VoxaText>
@@ -81,7 +81,7 @@ export function CoachMemoryCard({ memory, languageLabel, onStartScenario }: Prop
             onPress={() => onStartScenario(primaryScenario.id)}
             containerStyle={styles.cta}
           />
-        </View>
+        </GlassPanel>
       ) : null}
     </GlassPanel>
   );
@@ -124,11 +124,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.accentLine,
+    borderColor: palette.selectedLine,
     backgroundColor: palette.selected,
   },
   memoryPillText: {
-    color: palette.accent,
+    color: palette.selectedAccent,
     fontWeight: '700',
   },
   summary: {
@@ -177,15 +177,15 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     backgroundColor: palette.selected,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.accentLine,
+    borderColor: palette.selectedLine,
   },
   planLabel: {
-    color: palette.accent,
+    color: palette.selectedAccent,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
   planTitle: {
-    color: palette.textPrimary,
+    color: palette.onSelected,
     fontWeight: '700',
     marginTop: 3,
     marginBottom: spacing.xs,

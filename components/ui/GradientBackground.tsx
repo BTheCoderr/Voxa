@@ -15,7 +15,7 @@ type Props = ViewProps & {
 export function GradientBackground({ children, style, tone = 'ivory', ...rest }: Props) {
   return (
     <SurfaceToneContext.Provider value={tone}>
-      <StatusBar style={tone === 'plum' ? 'light' : 'dark'} />
+      <StatusBar style={tone === 'plum' ? 'light' : 'auto'} />
       <View style={[styles.wrap, tone === 'plum' && styles.plum, style]} {...rest}>
         <View style={styles.content}>{children}</View>
       </View>

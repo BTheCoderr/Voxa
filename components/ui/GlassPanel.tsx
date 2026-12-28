@@ -12,7 +12,7 @@ type Props = ViewProps & {
 export function GlassPanel({ children, style, tone = 'ivory', ...rest }: Props) {
   return (
     <SurfaceToneContext.Provider value={tone}>
-      <View style={[styles.panel, tone === 'plum' && styles.plum, style]} {...rest}>
+      <View style={[styles.panel, tone === 'plum' && styles.plum, tone === 'lavender' && styles.lavender, style]} {...rest}>
         {children}
       </View>
     </SurfaceToneContext.Provider>
@@ -25,6 +25,9 @@ const styles = StyleSheet.create({
     backgroundColor: palette.panel,
     padding: 16,
     overflow: 'hidden',
+  },
+  lavender: {
+    backgroundColor: palette.selected,
   },
   plum: {
     backgroundColor: plumPalette.canvas,

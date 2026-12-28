@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,7 +8,7 @@ import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { GlassPanel } from '@/components/ui/GlassPanel';
-import { spacing } from '@/constants/theme';
+import { palette, spacing } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics/track';
 import { setOnboardingComplete } from '@/lib/onboarding/storage';
 
@@ -24,6 +25,10 @@ export default function MicrophoneScreen() {
           <VoxaText variant="body">
             Voxa uses your microphone for realtime speaking. We will ask for permission when you start your first conversation.
           </VoxaText>
+        </View>
+
+        <View style={styles.glyph}>
+          <Ionicons name="mic-outline" size={46} color={palette.onAction} />
         </View>
 
         <GlassPanel>
@@ -49,9 +54,18 @@ export default function MicrophoneScreen() {
 }
 
 const styles = StyleSheet.create({
+  glyph: {
+    width: 94,
+    height: 94,
+    borderRadius: 47,
+    alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: palette.action,
+  },
   container: {
     flex: 1,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.lg,
     justifyContent: 'space-between',
   },

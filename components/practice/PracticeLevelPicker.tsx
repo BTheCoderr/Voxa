@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm },
   option: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
@@ -64,11 +64,11 @@ const styles = StyleSheet.create({
     backgroundColor: palette.fill,
   },
   optionActive: {
-    borderColor: palette.accent,
+    borderColor: palette.selectedAccent,
     backgroundColor: palette.selected,
   },
   label: { fontWeight: '700' },
-  labelActive: { color: palette.accent },
+  labelActive: { color: palette.selectedAccent },
   description: { lineHeight: 24 },
   pressed: { opacity: 0.75 },
 });

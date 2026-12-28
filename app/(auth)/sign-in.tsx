@@ -15,7 +15,7 @@ import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, spacing, TRANSPARENT_HEADER_HEIGHT } from '@/constants/theme';
+import { TRANSPARENT_HEADER_HEIGHT, palette, radii, spacing } from '@/constants/theme';
 import { formatAuthError, validateEmail, validatePassword } from '@/lib/auth/authErrors';
 import {
   getAuthMagicLinkRedirectUrl,
@@ -278,7 +278,8 @@ export default function SignInScreen() {
 
           <VoxaButton
             title={primaryLabel}
-            disabled={busy || !email.trim() || !password || !env.supabaseConfigured}
+            loading={busy}
+            disabled={ !email.trim() || !password || !env.supabaseConfigured}
             onPress={() => void handlePasswordAuth()}
           />
 
@@ -315,7 +316,7 @@ const styles = StyleSheet.create({
   },
   wrap: {
     flex: 1,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   warn: {
@@ -330,21 +331,23 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
-    borderRadius: 12,
+    minHeight: 48,
+    justifyContent: 'center',
+    borderRadius: radii.full,
     borderWidth: 1,
     borderColor: palette.controlLine,
     backgroundColor: palette.fill,
     alignItems: 'center',
   },
   modeChipActive: {
-    borderColor: palette.accent,
+    borderColor: palette.selectedAccent,
     backgroundColor: palette.selected,
   },
   modeLabel: {
     color: palette.textMuted,
   },
   modeLabelActive: {
-    color: palette.textPrimary,
+    color: palette.onSelected,
   },
   input: {
     borderRadius: 14,

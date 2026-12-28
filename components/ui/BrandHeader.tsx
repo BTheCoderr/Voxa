@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
-import { useSurfaceTone } from '@/components/ui/surfaceTone';
+import { useDarkSurface } from '@/components/ui/surfaceTone';
 import { palette } from '@/constants/theme';
 
 const LOCKUPS = {
@@ -11,11 +11,11 @@ const LOCKUPS = {
 
 /** Voxa lockup with an optional profile shortcut. */
 export function BrandHeader({ onProfile }: { onProfile?: () => void }) {
-  const tone = useSurfaceTone();
+  const dark = useDarkSurface();
 
   return (
     <View style={styles.row}>
-      <Image source={LOCKUPS[tone]} accessibilityLabel="Voxa" style={styles.lockup} />
+      <Image source={LOCKUPS[dark ? 'plum' : 'ivory']} accessibilityLabel="Voxa" style={styles.lockup} />
       {onProfile ? (
         <Pressable
           accessibilityRole="button"

@@ -1,8 +1,12 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
 
+import { ChoiceSheet } from '@/components/ui/ChoiceSheet';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { LAUNCH_LANGUAGES, type LaunchLanguage } from '@/constants/scenarios';
 import { palette, radii, spacing } from '@/constants/theme';
+import { launchLanguageLabel } from '@/lib/learningPath/display';
 
 type Props = {
   value: LaunchLanguage;
@@ -10,61 +14,52 @@ type Props = {
 };
 
 export function LanguagePathPicker({ value, onChange }: Props) {
+  const [open, setOpen] = useState(false);
+  const label = launchLanguageLabel(value);
+
   return (
-    <View style={styles.wrap}>
-      <VoxaText variant="caption" style={styles.label}>
-        Learning path
-      </VoxaText>
-      <View style={styles.row}>
-        {LAUNCH_LANGUAGES.map((lang) => {
-          const active = value === lang.id;
-          return (
-            <Pressable
-              key={lang.id}
-              onPress={() => onChange(lang.id)}
-              style={[styles.chip, active && styles.chipActive]}>
-              <VoxaText variant="caption" style={[styles.chipText, active && styles.chipTextActive]}>
-                {lang.id === 'english_business' ? 'Business English' : lang.id === 'spanish' ? 'Spanish' : 'Mandarin'}
-              </VoxaText>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Learning path, ${label}`}
+        accessibilityHint="Opens the language list"
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => [styles.picker, pressed && styles.pressed]}>
+        <VoxaText variant="body" style={styles.label}>
+          {label}
+        </VoxaText>
+        <Ionicons name="chevron-down" size={20} color={palette.textPrimary} />
+      </Pressable>
+      <ChoiceSheet
+        visible={open}
+        title="Learning path"
+        choices={LAUNCH_LANGUAGES}
+        value={value}
+        onSelect={onChange}
+        onClose={() => setOpen(false)}
+      />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: {
+  picker: {
+    alignSelf: 'flex-start',
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1.5,
+    borderColor: palette.action,
   },
   label: {
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
-  row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  chip: {
-    borderRadius: radii.full,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: palette.controlLine,
-    backgroundColor: palette.fill,
-  },
-  chipActive: {
-    borderColor: palette.accent,
-    backgroundColor: palette.selected,
-  },
-  chipText: {
-    color: palette.textSecondary,
+    color: palette.textPrimary,
     fontWeight: '600',
   },
-  chipTextActive: {
-    color: palette.accent,
+  pressed: {
+    opacity: 0.6,
   },
 });

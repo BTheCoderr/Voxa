@@ -16,6 +16,7 @@ export function VoiceSessionWave({ phase }: Props) {
   const pulse = useRef(new Animated.Value(0)).current;
 
   const activePulse =
+    phase === 'idle' ||
     phase === 'connecting' ||
     phase === 'minting_session' ||
     phase === 'requesting_permission' ||
@@ -36,13 +37,13 @@ export function VoiceSessionWave({ phase }: Props) {
       Animated.sequence([
         Animated.timing(pulse, {
           toValue: 1,
-          duration: liveEnergy && phase === 'listening' ? 1100 : liveEnergy ? 1500 : 1200,
+          duration: liveEnergy && phase === 'listening' ? 1100 : liveEnergy ? 1500 : 1300,
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),
         Animated.timing(pulse, {
           toValue: 0,
-          duration: liveEnergy && phase === 'listening' ? 1100 : liveEnergy ? 1500 : 1200,
+          duration: liveEnergy && phase === 'listening' ? 1100 : liveEnergy ? 1500 : 1300,
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),

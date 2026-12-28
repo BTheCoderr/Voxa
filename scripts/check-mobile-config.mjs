@@ -44,7 +44,6 @@ for (const requiredPlugin of [
   'expo-router',
   'expo-secure-store',
   'expo-audio',
-  '@edkimmel/expo-audio-stream/app.plugin.js',
   'expo-asset',
 ]) {
   requireValue(
@@ -54,6 +53,19 @@ for (const requiredPlugin of [
     `Missing required Expo plugin: ${requiredPlugin}`,
   );
 }
+
+// Voxa only plays and records audio while it is open. Declaring background audio without using it
+// is an App Review rejection reason, and this plugin adds the mode. The native module still autolinks.
+const hasPlugin = (name) =>
+  plugins.some((plugin) => (Array.isArray(plugin) ? plugin[0] : plugin).startsWith(name));
+requireValue(
+  !hasPlugin('@edkimmel/expo-audio-stream'),
+  'Do not list the @edkimmel/expo-audio-stream plugin: it declares iOS background audio.',
+);
+requireValue(
+  !(expo.ios?.infoPlist?.UIBackgroundModes ?? []).includes('audio'),
+  'iOS background audio must stay off.',
+);
 
 requireValue(
   expo.runtimeVersion?.policy === 'appVersion',

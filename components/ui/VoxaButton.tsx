@@ -1,13 +1,15 @@
-import { Pressable, StyleSheet, Text, type PressableProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, type PressableProps, type TextStyle, type ViewStyle } from 'react-native';
 
 import { useSurfaceColors } from '@/components/ui/surfaceTone';
 import { palette, radii, typography } from '@/constants/theme';
 
-type Variant = 'primary' | 'ghost' | 'subtle';
+type Variant = 'primary' | 'ghost' | 'subtle' | 'plain';
 
 type Props = PressableProps & {
   title: string;
   variant?: Variant;
+  /** Shows a spinner beside the title and blocks repeat taps. */
+  loading?: boolean;
   containerStyle?: ViewStyle;
   textStyle?: TextStyle;
 };
@@ -15,32 +17,35 @@ type Props = PressableProps & {
 export function VoxaButton({
   title,
   variant = 'primary',
+  loading = false,
   disabled,
   containerStyle,
   textStyle,
   ...rest
 }: Props) {
   const colors = useSurfaceColors();
-  const isDisabled = Boolean(disabled);
+  const isDisabled = Boolean(disabled) || loading;
+  const labelColor = variant === 'ghost' || variant === 'plain' ? colors.textPrimary : palette.onAction;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: isDisabled }}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
         styles[variant],
         variant === 'ghost' && { borderColor: colors.controlLine },
         pressed && !isDisabled && styles.pressed,
-        isDisabled && styles.disabled,
+        isDisabled && !loading && styles.disabled,
         containerStyle,
       ]}
       {...rest}>
+      {loading ? <ActivityIndicator color={labelColor} /> : null}
       <Text
         style={[
           styles.label,
-          variant === 'ghost' && { color: colors.textPrimary },
+          { color: labelColor },
           textStyle,
         ]}>
         {title}
@@ -52,6 +57,8 @@ export function VoxaButton({
 const styles = StyleSheet.create({
   base: {
     minHeight: 48,
+    flexDirection: 'row',
+    gap: 10,
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: radii.full,
@@ -65,11 +72,11 @@ const styles = StyleSheet.create({
   ghost: {
     borderWidth: 1,
   },
+  plain: {},
   subtle: {
     backgroundColor: palette.selected,
   },
   label: {
-    color: palette.onAction,
     fontSize: typography.sizes.body,
     fontWeight: '700',
     textAlign: 'center',

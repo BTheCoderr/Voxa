@@ -172,7 +172,8 @@ export default function PasswordRecoveryScreen() {
 
           <VoxaButton
             title={phase === 'saving' ? 'Updating password…' : 'Update password'}
-            disabled={phase === 'saving' || !password || !confirm}
+            loading={phase === 'saving'}
+            disabled={ !password || !confirm}
             onPress={() => void savePassword()}
           />
           <BetaDisclaimer compact />
@@ -187,14 +188,14 @@ const styles = StyleSheet.create({
   wrap: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   centerText: {

@@ -108,11 +108,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.accentLine,
+    borderColor: palette.selectedLine,
     backgroundColor: palette.selected,
   },
   countText: {
-    color: palette.accent,
+    color: palette.selectedAccent,
     fontWeight: '800',
   },
   summary: {

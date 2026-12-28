@@ -1,7 +1,9 @@
 /**
- * Voxa design tokens: warm ivory by default, Deep Plum for immersive moments.
+ * Voxa design tokens: warm ivory by default, night plum in dark mode, Deep Plum for immersive moments.
  * Flat surfaces, generous spacing, one apricot action per view.
  */
+
+import { adaptiveColor } from '@/constants/adaptiveColor';
 
 /** The five approved brand colors. Everything else in `palette` is derived from these. */
 export const brand = {
@@ -12,25 +14,42 @@ export const brand = {
   grape: '#702C86',
 } as const;
 
+/** Canvas in system dark mode. */
+const night = '#210F26';
+
+/** Everyday surfaces. Follows the system appearance on iOS. */
 export const palette = {
-  canvas: brand.ivory,
-  /** Card surface on the ivory canvas (lavender tint). */
-  panel: '#F8ECF0',
+  canvas: adaptiveColor(brand.ivory, night),
+  /** Card surface on the canvas. */
+  panel: adaptiveColor('#F8ECF0', '#412344'),
   /** Items nested inside a panel, and text inputs. */
-  fill: brand.ivory,
-  /** Selected chips, badges and the learner's own messages. */
-  selected: brand.lavender,
-  line: '#DCC8D9',
-  /** Outlines that identify a control need 3:1 against ivory. */
-  controlLine: '#8F788F',
-  accent: brand.grape,
-  accentLine: '#BC94C4',
+  fill: adaptiveColor(brand.ivory, brand.plum),
+  line: adaptiveColor('#DCC8D9', '#5E4263'),
+  /** Outlines that identify a control need 3:1 against the canvas. */
+  controlLine: adaptiveColor('#8F788F', '#998399'),
+  accent: adaptiveColor(brand.grape, brand.lavender),
+  textPrimary: adaptiveColor(brand.plum, brand.ivory),
+  textSecondary: adaptiveColor('#4F3A57', brand.lavender),
+  textMuted: adaptiveColor('#6B5672', '#D3BCD3'),
+  danger: adaptiveColor('#A32432', '#FFB6BC'),
   action: brand.apricot,
   onAction: brand.plum,
+  /** Selected chips, badges and the learner's own messages stay lavender in both appearances. */
+  selected: brand.lavender,
+  onSelected: brand.plum,
+  selectedAccent: brand.grape,
+  selectedLine: '#BC94C4',
+} as const;
+
+/** Text and line colors on lavender, which looks the same in both appearances. */
+export const lavenderPalette = {
+  canvas: brand.lavender,
+  line: '#BC94C4',
+  controlLine: '#8F788F',
+  accent: brand.grape,
   textPrimary: brand.plum,
   textSecondary: '#4F3A57',
-  textMuted: '#6B5672',
-  danger: '#A32432',
+  textMuted: '#5F4A66',
 } as const;
 
 /** Text and line colors for content that sits directly on plum. */
@@ -54,7 +73,7 @@ export const radii = {
 
 export const spacing = {
   xs: 6,
-  sm: 10,
+  sm: 12,
   md: 16,
   lg: 20,
   xl: 24,

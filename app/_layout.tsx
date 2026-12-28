@@ -1,11 +1,11 @@
-import { ThemeProvider, DefaultTheme } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo } from 'react';
 import 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, useColorScheme } from 'react-native';
 
 import { AnalyticsProvider } from '@/lib/analytics/posthog';
 import { trackEvent } from '@/lib/analytics/track';
@@ -46,18 +46,22 @@ export const unstable_settings = {
 
 SplashScreen.preventAutoHideAsync();
 
-const VoxaNavigationTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: palette.accent,
-    background: palette.canvas,
-    card: palette.canvas,
-    text: palette.textPrimary,
-    border: palette.fill,
-    notification: palette.accent,
-  },
-};
+/** `dark` must match the system, or native headers resolve the adaptive colors as light. */
+function navigationTheme(dark: boolean) {
+  const base = dark ? DarkTheme : DefaultTheme;
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: palette.accent,
+      background: palette.canvas,
+      card: palette.canvas,
+      text: palette.textPrimary,
+      border: palette.line,
+      notification: palette.accent,
+    },
+  };
+}
 
 export default function RootLayout() {
   useEffect(() => {
@@ -76,11 +80,12 @@ export default function RootLayout() {
 }
 
 function RootStack() {
+  const scheme = useColorScheme();
   const { initialized } = useAuth();
 
   const stack = useMemo(
     () => (
-      <ThemeProvider value={VoxaNavigationTheme}>
+      <ThemeProvider value={navigationTheme(scheme === 'dark')}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.canvas } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="auth" options={{ headerShown: false }} />
@@ -91,7 +96,7 @@ function RootStack() {
         </Stack>
       </ThemeProvider>
     ),
-    [],
+    [scheme],
   );
 
   useEffect(() => {
@@ -109,7 +114,7 @@ function RootStack() {
 const styles = StyleSheet.create({
   errSafe: {
     flex: 1,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     paddingTop: spacing.xl,
     justifyContent: 'center',
     gap: spacing.md,

@@ -145,7 +145,7 @@ export default function CorrectionMasteryScreen() {
   if (!user) {
     return (
       <GradientBackground>
-        <View style={[styles.center, { paddingHorizontal: spacing.xl }]}>
+        <View style={[styles.center, { paddingHorizontal: spacing.lg }]}>
           <VoxaText variant="title">Sign in to build mastery.</VoxaText>
           <VoxaText variant="muted" style={styles.centerCopy}>
             Correction Mastery compares your saved coaching notes across sessions, so it needs synced practice history.
@@ -385,7 +385,7 @@ function Metric({ label, value }: { label: string; value: number }) {
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
   },
   center: {
     flex: 1,

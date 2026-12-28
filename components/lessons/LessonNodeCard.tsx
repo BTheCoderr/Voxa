@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { SurfaceToneContext } from '@/components/ui/surfaceTone';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
 import type { LessonNode } from '@/lib/lessons/types';
@@ -24,26 +25,28 @@ export function LessonNodeCard({ lesson, locked, completed, onPress }: Props) {
       disabled={locked}
       onPress={onPress}
       style={({ pressed }) => [styles.card, current && styles.current, pressed && styles.pressed]}>
-      <View style={[styles.badge, completed && styles.badgeDone, current && styles.badgeCurrent]}>
-        {locked ? (
-          <Ionicons name="lock-closed-outline" size={18} color={palette.textMuted} />
-        ) : completed ? (
-          <Ionicons name="checkmark" size={20} color={palette.canvas} />
-        ) : (
-          <VoxaText variant="body" style={styles.number}>
-            {lesson.order}
+      <SurfaceToneContext.Provider value={current ? 'lavender' : 'ivory'}>
+        <View style={[styles.badge, completed && styles.badgeDone, current && styles.badgeCurrent]}>
+          {locked ? (
+            <Ionicons name="lock-closed-outline" size={18} color={palette.textMuted} />
+          ) : completed ? (
+            <Ionicons name="checkmark" size={20} color={palette.canvas} />
+          ) : (
+            <VoxaText variant="body" style={styles.number}>
+              {lesson.order}
+            </VoxaText>
+          )}
+        </View>
+        <View style={styles.copy}>
+          <VoxaText variant="lead" style={[styles.title, locked && styles.lockedTitle]}>
+            {lesson.title}
           </VoxaText>
-        )}
-      </View>
-      <View style={styles.copy}>
-        <VoxaText variant="lead" style={[styles.title, locked && styles.lockedTitle]}>
-          {lesson.title}
-        </VoxaText>
-        <VoxaText variant="caption">
-          {locked ? 'Finish the lesson before this one to unlock it.' : lesson.subtitle}
-        </VoxaText>
-      </View>
-      {locked ? null : <Ionicons name="chevron-forward" size={20} color={palette.textPrimary} />}
+          <VoxaText variant="caption">
+            {locked ? 'Finish the lesson before this one to unlock it.' : lesson.subtitle}
+          </VoxaText>
+        </View>
+        {locked ? null : <Ionicons name="chevron-forward" size={20} color={current ? palette.onSelected : palette.textPrimary} />}
+      </SurfaceToneContext.Provider>
     </Pressable>
   );
 }

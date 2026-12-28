@@ -1,54 +1,53 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GuidedLessonsCard } from '@/components/lessons/GuidedLessonsCard';
 import { ScreenshotMarketingBanner } from '@/components/marketing/ScreenshotMarketingBanner';
 import { LanguagePathPicker } from '@/components/practice/LanguagePathPicker';
-import { PracticeLevelPicker } from '@/components/practice/PracticeLevelPicker';
 import { PracticeModeFraming } from '@/components/practice/PracticeModeFraming';
 import { ScenarioRow } from '@/components/scenario/ScenarioRow';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { ScreenLoading } from '@/components/ui/ScreenStates';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { SCENARIOS, type LaunchLanguage, type ScenarioId } from '@/constants/scenarios';
-import { spacing } from '@/constants/theme';
+import {
+  SCENARIOS,
+  SCENARIO_TOPICS,
+  type LaunchLanguage,
+  type ScenarioId,
+  type ScenarioTopic,
+} from '@/constants/scenarios';
+import { palette, radii, spacing } from '@/constants/theme';
 import { getAiPracticeMode, isVoicePracticeMode } from '@/lib/ai/mode';
 import { openScenarioPractice } from '@/lib/ai/openPractice';
 import { trackEvent } from '@/lib/analytics/track';
 import { DEFAULT_LAUNCH_LANGUAGE } from '@/lib/learningPath/display';
 import { getLessonLevel } from '@/lib/lessons/level';
 import { getCompletedLessonIds } from '@/lib/lessons/progress';
-import {
-  getPreferredLanguage,
-  getPreferredLevel,
-  setPreferredLanguage,
-  setPreferredLevel,
-} from '@/lib/preferences/storage';
+import { getPreferredLanguage, setPreferredLanguage } from '@/lib/preferences/storage';
 import { isScreenshotMode } from '@/lib/presentation/screenshotMode';
 import type { UserLevel } from '@/lib/realtime/types';
 
 type LibraryState = {
   language: LaunchLanguage;
-  practiceLevel: UserLevel;
   lessonLevel: UserLevel;
   completedLessonIds: string[];
 };
 
 async function loadLibrary(language: LaunchLanguage): Promise<LibraryState> {
-  const [practiceLevel, lessonLevel, completedLessonIds] = await Promise.all([
-    getPreferredLevel(language),
+  const [lessonLevel, completedLessonIds] = await Promise.all([
     getLessonLevel(language),
     getCompletedLessonIds(),
   ]);
-  return { language, practiceLevel, lessonLevel, completedLessonIds };
+  return { language, lessonLevel, completedLessonIds };
 }
 
 export default function LibraryScreen() {
   const insets = useSafeAreaInsets();
   const [library, setLibrary] = useState<LibraryState | null>(null);
+  const [topic, setTopic] = useState<ScenarioTopic | 'all'>('all');
 
   useFocusEffect(
     useCallback(() => {
@@ -65,8 +64,14 @@ export default function LibraryScreen() {
 
   const language = library?.language;
   const scenarios = useMemo(
-    () => (language ? SCENARIOS.filter((scenario) => scenario.languages.includes(language)) : []),
-    [language],
+    () => 
+      SCENARIOS.filter(
+        (scenario) =>
+          language !== undefined &&
+          scenario.languages.includes(language) &&
+          (topic === 'all' || scenario.topic === topic),
+      ),
+    [language, topic],
   );
 
   if (!library) {
@@ -77,16 +82,6 @@ export default function LibraryScreen() {
     trackEvent('learning_path_selected', { language: next });
     await setPreferredLanguage(next);
     setLibrary(await loadLibrary(next));
-  };
-
-  const selectLevel = async (level: UserLevel) => {
-    trackEvent('practice_level_selected', {
-      learning_path: library.language,
-      level,
-      source: 'library',
-    });
-    await setPreferredLevel(library.language, level);
-    setLibrary(await loadLibrary(library.language));
   };
 
   const startScenario = (scenarioId: ScenarioId) => {
@@ -111,12 +106,16 @@ export default function LibraryScreen() {
 
         <LanguagePathPicker value={library.language} onChange={(next) => void selectLanguage(next)} />
 
-        <View style={styles.level}>
-          <PracticeLevelPicker
-            value={library.practiceLevel}
-            onChange={(level) => void selectLevel(level)}
-            showDescriptions
-          />
+        <View style={styles.topics}>
+          <TopicChip label="All" active={topic === 'all'} onPress={() => setTopic('all')} />
+          {SCENARIO_TOPICS.map((option) => (
+            <TopicChip
+              key={option.id}
+              label={option.label}
+              active={topic === option.id}
+              onPress={() => setTopic(option.id)}
+            />
+          ))}
         </View>
 
         {isScreenshotMode() ? <ScreenshotMarketingBanner /> : null}
@@ -147,13 +146,51 @@ export default function LibraryScreen() {
   );
 }
 
+function TopicChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.topic, active && styles.topicActive, pressed && styles.pressed]}>
+      <VoxaText variant="body" style={active && styles.topicTextActive}>
+        {label}
+      </VoxaText>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   scroll: {
     paddingHorizontal: spacing.lg,
   },
-  level: {
+  topics: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
     marginTop: spacing.md,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  topic: {
+    minHeight: 48,
+    minWidth: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: palette.controlLine,
+  },
+  topicActive: {
+    borderColor: palette.selected,
+    backgroundColor: palette.selected,
+  },
+  topicTextActive: {
+    color: palette.onSelected,
+    fontWeight: '700',
+  },
+  pressed: {
+    opacity: 0.6,
   },
   lessons: {
     marginTop: spacing.xl,

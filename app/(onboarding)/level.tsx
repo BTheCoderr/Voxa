@@ -65,7 +65,7 @@ export default function LevelScreen() {
 
 const styles = StyleSheet.create({
   scroll: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.lg,
   },
   header: { gap: spacing.sm },

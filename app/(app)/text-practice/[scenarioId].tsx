@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -5,7 +6,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -16,8 +16,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TextCorrectionCards } from '@/components/conversation/TextCorrectionCards';
 import { TextMessageList, type TextChatMessage } from '@/components/conversation/TextMessageList';
 import { CoachRecap } from '@/components/practice/CoachRecap';
+import { HearButton } from '@/components/practice/HearButton';
 import { PracticeFocusCard } from '@/components/practice/PracticeFocusCard';
 import { ScenarioStarterCard } from '@/components/practice/ScenarioStarterCard';
+import { scenarioIcon } from '@/components/scenario/scenarioIcons';
+import { BackButton } from '@/components/ui/BackButton';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
@@ -40,6 +43,7 @@ import {
 import { env } from '@/lib/env';
 import {
   DEFAULT_LAUNCH_LANGUAGE,
+  learningPathLabel,
   parseApiLearningPath,
   textPracticeOverline,
 } from '@/lib/learningPath/display';
@@ -52,7 +56,7 @@ import { useProgress } from '@/lib/progress/useProgress';
 import { fromApiLearningPath, toApiLearningPath } from '@/lib/realtime/learningPath';
 import type { UserLevel } from '@/lib/realtime/types';
 import { supabase } from '@/lib/supabase/client';
-import { fetchTtsAudio, getTtsUserErrorMessage, playBase64Audio } from '@/lib/tts/elevenLabsTts';
+import { usePhrasePlayback } from '@/lib/tts/usePhrasePlayback';
 
 const XP_FOR_SESSION = 20;
 
@@ -101,13 +105,13 @@ function TextSessionActive({
     [learningPath, scenario.id],
   );
 
+  const playback = usePhrasePlayback({ accessToken, learningPath, scenarioId: scenario.id });
+
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<TextChatMessage[]>([]);
   const [latestCorrections, setLatestCorrections] = useState<ChatCoachCorrection[]>([]);
   const [latestEncouragement, setLatestEncouragement] = useState('');
   const [latestAssistantText, setLatestAssistantText] = useState('');
-  const [ttsBusy, setTtsBusy] = useState(false);
-  const [ttsError, setTtsError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sessionActive, setSessionActive] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -220,7 +224,6 @@ function TextSessionActive({
     setLatestCorrections([]);
     setLatestEncouragement('');
     setLatestAssistantText('');
-    setTtsError(null);
     correctionCountRef.current = 0;
     sessionCorrectionsRef.current = [];
     conversationIdRef.current = null;
@@ -257,7 +260,6 @@ function TextSessionActive({
     setErrorMessage(null);
     setLatestCorrections([]);
     setLatestEncouragement('');
-    setTtsError(null);
     setBusy(true);
 
     const userIdMsg = nextId('user');
@@ -316,35 +318,6 @@ function TextSessionActive({
     sessionGoal,
     userLevel,
   ]);
-
-  const playAssistantVoice = useCallback(async () => {
-    if (!latestAssistantText.trim() || ttsBusy) return;
-
-    if (!env.elevenLabsTtsConfigured) {
-      setTtsError('Voice playback is not set up yet.');
-      return;
-    }
-
-    setTtsError(null);
-    setTtsBusy(true);
-    trackEvent('tts_play_tapped', { scenario_id: scenario.id, mode: 'text' });
-
-    try {
-      const audio = await fetchTtsAudio(
-        {
-          text: latestAssistantText,
-          scenarioId: scenario.id,
-          learningPath,
-        },
-        accessToken,
-      );
-      await playBase64Audio(audio.audioBase64, audio.contentType);
-    } catch (e) {
-      setTtsError(getTtsUserErrorMessage(e));
-    } finally {
-      setTtsBusy(false);
-    }
-  }, [latestAssistantText, ttsBusy, scenario.id, learningPath, accessToken]);
 
   useEffect(() => {
     scrollTranscriptToEnd();
@@ -478,7 +451,9 @@ function TextSessionActive({
             { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md },
           ]}>
           <View style={styles.topBar}>
-            <Pressable
+            <BackButton
+              icon="close"
+              label={sessionActive ? 'End session' : 'Close'}
               onPress={() => {
                 if (sessionActive && hasUserMessages) {
                   Alert.alert('End session?', 'Your progress will be saved.', [
@@ -494,28 +469,31 @@ function TextSessionActive({
                   router.back();
                 }
               }}
-              hitSlop={12}>
-              <VoxaText variant="caption" style={styles.close}>
-                {sessionActive ? 'End' : 'Close'}
-              </VoxaText>
-            </Pressable>
+            />
           </View>
 
-          <View style={styles.header}>
-            <VoxaText variant="caption" style={styles.overline}>
-              {pathOverline}
-            </VoxaText>
-            <VoxaText variant="title">{scenario.title}</VoxaText>
-            {sessionActive || showRecap ? null : (
-              <>
-                <VoxaText variant="muted">{scenario.subtitle}</VoxaText>
-                <VoxaText variant="caption" style={styles.levelHint}>
-                  {practiceLevelLabel(userLevel)} · adaptive coaching
+          {showRecap ? null : (
+            <View style={styles.header}>
+              <VoxaText variant="caption" style={styles.overline}>
+                {pathOverline}
+              </VoxaText>
+              <View style={styles.scenario}>
+                <Ionicons name={scenarioIcon(scenario.id)} size={28} color={palette.textPrimary} />
+                <VoxaText variant="title" accessibilityRole="header" style={styles.flex}>
+                  {scenario.title}
                 </VoxaText>
-                <BetaDisclaimer compact />
-              </>
-            )}
-          </View>
+              </View>
+              {sessionActive ? null : (
+                <>
+                  <VoxaText variant="muted">{scenario.subtitle}</VoxaText>
+                  <VoxaText variant="caption" style={styles.levelHint}>
+                    {practiceLevelLabel(userLevel)} · adaptive coaching
+                  </VoxaText>
+                  <BetaDisclaimer compact />
+                </>
+              )}
+            </View>
+          )}
 
           {showRecap ? null : <PracticeFocusCard focus={coachingFocus} mission={coachingMission} />}
 
@@ -524,6 +502,8 @@ function TextSessionActive({
               <CoachRecap
                 review={sessionReview}
                 correction={sessionReviewCorrection}
+                playback={playback}
+                languageLabel={learningPathLabel(learningPath)}
                 durationLabel={formatDuration(sessionStats.durationSeconds)}
                 xpEarned={sessionStats.xpEarned}
                 onPracticeNext={() => {
@@ -571,20 +551,17 @@ function TextSessionActive({
                         {hasUserMessages ? null : (
                           <ScenarioStarterCard starter={starter} onUseSuggestedReply={setDraft} />
                         )}
-                        <TextCorrectionCards items={latestCorrections} encouragement={latestEncouragement} />
+                        <TextCorrectionCards items={latestCorrections} encouragement={latestEncouragement} playback={playback} />
                         {latestAssistantText && !busy ? (
-                          <View style={styles.voiceRow}>
-                            <VoxaButton
-                              title={ttsBusy ? 'Loading…' : 'Hear this response'}
-                              variant="ghost"
-                              disabled={ttsBusy}
-                              onPress={() => void playAssistantVoice()}
-                            />
-                          </View>
+                          <HearButton
+                            text={latestAssistantText}
+                            label="Hear this response"
+                            playback={playback}
+                          />
                         ) : null}
-                        {ttsError ? (
+                        {playback.error ? (
                           <VoxaText variant="body" style={styles.ttsError}>
-                            {ttsError}
+                            {playback.error}
                           </VoxaText>
                         ) : null}
                       </>
@@ -621,8 +598,8 @@ function TextSessionActive({
                     </View>
                     <VoxaButton
                       title={reviewing ? 'Building your recap…' : 'Finish session'}
-                      variant="ghost"
-                      disabled={reviewing}
+                      variant="plain"
+                      loading={reviewing}
                       onPress={() => void endSession()}
                     />
                   </View>
@@ -715,15 +692,16 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: {
     flex: 1,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   topBar: {
     flexDirection: 'row',
   },
-  close: {
-    color: palette.accent,
-    fontWeight: '600',
+  scenario: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   header: {
     gap: spacing.xs,
@@ -780,9 +758,6 @@ const styles = StyleSheet.create({
   },
   error: {
     color: palette.danger,
-  },
-  voiceRow: {
-    gap: spacing.xs,
   },
   ttsError: {
     color: palette.textMuted,

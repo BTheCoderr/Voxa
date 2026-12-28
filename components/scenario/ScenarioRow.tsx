@@ -1,22 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { scenarioIcon } from '@/components/scenario/scenarioIcons';
 import { VoxaText } from '@/components/ui/VoxaText';
-import type { Scenario, ScenarioId } from '@/constants/scenarios';
+import type { Scenario } from '@/constants/scenarios';
 import { palette, spacing } from '@/constants/theme';
-
-const SCENARIO_ICONS: Record<ScenarioId, ComponentProps<typeof Ionicons>['name']> = {
-  job_interview: 'briefcase-outline',
-  business_meeting: 'people-outline',
-  networking: 'share-social-outline',
-  small_talk: 'chatbubble-ellipses-outline',
-  airport: 'airplane-outline',
-  restaurant: 'restaurant-outline',
-  customer_support: 'headset-outline',
-  travel: 'map-outline',
-  dating: 'heart-outline',
-};
 
 type Props = {
   scenario: Scenario;
@@ -31,7 +19,7 @@ export function ScenarioRow({ scenario, onPress }: Props) {
       accessibilityHint={scenario.subtitle}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <Ionicons name={SCENARIO_ICONS[scenario.id]} size={26} color={palette.textPrimary} />
+      <Ionicons name={scenarioIcon(scenario.id)} size={26} color={palette.textPrimary} />
       <View style={styles.copy}>
         <VoxaText variant="lead" style={styles.title}>
           {scenario.title}

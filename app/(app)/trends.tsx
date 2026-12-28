@@ -88,7 +88,7 @@ export default function TrendsScreen() {
   if (!user) {
     return (
       <GradientBackground>
-        <View style={[styles.center, { paddingHorizontal: spacing.xl }]}>
+        <View style={[styles.center, { paddingHorizontal: spacing.lg }]}>
           <VoxaText variant="title">Sign in to see your trends.</VoxaText>
           <VoxaText variant="muted" style={styles.centerCopy}>
             Progress Trends compares completed practice history, so it needs synced sessions.
@@ -253,7 +253,7 @@ export default function TrendsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: spacing.xl },
+  container: { paddingHorizontal: spacing.lg },
   center: {
     flex: 1,
     justifyContent: 'center',

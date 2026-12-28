@@ -11,7 +11,12 @@ The repository mobile configuration is currently version **1.0.0**. The product 
 Realtime voice remains disabled.
 
 - Redesign: plum, ivory, lavender and apricot across every screen, with the folded V icon and a plum launch screen.
-- Navigation: Home now leads with today’s practice; scenarios and difficulty move to a new Library tab.
+- Navigation: Home now leads with today’s practice; scenarios move to a new Library tab and difficulty lives in Profile.
+- Practice: corrections show what you said, a better version with only the change marked, the reason, and replay. The recap leads with one phrase to keep.
+- Progress: sessions, minutes and practiced days for the week, plus recent practice.
+- Profile: language, level and reminders are now simple rows; Library filters by Work, Travel and Social.
+- Dark mode on iPhone and iPad, following the system setting.
+- iOS no longer declares background audio. Voxa plays and records only while it is open.
 - Guided lessons: the lesson map, lessons and opening questions from the `feature/voxa-guided-learning-flow` build are carried forward, and completed lessons are kept.
 
 - Account deletion: `delete-account` Edge Function source committed and tested; deleting an account also clears on-device practice data. Privacy screen documents in-app deletion.

@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     borderRadius: radii.xl,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.accentLine,
+    borderColor: palette.selectedLine,
   },
   headerRow: {
     flexDirection: 'row',

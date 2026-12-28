@@ -14,8 +14,15 @@ Tokens live in `constants/theme.ts`. Everything is derived from five approved co
 | Soft Lavender | `#EFD9EC` | Selected states and badges; a lighter tint is used for cards |
 | Rich Grape | `#702C86` | Links and accents on ivory |
 
-No navy, cyan or teal. Screens are light; plum is reserved for welcome, live voice and the practice card.
-Use `<GradientBackground tone="plum">` or `<GlassPanel tone="plum">` and text picks readable colors by itself.
+No navy, cyan or teal. Plum is reserved for welcome, live voice and the practice card.
+Use `<GradientBackground tone="plum">` or `<GlassPanel tone="plum">` (or `"lavender"` for selected surfaces) and text
+picks readable colors by itself.
+
+### Dark mode
+
+iOS follows the system setting: `#210F26` canvas, `#412344` panels, ivory text and lavender secondary text.
+Apricot actions and lavender selections do not change. `adaptiveColor()` in `constants/adaptiveColor.ts` returns a native
+dynamic color, so never do string math on a `palette` value. Android stays light.
 
 ## Logo and icon
 

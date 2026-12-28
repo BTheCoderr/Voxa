@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HearButton } from '@/components/practice/HearButton';
 import { BackButton } from '@/components/ui/BackButton';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
@@ -19,8 +20,7 @@ import { markLessonCompleted } from '@/lib/lessons/progress';
 import type { LessonMode } from '@/lib/lessons/types';
 import { getPreferredLanguage } from '@/lib/preferences/storage';
 import { toApiLearningPath } from '@/lib/realtime/learningPath';
-import { fetchTtsAudio, getTtsUserErrorMessage, playBase64Audio } from '@/lib/tts/elevenLabsTts';
-import { useTtsAvailability } from '@/lib/tts/useTtsAvailability';
+import { usePhrasePlayback } from '@/lib/tts/usePhrasePlayback';
 
 export default function LessonDetailScreen() {
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
@@ -29,37 +29,19 @@ export default function LessonDetailScreen() {
   const accessToken = session?.access_token;
   const [mode, setMode] = useState<LessonMode>('lecture');
   const [language, setLanguage] = useState<LaunchLanguage>(DEFAULT_LAUNCH_LANGUAGE);
-  const [ttsBusyId, setTtsBusyId] = useState<string | null>(null);
-  const [ttsError, setTtsError] = useState<string | null>(null);
-  const ttsAvailable = useTtsAvailability(accessToken);
 
   const lesson = useMemo(() => (lessonId ? getLessonById(lessonId) : undefined), [lessonId]);
+  const playback = usePhrasePlayback({
+    accessToken,
+    learningPath: toApiLearningPath(language),
+    scenarioId: lesson?.scenarioId ?? '',
+  });
 
   useEffect(() => {
     void getPreferredLanguage().then((stored) => {
       if (stored) setLanguage(stored);
     });
   }, []);
-
-  const playPhrase = useCallback(
-    async (phraseId: string, text: string) => {
-      if (!lesson || !accessToken) return;
-      setTtsBusyId(phraseId);
-      setTtsError(null);
-      try {
-        const audio = await fetchTtsAudio(
-          { text, scenarioId: lesson.scenarioId, learningPath: toApiLearningPath(language) },
-          accessToken,
-        );
-        await playBase64Audio(audio.audioBase64, audio.contentType);
-      } catch (e) {
-        setTtsError(getTtsUserErrorMessage(e));
-      } finally {
-        setTtsBusyId(null);
-      }
-    },
-    [accessToken, language, lesson],
-  );
 
   if (!lesson) {
     return (
@@ -99,21 +81,10 @@ export default function LessonDetailScreen() {
                 <VoxaText variant="body" style={styles.phraseText}>
                   {phrase.text}
                 </VoxaText>
-                {accessToken && ttsAvailable ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Hear phrase ${phrase.id}`}
-                    disabled={ttsBusyId !== null}
-                    onPress={() => void playPhrase(phrase.id, phrase.text)}
-                    style={styles.hear}>
-                    <VoxaText variant="caption" style={styles.hearText}>
-                      {ttsBusyId === phrase.id ? 'Loading…' : 'Hear it'}
-                    </VoxaText>
-                  </Pressable>
-                ) : null}
+                <HearButton text={phrase.text} playback={playback} />
               </GlassPanel>
             ))}
-            {ttsError ? <VoxaText variant="muted">{ttsError}</VoxaText> : null}
+            {playback.error ? <VoxaText variant="muted">{playback.error}</VoxaText> : null}
             <VoxaButton title="Go to practice" onPress={() => setMode('practice')} />
           </View>
         ) : (
@@ -189,7 +160,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.selected,
   },
   tabTextActive: {
-    color: palette.textPrimary,
+    color: palette.onSelected,
     fontWeight: '700',
   },
   section: {
@@ -201,14 +172,5 @@ const styles = StyleSheet.create({
   },
   phraseText: {
     color: palette.textPrimary,
-  },
-  hear: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  hearText: {
-    color: palette.accent,
-    fontWeight: '700',
   },
 });

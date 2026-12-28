@@ -31,10 +31,10 @@ export function TextMessageList({ messages, listRef, footer }: Props) {
         <View
           key={m.id}
           style={[styles.bubble, m.role === 'user' ? styles.userBubble : styles.assistantBubble]}>
-          <VoxaText variant="caption" style={styles.role}>
+          <VoxaText variant="caption" style={[styles.role, m.role === 'user' && styles.onSelected]}>
             {m.role === 'user' ? 'You' : 'Voxa'}
           </VoxaText>
-          <VoxaText variant="body" style={styles.text}>
+          <VoxaText variant="body" style={[styles.text, m.role === 'user' && styles.onSelected]}>
             {m.text}
           </VoxaText>
         </View>
@@ -70,13 +70,16 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     maxWidth: '88%',
     backgroundColor: palette.selected,
-    borderColor: palette.accentLine,
+    borderColor: palette.selectedLine,
   },
   assistantBubble: {
     alignSelf: 'flex-start',
     maxWidth: '92%',
     backgroundColor: palette.fill,
     borderColor: palette.line,
+  },
+  onSelected: {
+    color: palette.onSelected,
   },
   role: {
     marginBottom: 4,

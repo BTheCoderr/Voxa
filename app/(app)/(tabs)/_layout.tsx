@@ -35,7 +35,7 @@ export default function AppTabsLayout() {
           overflow: 'hidden',
         },
         tabBarActiveBackgroundColor: palette.selected,
-        tabBarActiveTintColor: palette.textPrimary,
+        tabBarActiveTintColor: palette.onSelected,
         tabBarInactiveTintColor: palette.textMuted,
         tabBarLabelStyle: {
           fontSize: 12,

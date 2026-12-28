@@ -68,7 +68,7 @@ export default function TermsScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   p: {

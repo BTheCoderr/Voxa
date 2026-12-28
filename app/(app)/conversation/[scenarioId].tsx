@@ -1,16 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CorrectionChips } from '@/components/conversation/CorrectionChips';
 import { LiveTranscriptList } from '@/components/conversation/LiveTranscriptList';
+import { MicControl } from '@/components/conversation/MicControl';
 import { VoiceSessionWave } from '@/components/conversation/VoiceSessionWave';
 import { CoachRecap } from '@/components/practice/CoachRecap';
 import { PracticeFocusCard } from '@/components/practice/PracticeFocusCard';
+import { scenarioIcon } from '@/components/scenario/scenarioIcons';
+import { BackButton } from '@/components/ui/BackButton';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
-import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
@@ -29,7 +31,7 @@ import {
   createConversation,
 } from '@/lib/db/conversations';
 import { env } from '@/lib/env';
-import { DEFAULT_LAUNCH_LANGUAGE, parseApiLearningPath } from '@/lib/learningPath/display';
+import { DEFAULT_LAUNCH_LANGUAGE, learningPathLabel, parseApiLearningPath } from '@/lib/learningPath/display';
 import { getPreferredLanguage, getPreferredLevel } from '@/lib/preferences/storage';
 import { savePersonalizedMission } from '@/lib/practice/coachPlan';
 import { practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
@@ -38,6 +40,7 @@ import { fromApiLearningPath, toApiLearningPath, type ApiLearningPath } from '@/
 import type { UseVoxaVoiceSessionParams } from '@/lib/realtime/useVoxaVoiceSession';
 import { useVoxaVoiceSession } from '@/lib/realtime/useVoxaVoiceSession';
 import type { TranscriptPersistPayload, VoiceSessionPhase } from '@/lib/realtime/voiceSessionTypes';
+import { usePhrasePlayback } from '@/lib/tts/usePhrasePlayback';
 import { supabase } from '@/lib/supabase/client';
 
 const XP_FOR_SESSION = 28;
@@ -53,7 +56,7 @@ function formatDuration(totalSeconds: number): string {
 function phaseHint(phase: VoiceSessionPhase): string {
   switch (phase) {
     case 'idle':
-      return 'Tap Start when you are ready. Find a quiet spot — you’ve got this.';
+      return 'Find a quiet spot and start when you’re ready.';
     case 'requesting_permission':
       return 'We need microphone access for realtime speaking.';
     case 'minting_session':
@@ -309,6 +312,7 @@ function ConversationSessionActive({
     }
   }, [accessToken, addXpFromSession, corrections.length, endSession, learningPath, messages, scenario, sessionGoal, userId, userLevel]);
 
+  const playback = usePhrasePlayback({ accessToken, learningPath, scenarioId: scenario.id });
   const showPostSummary = phase === 'ended' && sessionReview && sessionStats;
   const busyStarting =
     phase === 'requesting_permission' || phase === 'minting_session' || phase === 'connecting' || closing;
@@ -318,7 +322,9 @@ function ConversationSessionActive({
     <GradientBackground tone={showPostSummary ? 'ivory' : 'plum'}>
       <View style={[styles.container, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.lg }]}>
         <View style={styles.topBar}>
-          <Pressable
+          <BackButton
+            icon="close"
+            label={live ? 'End session' : 'Close'}
             onPress={() => {
               if (live) {
                 Alert.alert('End session?', 'This will stop the voice conversation.', [
@@ -329,24 +335,23 @@ function ConversationSessionActive({
                 router.back();
               }
             }}
-            hitSlop={12}>
-            <VoxaText variant="body" style={[styles.close, showPostSummary ? styles.closeOnIvory : null]}>
-              {live ? 'End' : 'Close'}
-            </VoxaText>
-          </Pressable>
+          />
         </View>
 
-        <View style={styles.header}>
-          <VoxaText variant="caption" style={styles.overline}>
-            Live voice practice
-          </VoxaText>
-          <VoxaText variant="title">{scenario.title}</VoxaText>
-          <VoxaText variant="muted">{scenario.subtitle}</VoxaText>
-          <VoxaText variant="caption" style={styles.levelHint}>
-            {practiceLevelLabel(userLevel)} · adaptive coaching
-          </VoxaText>
-          <BetaDisclaimer compact />
-        </View>
+        {showPostSummary ? null : (
+          <View style={styles.header}>
+            <VoxaText variant="caption" style={styles.levelHint}>
+              Live voice practice · {practiceLevelLabel(userLevel)}
+            </VoxaText>
+            <View style={styles.scenario}>
+              <Ionicons name={scenarioIcon(scenario.id)} size={28} color={plumPalette.textPrimary} />
+              <VoxaText variant="title" accessibilityRole="header" style={styles.flex}>
+                {scenario.title}
+              </VoxaText>
+            </View>
+            <BetaDisclaimer compact />
+          </View>
+        )}
 
         {showPostSummary ? null : (
           <>
@@ -362,6 +367,8 @@ function ConversationSessionActive({
             <CoachRecap
               review={sessionReview}
               correction={sessionReviewCorrection}
+              playback={playback}
+              languageLabel={learningPathLabel(learningPath)}
               durationLabel={formatDuration(sessionStats.durationSeconds)}
               xpEarned={sessionStats.xpEarned}
               onPracticeNext={() => {
@@ -377,53 +384,57 @@ function ConversationSessionActive({
           </ScrollView>
         ) : (
           <>
-            <GlassPanel style={styles.panel}>
-              {busyStarting ? (
-                <View style={styles.rowCenter}>
-                  <ActivityIndicator color={palette.accent} />
-                  <VoxaText variant="body" style={styles.statusPad}>
-                    {phaseHint(phase)}
-                  </VoxaText>
-                </View>
-              ) : (
-                <VoxaText variant="body">{errorMessage ?? phaseHint(phase)}</VoxaText>
-              )}
-            </GlassPanel>
+            <VoxaText variant="lead" style={styles.hint} accessibilityLiveRegion="polite">
+              {errorMessage ?? phaseHint(phase)}
+            </VoxaText>
 
             <CorrectionChips items={corrections} />
 
-            <LiveTranscriptList messages={messages} />
+            {messages.length > 0 ? <LiveTranscriptList messages={messages} /> : null}
 
             <View style={styles.actions}>
-              {!live && phase !== 'error' ? (
-                <VoxaButton title="Start session" disabled={busyStarting} onPress={startWithPersistence} />
-              ) : null}
-
-              {live ? (
-                <View style={styles.row}>
-                  <Pressable
+              {phase === 'error' ? null : live ? (
+                <>
+                  <MicControl
+                    label={muted ? 'Tap to unmute' : 'Tap to mute'}
+                    muted={muted}
                     onPress={toggleMute}
-                    style={({ pressed }) => [styles.iconBtn, pressed && styles.iconPressed]}
-                    accessibilityRole="button"
-                    accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}>
-                    <Ionicons name={muted ? 'mic-off' : 'mic'} size={22} color={palette.accent} />
-                  </Pressable>
-                  <VoxaButton
-                    title="End session"
-                    variant="ghost"
-                    onPress={onEnd}
-                    disabled={closing}
-                    containerStyle={styles.flex}
                   />
-                </View>
-              ) : null}
+                  <VoxaButton title="End session" variant="ghost" onPress={onEnd} loading={closing} />
+                </>
+              ) : (
+                <MicControl
+                  label={busyStarting ? 'Getting ready' : 'Tap to speak'}
+                  busy={busyStarting}
+                  onPress={startWithPersistence}
+                />
+              )}
 
               {phase === 'error' ? (
                 <>
                   <VoxaButton title="Try again" onPress={startWithPersistence} containerStyle={styles.gap} />
-                  <VoxaButton title="Leave" variant="subtle" onPress={() => router.back()} />
+                  <VoxaButton title="Leave" variant="ghost" onPress={() => router.back()} />
                 </>
               ) : null}
+
+              {live || busyStarting ? null : (
+                <VoxaButton
+                  title="Type instead"
+                  variant="plain"
+                  textStyle={styles.typeInstead}
+                  onPress={() =>
+                    router.replace({
+                      pathname: '/(app)/text-practice/[scenarioId]',
+                      params: {
+                        scenarioId: scenario.id,
+                        path: learningPath,
+                        ...(coachingFocus ? { focus: coachingFocus } : {}),
+                        ...(coachingMission ? { mission: coachingMission } : {}),
+                      },
+                    })
+                  }
+                />
+              )}
             </View>
           </>
         )}
@@ -510,26 +521,26 @@ export default function ConversationScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'flex-start',
   },
-  close: {
-    color: plumPalette.textPrimary,
-    fontWeight: '700',
+  scenario: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
-  closeOnIvory: {
-    color: palette.accent,
+  hint: {
+    textAlign: 'center',
+  },
+  typeInstead: {
+    textDecorationLine: 'underline',
   },
   header: {
     gap: spacing.xs,
-  },
-  overline: {
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
   },
   levelHint: {
     fontWeight: '700',
@@ -539,9 +550,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: spacing.sm,
     marginBottom: spacing.xs,
-  },
-  panel: {
-    marginTop: spacing.xs,
   },
   actions: {
     marginTop: 'auto',
@@ -555,34 +563,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginVertical: spacing.md,
   },
-  rowCenter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  statusPad: {
-    flex: 1,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
   flex: {
     flex: 1,
-  },
-  iconBtn: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: palette.fill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.line,
-  },
-  iconPressed: {
-    opacity: 0.85,
   },
   gap: {
     marginBottom: spacing.xs,

@@ -60,6 +60,7 @@ export default function GoalsScreen() {
                 accessibilityState={{ selected: active }}
                 onPress={() => setSelected(goal.id)} style={styles.row}>
                 <GlassPanel
+                  tone={active ? 'lavender' : 'ivory'}
                   style={[
                     styles.card,
                     active && styles.cardActive,
@@ -91,7 +92,7 @@ export default function GoalsScreen() {
 
 const styles = StyleSheet.create({
   scroll: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.lg,
   },
   header: {
@@ -112,8 +113,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   cardActive: {
-    borderColor: palette.accent,
-    backgroundColor: palette.selected,
+    borderColor: palette.selectedAccent,
   },
   goalTitle: {
     marginBottom: spacing.xs,

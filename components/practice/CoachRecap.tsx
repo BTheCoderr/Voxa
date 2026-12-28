@@ -1,14 +1,18 @@
 import { StyleSheet, View } from 'react-native';
 
-import { GlassPanel } from '@/components/ui/GlassPanel';
+import { PhraseCard } from '@/components/practice/PhraseCard';
+import { VoiceWave } from '@/components/ui/VoiceWave';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, radii, spacing } from '@/constants/theme';
+import { palette, spacing } from '@/constants/theme';
 import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers/types';
+import type { PhrasePlayback } from '@/lib/tts/usePhrasePlayback';
 
 type Props = {
   review: SessionCoachReview;
   correction?: ChatCoachCorrection | null;
+  playback?: PhrasePlayback;
+  languageLabel: string;
   durationLabel: string;
   xpEarned: number;
   onPracticeNext: () => void;
@@ -19,6 +23,8 @@ type Props = {
 export function CoachRecap({
   review,
   correction,
+  playback,
+  languageLabel,
   durationLabel,
   xpEarned,
   onPracticeNext,
@@ -26,65 +32,38 @@ export function CoachRecap({
   onDone,
 }: Props) {
   return (
-    <GlassPanel style={styles.panel}>
-      <VoxaText variant="caption" style={styles.overline}>
-        Coach recap
+    <View>
+      <VoxaText variant="hero" accessibilityRole="header">
+        {review.headline}
       </VoxaText>
-      <VoxaText variant="title">{review.headline}</VoxaText>
-
-      <View style={styles.coachGrid}>
-        <CoachPoint label="What worked" body={review.strength} />
-        <CoachPoint label="Work on next" body={review.focus} />
-      </View>
+      <VoxaText variant="body">
+        {durationLabel} · {languageLabel} · +{xpEarned} XP
+      </VoxaText>
+      <VoiceWave style={styles.wave} />
 
       {correction?.improved ? (
-        <View style={styles.correction}>
-          <VoxaText variant="caption" style={styles.pointLabel}>
-            Keep this phrase
-          </VoxaText>
-          {correction.original ? (
-            <VoxaText variant="muted" style={styles.original}>
-              {correction.original}
-            </VoxaText>
-          ) : null}
-          <VoxaText variant="body" style={styles.improved}>
-            {correction.improved}
-          </VoxaText>
-          {correction.explanation ? <VoxaText variant="caption">{correction.explanation}</VoxaText> : null}
+        <View style={styles.section}>
+          <VoxaText variant="title">One phrase to keep</VoxaText>
+          <PhraseCard correction={correction} playback={playback} />
         </View>
       ) : null}
 
-      <View style={styles.nextMission}>
-        <View style={styles.nextBadge}>
-          <VoxaText variant="caption" style={styles.nextBadgeText}>
-            Next mission
-          </VoxaText>
-        </View>
-        <VoxaText variant="lead" style={styles.nextCopy}>
-          {review.nextMission}
-        </VoxaText>
-      </View>
-
-      <View style={styles.stats}>
-        <VoxaText variant="caption">{durationLabel}</VoxaText>
-        <View style={styles.dot} />
-        <VoxaText variant="caption">+{xpEarned} XP</VoxaText>
-      </View>
+      <RecapPoint title="What worked" body={review.strength} />
+      <RecapPoint title="Work on next" body={review.focus} />
+      <RecapPoint title="Next time" body={review.nextMission} />
 
       <VoxaButton title="Practice this next" onPress={onPracticeNext} containerStyle={styles.primary} />
-      <View style={styles.buttonRow}>
-        <VoxaButton title="History" variant="ghost" onPress={onHistory} containerStyle={styles.flex} />
-        <VoxaButton title="Done" variant="subtle" onPress={onDone} containerStyle={styles.flex} />
-      </View>
-    </GlassPanel>
+      <VoxaButton title="See past sessions" variant="plain" onPress={onHistory} />
+      <VoxaButton title="Done" variant="plain" onPress={onDone} />
+    </View>
   );
 }
 
-function CoachPoint({ label, body }: { label: string; body: string }) {
+function RecapPoint({ title, body }: { title: string; body: string }) {
   return (
-    <View style={styles.point}>
-      <VoxaText variant="caption" style={styles.pointLabel}>
-        {label}
+    <View style={[styles.section, styles.divided]}>
+      <VoxaText variant="lead" style={styles.pointTitle}>
+        {title}
       </VoxaText>
       <VoxaText variant="body">{body}</VoxaText>
     </View>
@@ -92,90 +71,23 @@ function CoachPoint({ label, body }: { label: string; body: string }) {
 }
 
 const styles = StyleSheet.create({
-  panel: {
-    borderRadius: radii.xl,
+  wave: {
+    marginVertical: spacing.sm,
   },
-  overline: {
-    color: palette.accent,
-    textTransform: 'uppercase',
-    letterSpacing: 1.3,
-    marginBottom: spacing.xs,
+  section: {
+    gap: spacing.xs,
+    marginBottom: spacing.md,
   },
-  coachGrid: {
-    gap: spacing.md,
-    marginTop: spacing.lg,
+  divided: {
+    borderTopWidth: 1,
+    borderTopColor: palette.line,
+    paddingTop: spacing.md,
   },
-  point: {
-    gap: 3,
-  },
-  pointLabel: {
-    color: palette.accent,
+  pointTitle: {
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  correction: {
-    marginTop: spacing.lg,
-    gap: 4,
-    padding: spacing.md,
-    borderRadius: radii.md,
-    backgroundColor: palette.fill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.line,
-  },
-  original: {
-    textDecorationLine: 'line-through',
-  },
-  improved: {
-    color: palette.textPrimary,
-    fontWeight: '700',
-  },
-  nextMission: {
-    marginTop: spacing.lg,
-    padding: spacing.md,
-    borderRadius: radii.lg,
-    backgroundColor: palette.selected,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.accentLine,
-    gap: spacing.sm,
-  },
-  nextBadge: {
-    alignSelf: 'flex-start',
-    borderRadius: radii.full,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    backgroundColor: palette.selected,
-  },
-  nextBadgeText: {
-    color: palette.accent,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  nextCopy: {
-    color: palette.textPrimary,
-    fontWeight: '600',
-  },
-  stats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  dot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: palette.textMuted,
   },
   primary: {
-    marginTop: spacing.lg,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
     marginTop: spacing.sm,
-  },
-  flex: {
-    flex: 1,
+    marginBottom: spacing.xs,
   },
 });

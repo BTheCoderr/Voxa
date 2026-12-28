@@ -38,6 +38,7 @@ export default function LanguageScreen() {
                 accessibilityState={{ selected: active }}
                 onPress={() => setSelected(lang.id)} style={styles.row}>
                 <GlassPanel
+                  tone={active ? 'lavender' : 'ivory'}
                   style={[
                     styles.card,
                     active && styles.cardActive,
@@ -69,7 +70,7 @@ export default function LanguageScreen() {
 
 const styles = StyleSheet.create({
   scroll: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.lg,
   },
   header: {
@@ -90,8 +91,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   cardActive: {
-    borderColor: palette.accent,
-    backgroundColor: palette.selected,
+    borderColor: palette.selectedAccent,
   },
   langTitle: {
     marginBottom: spacing.xs,

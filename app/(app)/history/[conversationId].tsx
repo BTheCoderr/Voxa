@@ -122,7 +122,7 @@ export default function CoachingJournalEntryScreen() {
   if (!user) {
     return (
       <GradientBackground>
-        <View style={[styles.center, { paddingHorizontal: spacing.xl }]}>
+        <View style={[styles.center, { paddingHorizontal: spacing.lg }]}>
           <VoxaText variant="title">Sign in to open your journal.</VoxaText>
           <VoxaText variant="muted" style={styles.centerText}>
             Coaching Journal entries are tied to your synced practice history.
@@ -136,7 +136,7 @@ export default function CoachingJournalEntryScreen() {
   if (error || !entry) {
     return (
       <GradientBackground>
-        <View style={[styles.center, { paddingHorizontal: spacing.xl }]}>
+        <View style={[styles.center, { paddingHorizontal: spacing.lg }]}>
           <VoxaText variant="title">Couldn’t open this session.</VoxaText>
           <VoxaText variant="muted" style={styles.centerText}>
             {error ?? 'This coaching entry is unavailable.'}
@@ -187,14 +187,14 @@ export default function CoachingJournalEntryScreen() {
               body={review.focus}
             />
 
-            <View style={styles.mission}>
-              <VoxaText variant="caption" style={styles.sectionOverline}>
+            <GlassPanel tone="lavender" style={styles.mission}>
+              <VoxaText variant="caption" style={[styles.sectionOverline, styles.missionLabel]}>
                 Next mission
               </VoxaText>
               <VoxaText variant="lead" style={styles.missionText}>
                 {review.nextMission}
               </VoxaText>
-            </View>
+            </GlassPanel>
           </GlassPanel>
         ) : (
           <GlassPanel style={styles.reviewCard}>
@@ -312,7 +312,7 @@ function StatPill({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
   },
   center: {
     flex: 1,
@@ -380,10 +380,13 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     backgroundColor: palette.selected,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.accentLine,
+    borderColor: palette.selectedLine,
+  },
+  missionLabel: {
+    color: palette.selectedAccent,
   },
   missionText: {
-    color: palette.textPrimary,
+    color: palette.onSelected,
     fontWeight: '700',
   },
   legacyNote: {

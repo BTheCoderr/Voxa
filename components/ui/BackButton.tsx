@@ -4,16 +4,23 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { useSurfaceColors } from '@/components/ui/surfaceTone';
 
-export function BackButton() {
+type Props = {
+  /** `close` leaves a full-screen session. */
+  icon?: 'back' | 'close';
+  label?: string;
+  onPress?: () => void;
+};
+
+export function BackButton({ icon = 'back', label = 'Go back', onPress = () => router.back() }: Props) {
   const colors = useSurfaceColors();
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Go back"
-      onPress={() => router.back()}
+      accessibilityLabel={label}
+      onPress={onPress}
       style={({ pressed }) => [styles.hit, pressed && styles.pressed]}>
-      <Ionicons name="chevron-back" size={28} color={colors.textPrimary} />
+      <Ionicons name={icon === 'close' ? 'close' : 'chevron-back'} size={28} color={colors.textPrimary} />
     </Pressable>
   );
 }
