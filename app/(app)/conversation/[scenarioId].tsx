@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CorrectionChips } from '@/components/conversation/CorrectionChips';
 import { LiveTranscriptList } from '@/components/conversation/LiveTranscriptList';
-import { VoiceOrb } from '@/components/conversation/VoiceOrb';
+import { VoiceSessionWave } from '@/components/conversation/VoiceSessionWave';
 import { CoachRecap } from '@/components/practice/CoachRecap';
 import { PracticeFocusCard } from '@/components/practice/PracticeFocusCard';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
@@ -16,7 +16,7 @@ import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import type { Scenario, ScenarioId } from '@/constants/scenarios';
 import { getScenario } from '@/constants/scenarios';
-import { palette, spacing } from '@/constants/theme';
+import { palette, plumPalette, spacing } from '@/constants/theme';
 import { fetchSessionCoachReview } from '@/lib/ai/chatCoach';
 import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers/types';
 import { fallbackSessionReview, sessionSummaryFromReview } from '@/lib/ai/sessionReview';
@@ -315,7 +315,7 @@ function ConversationSessionActive({
   const live = phase === 'connected' || phase === 'listening' || phase === 'ai_speaking';
 
   return (
-    <GradientBackground>
+    <GradientBackground tone={showPostSummary ? 'ivory' : 'plum'}>
       <View style={[styles.container, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.lg }]}>
         <View style={styles.topBar}>
           <Pressable
@@ -330,7 +330,7 @@ function ConversationSessionActive({
               }
             }}
             hitSlop={12}>
-            <VoxaText variant="caption" style={styles.close}>
+            <VoxaText variant="body" style={[styles.close, showPostSummary ? styles.closeOnIvory : null]}>
               {live ? 'End' : 'Close'}
             </VoxaText>
           </Pressable>
@@ -348,34 +348,39 @@ function ConversationSessionActive({
           <BetaDisclaimer compact />
         </View>
 
-        <PracticeFocusCard focus={coachingFocus} mission={coachingMission} />
-
-        <View style={styles.orb}>
-          <VoiceOrb phase={phase} />
-        </View>
+        {showPostSummary ? null : (
+          <>
+            <PracticeFocusCard focus={coachingFocus} mission={coachingMission} />
+            <View style={styles.wave}>
+              <VoiceSessionWave phase={phase} />
+            </View>
+          </>
+        )}
 
         {showPostSummary && sessionReview && sessionStats ? (
-          <CoachRecap
-            review={sessionReview}
-            correction={sessionReviewCorrection}
-            durationLabel={formatDuration(sessionStats.durationSeconds)}
-            xpEarned={sessionStats.xpEarned}
-            onPracticeNext={() => {
-              const next = getScenario(sessionReview.suggestedScenarioId as ScenarioId) ?? scenario;
-              router.replace({
-                pathname: '/(app)/conversation/[scenarioId]',
-                params: { scenarioId: next.id, path: learningPath },
-              });
-            }}
-            onHistory={() => router.push('/(app)/history')}
-            onDone={() => router.back()}
-          />
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <CoachRecap
+              review={sessionReview}
+              correction={sessionReviewCorrection}
+              durationLabel={formatDuration(sessionStats.durationSeconds)}
+              xpEarned={sessionStats.xpEarned}
+              onPracticeNext={() => {
+                const next = getScenario(sessionReview.suggestedScenarioId as ScenarioId) ?? scenario;
+                router.replace({
+                  pathname: '/(app)/conversation/[scenarioId]',
+                  params: { scenarioId: next.id, path: learningPath },
+                });
+              }}
+              onHistory={() => router.push('/(app)/history')}
+              onDone={() => router.back()}
+            />
+          </ScrollView>
         ) : (
           <>
             <GlassPanel style={styles.panel}>
               {busyStarting ? (
                 <View style={styles.rowCenter}>
-                  <ActivityIndicator color={palette.cyan} />
+                  <ActivityIndicator color={palette.accent} />
                   <VoxaText variant="body" style={styles.statusPad}>
                     {phaseHint(phase)}
                   </VoxaText>
@@ -401,7 +406,7 @@ function ConversationSessionActive({
                     style={({ pressed }) => [styles.iconBtn, pressed && styles.iconPressed]}
                     accessibilityRole="button"
                     accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}>
-                    <Ionicons name={muted ? 'mic-off' : 'mic'} size={22} color={palette.cyan} />
+                    <Ionicons name={muted ? 'mic-off' : 'mic'} size={22} color={palette.accent} />
                   </Pressable>
                   <VoxaButton
                     title="End session"
@@ -483,7 +488,7 @@ export default function ConversationScreen() {
     return (
       <GradientBackground>
         <View style={[styles.center, { padding: spacing.xl }]}>
-          <ActivityIndicator color={palette.cyan} />
+          <ActivityIndicator color={palette.accent} />
         </View>
       </GradientBackground>
     );
@@ -513,8 +518,11 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   close: {
-    color: '#38D9FF',
-    fontWeight: '600',
+    color: plumPalette.textPrimary,
+    fontWeight: '700',
+  },
+  closeOnIvory: {
+    color: palette.accent,
   },
   header: {
     gap: spacing.xs,
@@ -524,10 +532,9 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   levelHint: {
-    color: palette.cyan,
     fontWeight: '700',
   },
-  orb: {
+  wave: {
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: spacing.sm,
@@ -570,9 +577,9 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: palette.frost,
+    backgroundColor: palette.fill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
+    borderColor: palette.line,
   },
   iconPressed: {
     opacity: 0.85,
@@ -586,7 +593,6 @@ const styles = StyleSheet.create({
   recapLabel: {
     letterSpacing: 1.2,
     textTransform: 'uppercase',
-    opacity: 0.8,
     marginBottom: spacing.xs,
   },
   recapStats: {

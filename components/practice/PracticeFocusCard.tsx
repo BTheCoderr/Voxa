@@ -16,7 +16,7 @@ export function PracticeFocusCard({ focus, mission }: Props) {
   if (!cleanFocus && !cleanMission) return null;
 
   return (
-    <GlassPanel style={styles.card} intensity={34}>
+    <GlassPanel style={styles.card}>
       <VoxaText variant="caption" style={styles.overline}>
         Coach focus
       </VoxaText>
@@ -37,11 +37,11 @@ export function PracticeFocusCard({ focus, mission }: Props) {
 const styles = StyleSheet.create({
   card: {
     borderRadius: radii.lg,
-    borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.06)',
+    borderColor: palette.accentLine,
+    backgroundColor: palette.selected,
   },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: spacing.xs,

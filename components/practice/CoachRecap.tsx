@@ -26,7 +26,7 @@ export function CoachRecap({
   onDone,
 }: Props) {
   return (
-    <GlassPanel style={styles.panel} intensity={34}>
+    <GlassPanel style={styles.panel}>
       <VoxaText variant="caption" style={styles.overline}>
         Coach recap
       </VoxaText>
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
   },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 1.3,
     marginBottom: spacing.xs,
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   pointLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.6,
@@ -119,9 +119,9 @@ const styles = StyleSheet.create({
     gap: 4,
     padding: spacing.md,
     borderRadius: radii.md,
-    backgroundColor: palette.frost,
+    backgroundColor: palette.fill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
+    borderColor: palette.line,
   },
   original: {
     textDecorationLine: 'line-through',
@@ -134,9 +134,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     padding: spacing.md,
     borderRadius: radii.lg,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    backgroundColor: palette.selected,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
+    borderColor: palette.accentLine,
     gap: spacing.sm,
   },
   nextBadge: {
@@ -144,10 +144,10 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     paddingHorizontal: 9,
     paddingVertical: 4,
-    backgroundColor: 'rgba(56, 217, 255, 0.1)',
+    backgroundColor: palette.selected,
   },
   nextBadgeText: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
     textTransform: 'uppercase',
   },

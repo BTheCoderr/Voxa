@@ -1,30 +1,41 @@
 import type { ReactNode } from 'react';
-import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View, type ViewProps } from 'react-native';
 
-import { gradients, palette } from '@/constants/theme';
+import { SurfaceToneContext, type SurfaceTone } from '@/components/ui/surfaceTone';
+import { palette, plumPalette } from '@/constants/theme';
 
 type Props = ViewProps & {
   children: ReactNode;
+  /** `plum` is reserved for immersive moments: welcome and live voice. */
+  tone?: SurfaceTone;
 };
 
-export function GradientBackground({ children, style, ...rest }: Props) {
+/** Full-screen canvas. Flat by design; the name is kept so existing screens don't churn. */
+export function GradientBackground({ children, style, tone = 'ivory', ...rest }: Props) {
   return (
-    <View style={[styles.wrap, style]} {...rest}>
-      <LinearGradient colors={[...gradients.background]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={styles.vignette} />
-      {children}
-    </View>
+    <SurfaceToneContext.Provider value={tone}>
+      <StatusBar style={tone === 'plum' ? 'light' : 'dark'} />
+      <View style={[styles.wrap, tone === 'plum' && styles.plum, style]} {...rest}>
+        <View style={styles.content}>{children}</View>
+      </View>
+    </SurfaceToneContext.Provider>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: {
     flex: 1,
-    backgroundColor: palette.void,
+    backgroundColor: palette.canvas,
   },
-  vignette: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(7, 10, 18, 0.25)',
+  /** Keeps line lengths readable on iPad. */
+  content: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+  },
+  plum: {
+    backgroundColor: plumPalette.canvas,
   },
 });

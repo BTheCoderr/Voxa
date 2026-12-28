@@ -32,14 +32,13 @@ const styles = StyleSheet.create({
   heading: {
     letterSpacing: 0.8,
     textTransform: 'uppercase',
-    opacity: 0.75,
   },
   chip: {
     borderRadius: radii.md,
     padding: spacing.sm,
-    backgroundColor: 'rgba(59, 108, 255, 0.12)',
+    backgroundColor: palette.panel,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(59, 108, 255, 0.35)',
+    borderColor: palette.line,
   },
   chipText: {
     color: palette.textPrimary,

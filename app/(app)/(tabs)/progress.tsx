@@ -172,12 +172,12 @@ export default function ProgressScreen() {
         <VoxaText variant="caption" style={styles.overline}>
           Your momentum
         </VoxaText>
-        <VoxaText variant="hero">Keep showing up.</VoxaText>
+        <VoxaText variant="hero">Your progress</VoxaText>
         <VoxaText variant="body" style={styles.intro}>
           Voxa rewards completed practice, not perfect answers. The goal is to make speaking feel more automatic over time.
         </VoxaText>
 
-        <GlassPanel style={styles.levelCard} intensity={34}>
+        <GlassPanel style={styles.levelCard}>
           <View style={styles.levelTop}>
             <View style={styles.levelCopy}>
               <VoxaText variant="caption">Coach stage</VoxaText>
@@ -382,7 +382,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     letterSpacing: 1.6,
     textTransform: 'uppercase',
     marginBottom: spacing.xs,
@@ -414,24 +414,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    borderColor: palette.accentLine,
+    backgroundColor: palette.selected,
   },
   xpPillText: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
   },
   track: {
     height: 8,
     borderRadius: radii.full,
     overflow: 'hidden',
-    backgroundColor: palette.frostStrong,
+    backgroundColor: palette.line,
     marginTop: spacing.lg,
   },
   fill: {
     height: '100%',
     borderRadius: radii.full,
-    backgroundColor: palette.cyan,
+    backgroundColor: palette.accent,
   },
   levelFootnote: {
     marginTop: spacing.sm,
@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   principleNumber: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
     width: 24,
   },
@@ -481,7 +481,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: palette.frostStrong,
+    backgroundColor: palette.line,
     marginVertical: spacing.sm,
   },
   syncCard: {

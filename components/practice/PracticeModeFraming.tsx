@@ -88,9 +88,9 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    backgroundColor: palette.frost,
+    backgroundColor: palette.fill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
+    borderColor: palette.line,
     marginTop: 2,
   },
   badgeText: {
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: palette.frostStrong,
+    backgroundColor: palette.line,
     marginVertical: spacing.xs,
   },
 });

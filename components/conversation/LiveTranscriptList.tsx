@@ -65,19 +65,18 @@ const styles = StyleSheet.create({
   },
   userBubble: {
     alignSelf: 'flex-end',
-    backgroundColor: 'rgba(56, 217, 255, 0.12)',
+    backgroundColor: palette.selected,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(56, 217, 255, 0.35)',
+    borderColor: palette.accentLine,
   },
   assistantBubble: {
     alignSelf: 'flex-start',
-    backgroundColor: palette.frost,
+    backgroundColor: palette.fill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
+    borderColor: palette.line,
   },
   label: {
     marginBottom: 4,
-    opacity: 0.85,
   },
   userText: {
     color: palette.textPrimary,

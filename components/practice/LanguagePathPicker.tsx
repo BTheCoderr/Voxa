@@ -42,7 +42,6 @@ const styles = StyleSheet.create({
   label: {
     letterSpacing: 1.2,
     textTransform: 'uppercase',
-    opacity: 0.85,
   },
   row: {
     flexDirection: 'row',
@@ -53,19 +52,19 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderWidth: 1,
+    borderColor: palette.controlLine,
+    backgroundColor: palette.fill,
   },
   chipActive: {
-    borderColor: palette.cyan,
-    backgroundColor: 'rgba(56, 217, 255, 0.12)',
+    borderColor: palette.accent,
+    backgroundColor: palette.selected,
   },
   chipText: {
     color: palette.textSecondary,
     fontWeight: '600',
   },
   chipTextActive: {
-    color: palette.cyan,
+    color: palette.accent,
   },
 });

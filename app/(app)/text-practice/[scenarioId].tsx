@@ -17,6 +17,7 @@ import { TextCorrectionCards } from '@/components/conversation/TextCorrectionCar
 import { TextMessageList, type TextChatMessage } from '@/components/conversation/TextMessageList';
 import { CoachRecap } from '@/components/practice/CoachRecap';
 import { PracticeFocusCard } from '@/components/practice/PracticeFocusCard';
+import { ScenarioStarterCard } from '@/components/practice/ScenarioStarterCard';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
@@ -42,8 +43,10 @@ import {
   parseApiLearningPath,
   textPracticeOverline,
 } from '@/lib/learningPath/display';
+import { markLessonCompleted } from '@/lib/lessons/progress';
 import { getPreferredLanguage, getPreferredLevel } from '@/lib/preferences/storage';
 import { savePersonalizedMission } from '@/lib/practice/coachPlan';
+import { getScenarioStarter } from '@/lib/practice/scenarioStarter';
 import { practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import { useProgress } from '@/lib/progress/useProgress';
 import { fromApiLearningPath, toApiLearningPath } from '@/lib/realtime/learningPath';
@@ -73,6 +76,8 @@ type TextSessionActiveProps = {
   userLevel: UserLevel;
   coachingFocus?: string;
   coachingMission?: string;
+  /** Guided lesson to complete when this session is finished. */
+  lessonId?: string;
 };
 
 function TextSessionActive({
@@ -84,11 +89,17 @@ function TextSessionActive({
   userLevel,
   coachingFocus,
   coachingMission,
+  lessonId,
 }: TextSessionActiveProps) {
   const insets = useSafeAreaInsets();
   const { addXpFromSession } = useProgress();
   const listRef = useRef<ScrollView>(null);
   const sessionGoal = coachingMission?.trim() || coachingFocus?.trim() || undefined;
+
+  const starter = useMemo(
+    () => getScenarioStarter(scenario.id, fromApiLearningPath(learningPath)),
+    [learningPath, scenario.id],
+  );
 
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<TextChatMessage[]>([]);
@@ -133,6 +144,9 @@ function TextSessionActive({
     () => messages.map((m) => ({ role: m.role, content: m.text })),
     [messages],
   );
+
+  /** The opening question alone is not practice: it earns no XP, recap or lesson credit. */
+  const hasUserMessages = messages.some((m) => m.role === 'user');
 
   const ensureConversation = useCallback(async (): Promise<boolean> => {
     if (conversationIdRef.current) return true;
@@ -224,10 +238,16 @@ function TextSessionActive({
     const ok = await ensureConversation();
     if (!ok) return;
 
+    const opener = starter.firstAssistantMessage;
+    const openerId = nextId('assistant');
+    setMessages([{ id: openerId, role: 'assistant', text: opener }]);
+    setLatestAssistantText(opener);
+    void persistMessage('assistant', opener, openerId);
+
     setSessionActive(true);
     setStartedAt(Date.now());
     trackEvent('text_session_started', { scenario_id: scenario.id });
-  }, [ensureConversation, scenario.id]);
+  }, [ensureConversation, persistMessage, scenario.id, starter.firstAssistantMessage]);
 
   const sendMessage = useCallback(async () => {
     const text = draft.trim();
@@ -351,7 +371,7 @@ function TextSessionActive({
     sessionEndedRef.current = true;
     setReviewing(true);
 
-    const hadMessages = messages.length > 0;
+    const hadMessages = hasUserMessages;
     const durationSeconds = startedAt ? Math.max(0, Math.round((Date.now() - startedAt) / 1000)) : 0;
     const xpEarned = hadMessages ? XP_FOR_SESSION : 0;
     const correctionCount = correctionCountRef.current;
@@ -422,6 +442,15 @@ function TextSessionActive({
       } catch (e) {
         console.warn('addXpFromSession', e);
       }
+
+      if (lessonId) {
+        try {
+          await markLessonCompleted(lessonId);
+          trackEvent('guided_lesson_completed', { lesson_id: lessonId, source: 'text_session' });
+        } catch (e) {
+          console.warn('markLessonCompleted', e);
+        }
+      }
     }
 
     trackEvent('text_session_completed', {
@@ -433,7 +462,7 @@ function TextSessionActive({
       coach_review: Boolean(review),
     });
     setReviewing(false);
-  }, [accessToken, addXpFromSession, learningPath, messages, scenario, sessionGoal, startedAt, userId, userLevel]);
+  }, [accessToken, addXpFromSession, hasUserMessages, learningPath, lessonId, messages, scenario, sessionGoal, startedAt, userId, userLevel]);
 
   const showRecap = sessionSummary !== null && sessionReview !== null;
 
@@ -451,7 +480,7 @@ function TextSessionActive({
           <View style={styles.topBar}>
             <Pressable
               onPress={() => {
-                if (sessionActive && messages.length > 0) {
+                if (sessionActive && hasUserMessages) {
                   Alert.alert('End session?', 'Your progress will be saved.', [
                     { text: 'Cancel', style: 'cancel' },
                     { text: 'End', style: 'destructive', onPress: () => void endSession() },
@@ -477,36 +506,42 @@ function TextSessionActive({
               {pathOverline}
             </VoxaText>
             <VoxaText variant="title">{scenario.title}</VoxaText>
-            <VoxaText variant="muted">{scenario.subtitle}</VoxaText>
-            <VoxaText variant="caption" style={styles.levelHint}>
-              {practiceLevelLabel(userLevel)} · adaptive coaching
-            </VoxaText>
-            <BetaDisclaimer compact />
+            {sessionActive || showRecap ? null : (
+              <>
+                <VoxaText variant="muted">{scenario.subtitle}</VoxaText>
+                <VoxaText variant="caption" style={styles.levelHint}>
+                  {practiceLevelLabel(userLevel)} · adaptive coaching
+                </VoxaText>
+                <BetaDisclaimer compact />
+              </>
+            )}
           </View>
 
-          <PracticeFocusCard focus={coachingFocus} mission={coachingMission} />
+          {showRecap ? null : <PracticeFocusCard focus={coachingFocus} mission={coachingMission} />}
 
           {showRecap && sessionReview && sessionStats ? (
-            <CoachRecap
-              review={sessionReview}
-              correction={sessionReviewCorrection}
-              durationLabel={formatDuration(sessionStats.durationSeconds)}
-              xpEarned={sessionStats.xpEarned}
-              onPracticeNext={() => {
-                const next = getScenario(sessionReview.suggestedScenarioId as ScenarioId) ?? scenario;
-                router.replace({
-                  pathname: '/(app)/text-practice/[scenarioId]',
-                  params: {
-                    scenarioId: next.id,
-                    path: learningPath,
-                    focus: sessionReview.focus,
-                    mission: sessionReview.nextMission,
-                  },
-                });
-              }}
-              onHistory={() => router.push('/(app)/history')}
-              onDone={() => router.back()}
-            />
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <CoachRecap
+                review={sessionReview}
+                correction={sessionReviewCorrection}
+                durationLabel={formatDuration(sessionStats.durationSeconds)}
+                xpEarned={sessionStats.xpEarned}
+                onPracticeNext={() => {
+                  const next = getScenario(sessionReview.suggestedScenarioId as ScenarioId) ?? scenario;
+                  router.replace({
+                    pathname: '/(app)/text-practice/[scenarioId]',
+                    params: {
+                      scenarioId: next.id,
+                      path: learningPath,
+                      focus: sessionReview.focus,
+                      mission: sessionReview.nextMission,
+                    },
+                  });
+                }}
+                onHistory={() => router.push('/(app)/history')}
+                onDone={() => router.back()}
+              />
+            </ScrollView>
           ) : (
             <>
               {!sessionActive ? (
@@ -533,6 +568,9 @@ function TextSessionActive({
                     listRef={listRef}
                     footer={
                       <>
+                        {hasUserMessages ? null : (
+                          <ScenarioStarterCard starter={starter} onUseSuggestedReply={setDraft} />
+                        )}
                         <TextCorrectionCards items={latestCorrections} encouragement={latestEncouragement} />
                         {latestAssistantText && !busy ? (
                           <View style={styles.voiceRow}>
@@ -560,7 +598,7 @@ function TextSessionActive({
                     ) : null}
                     {busy ? (
                       <View style={styles.rowCenter}>
-                        <ActivityIndicator color={palette.cyan} />
+                        <ActivityIndicator color={palette.accent} />
                         <VoxaText variant="body">Voxa is thinking…</VoxaText>
                       </View>
                     ) : null}
@@ -604,6 +642,7 @@ export default function TextPracticeScreen() {
     path?: string;
     focus?: string;
     mission?: string;
+    lessonId?: string;
   }>();
   const scenario = useMemo(() => getScenario(params.scenarioId as ScenarioId), [params.scenarioId]);
   const { session, user } = useAuth();
@@ -651,7 +690,7 @@ export default function TextPracticeScreen() {
     return (
       <GradientBackground>
         <View style={[styles.center, { padding: spacing.xl }]}>
-          <ActivityIndicator color={palette.cyan} />
+          <ActivityIndicator color={palette.accent} />
         </View>
       </GradientBackground>
     );
@@ -667,6 +706,7 @@ export default function TextPracticeScreen() {
       userLevel={userLevel}
       coachingFocus={typeof params.focus === 'string' ? params.focus : undefined}
       coachingMission={typeof params.mission === 'string' ? params.mission : undefined}
+      lessonId={typeof params.lessonId === 'string' ? params.lessonId : undefined}
     />
   );
 }
@@ -682,7 +722,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   close: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '600',
   },
   header: {
@@ -696,12 +736,11 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   levelHint: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
   },
   helperMuted: {
     marginTop: spacing.sm,
-    opacity: 0.75,
   },
   gap: {
     marginTop: spacing.md,
@@ -716,17 +755,20 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
     gap: spacing.sm,
   },
   input: {
-    minHeight: 48,
+    flex: 1,
+    minHeight: 56,
     maxHeight: 120,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderWidth: 1,
+    borderColor: palette.controlLine,
+    backgroundColor: palette.fill,
     color: palette.textPrimary,
     fontSize: 16,
   },
@@ -757,7 +799,6 @@ const styles = StyleSheet.create({
   recapLabel: {
     letterSpacing: 1.2,
     textTransform: 'uppercase',
-    opacity: 0.8,
     marginBottom: spacing.xs,
   },
   recapStats: {

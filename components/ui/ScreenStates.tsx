@@ -9,7 +9,7 @@ export function ScreenLoading({ message = 'Loading…' }: { message?: string }) 
   return (
     <GradientBackground>
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={palette.cyan} />
+        <ActivityIndicator size="large" color={palette.accent} />
         <VoxaText variant="body" style={styles.loadingText}>
           {message}
         </VoxaText>
@@ -75,7 +75,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   emptyBody: {
-    opacity: 0.9,
   },
   emptyCta: {
     marginTop: spacing.sm,

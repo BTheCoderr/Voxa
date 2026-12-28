@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
@@ -35,11 +36,12 @@ const GOALS: { id: LearningGoal; title: string; body: string }[] = [
 ];
 
 export default function GoalsScreen() {
+  const insets = useSafeAreaInsets();
   const [selected, setSelected] = useState<LearningGoal | null>(null);
 
   return (
     <GradientBackground>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <VoxaText variant="caption" style={styles.overline}>
             Step 2 of 4
@@ -52,14 +54,15 @@ export default function GoalsScreen() {
           {GOALS.map((goal) => {
             const active = selected === goal.id;
             return (
-              <Pressable key={goal.id} onPress={() => setSelected(goal.id)} style={styles.row}>
+              <Pressable
+                key={goal.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                onPress={() => setSelected(goal.id)} style={styles.row}>
                 <GlassPanel
                   style={[
                     styles.card,
-                    active && {
-                      borderColor: palette.cyan,
-                      borderWidth: 1,
-                    },
+                    active && styles.cardActive,
                   ]}>
                   <VoxaText variant="title" style={styles.goalTitle}>
                     {goal.title}
@@ -89,8 +92,6 @@ export default function GoalsScreen() {
 const styles = StyleSheet.create({
   scroll: {
     paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xxl,
-    paddingBottom: spacing.xl,
     gap: spacing.lg,
   },
   header: {
@@ -107,7 +108,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
   },
   card: {
-    borderRadius: radii.lg,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  cardActive: {
+    borderColor: palette.accent,
+    backgroundColor: palette.selected,
   },
   goalTitle: {
     marginBottom: spacing.xs,

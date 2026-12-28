@@ -20,7 +20,7 @@ export function CoachMemoryCard({ memory, languageLabel, onStartScenario }: Prop
     : null;
 
   return (
-    <GlassPanel style={styles.card} intensity={34}>
+    <GlassPanel style={styles.card}>
       <View style={styles.headerRow}>
         <View style={styles.headerCopy}>
           <VoxaText variant="caption" style={styles.overline}>
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 1.3,
     marginBottom: spacing.xs,
@@ -124,11 +124,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    borderColor: palette.accentLine,
+    backgroundColor: palette.selected,
   },
   memoryPillText: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
   },
   summary: {
@@ -144,9 +144,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     paddingHorizontal: spacing.sm,
     paddingVertical: 7,
-    backgroundColor: palette.frost,
+    backgroundColor: palette.fill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
+    borderColor: palette.line,
     gap: 2,
   },
   skillLabel: {
@@ -165,22 +165,22 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.frostStrong,
+    borderTopColor: palette.line,
   },
   pathLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
   },
   plan: {
     marginTop: spacing.lg,
     padding: spacing.md,
     borderRadius: radii.lg,
-    backgroundColor: 'rgba(56, 217, 255, 0.06)',
+    backgroundColor: palette.selected,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
+    borderColor: palette.accentLine,
   },
   planLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,6 +27,9 @@ import {
 } from '@/lib/practice/comeback';
 import { practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import type { UserLevel } from '@/lib/realtime/types';
+
+/** react-native-web ignores `thumbColor` when the switch is on and falls back to teal. */
+const webSwitchProps = Platform.OS === 'web' ? { activeThumbColor: palette.canvas } : {};
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -106,7 +109,7 @@ export default function ProfileScreen() {
         <VoxaText variant="caption" style={styles.overline}>
           Voxa
         </VoxaText>
-        <VoxaText variant="hero">Your space.</VoxaText>
+        <VoxaText variant="hero">Profile</VoxaText>
         <VoxaText variant="body" style={styles.intro}>
           Keep practice history synced, manage your session, and find the important account links in one place.
         </VoxaText>
@@ -191,6 +194,11 @@ export default function ProfileScreen() {
               </VoxaText>
             </View>
             <Switch
+              accessibilityLabel="Come-back nudges"
+              trackColor={{ false: palette.controlLine, true: palette.accent }}
+              ios_backgroundColor={palette.controlLine}
+              thumbColor={palette.canvas}
+              {...webSwitchProps}
               value={coachNudgesEnabled}
               onValueChange={(enabled) => {
                 setCoachNudgesEnabledState(enabled);
@@ -275,7 +283,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     letterSpacing: 1.6,
     textTransform: 'uppercase',
     marginBottom: spacing.xs,
@@ -287,7 +295,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
   },
   cardLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: spacing.sm,
@@ -333,7 +341,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: palette.frost,
+    borderBottomColor: palette.fill,
   },
   linkPressed: {
     opacity: 0.7,
@@ -347,7 +355,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   chevron: {
-    color: palette.cyan,
+    color: palette.accent,
     fontSize: 24,
   },
   cta: {
@@ -360,18 +368,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   deleteText: {
-    color: '#ff6b6b',
+    color: palette.danger,
     fontWeight: '700',
   },
   deleteDetail: {
     textAlign: 'center',
-    opacity: 0.72,
   },
   debugHit: {
     marginTop: 'auto',
     paddingVertical: spacing.md,
   },
   debug: {
-    opacity: 0.55,
   },
 });

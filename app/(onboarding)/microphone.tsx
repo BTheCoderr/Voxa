@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
@@ -11,9 +12,10 @@ import { trackEvent } from '@/lib/analytics/track';
 import { setOnboardingComplete } from '@/lib/onboarding/storage';
 
 export default function MicrophoneScreen() {
+  const insets = useSafeAreaInsets();
   return (
     <GradientBackground>
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl }]}>
         <View style={styles.header}>
           <VoxaText variant="caption" style={styles.overline}>
             Step 4 of 4
@@ -50,8 +52,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xxl,
-    paddingBottom: spacing.xl,
     gap: spacing.lg,
     justifyContent: 'space-between',
   },

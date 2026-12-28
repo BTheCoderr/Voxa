@@ -9,7 +9,7 @@ import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { getScenario, type ScenarioId } from '@/constants/scenarios';
-import { palette, radii, spacing } from '@/constants/theme';
+import { palette, radii, spacing, TRANSPARENT_HEADER_HEIGHT } from '@/constants/theme';
 import { openScenarioPractice } from '@/lib/ai/openPractice';
 import { trackEvent } from '@/lib/analytics/track';
 import { useAuth } from '@/lib/auth/AuthContext';
@@ -111,8 +111,8 @@ export default function CoachingJournalEntryScreen() {
   if (!initialized || loading) {
     return (
       <GradientBackground>
-        <View style={[styles.center, { paddingTop: insets.top + spacing.xl }]}>
-          <ActivityIndicator color={palette.cyan} />
+        <View style={[styles.center, { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT }]}>
+          <ActivityIndicator color={palette.accent} />
           <VoxaText variant="body">Opening your coaching notes…</VoxaText>
         </View>
       </GradientBackground>
@@ -153,7 +153,7 @@ export default function CoachingJournalEntryScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.container,
-          { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xxl },
+          { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.xxl },
         ]}
         showsVerticalScrollIndicator={false}>
         <VoxaText variant="caption" style={styles.overline}>
@@ -172,7 +172,7 @@ export default function CoachingJournalEntryScreen() {
         </View>
 
         {review ? (
-          <GlassPanel style={styles.reviewCard} intensity={34}>
+          <GlassPanel style={styles.reviewCard}>
             <VoxaText variant="caption" style={styles.sectionOverline}>
               Saved coach recap
             </VoxaText>
@@ -258,7 +258,7 @@ export default function CoachingJournalEntryScreen() {
         )}
 
         {recommendedScenario && learningPath ? (
-          <GlassPanel style={styles.replayCard} intensity={34}>
+          <GlassPanel style={styles.replayCard}>
             <VoxaText variant="caption" style={styles.sectionOverline}>
               Replay with purpose
             </VoxaText>
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
     maxWidth: 320,
   },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     letterSpacing: 1.5,
     textTransform: 'uppercase',
     marginBottom: spacing.xs,
@@ -344,8 +344,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderColor: palette.line,
+    backgroundColor: palette.fill,
   },
   statLabel: {
     color: palette.textMuted,
@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
   },
   sectionOverline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: spacing.xs,
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   noteLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -378,9 +378,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     padding: spacing.md,
     borderRadius: radii.lg,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    backgroundColor: palette.selected,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
+    borderColor: palette.accentLine,
   },
   missionText: {
     color: palette.textPrimary,
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
   },
   correctionNumber: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
     marginBottom: spacing.sm,
   },

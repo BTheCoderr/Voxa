@@ -31,11 +31,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   line: {
-    opacity: 0.85,
     lineHeight: 18,
   },
   compact: {
-    opacity: 0.72,
     marginTop: spacing.lg,
     lineHeight: 16,
   },

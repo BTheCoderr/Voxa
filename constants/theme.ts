@@ -1,35 +1,54 @@
 /**
- * Voxa design tokens — dark-first, calm premium.
- * Avoid "game UI" density; favor breathing room and soft contrast.
+ * Voxa design tokens: warm ivory by default, Deep Plum for immersive moments.
+ * Flat surfaces, generous spacing, one apricot action per view.
  */
 
-export const palette = {
-  void: '#070A12',
-  deepIndigo: '#0B1020',
-  indigo: '#12183A',
-  electricBlue: '#3B6CFF',
-  cyan: '#38D9FF',
-  cyanMuted: 'rgba(56, 217, 255, 0.35)',
-  frost: 'rgba(255, 255, 255, 0.08)',
-  frostStrong: 'rgba(255, 255, 255, 0.14)',
-  textPrimary: '#F4F7FF',
-  textSecondary: 'rgba(244, 247, 255, 0.68)',
-  textMuted: 'rgba(244, 247, 255, 0.45)',
-  danger: '#FF6B6B',
-  success: '#5CFFB5',
+/** The five approved brand colors. Everything else in `palette` is derived from these. */
+export const brand = {
+  plum: '#301938',
+  ivory: '#FFFAF1',
+  apricot: '#FFAB72',
+  lavender: '#EFD9EC',
+  grape: '#702C86',
 } as const;
 
-export const gradients = {
-  background: ['#070A12', '#0B1020', '#111E3F'] as const,
-  accent: ['#3B6CFF', '#38D9FF'] as const,
-  orb: ['#3B6CFF', '#6B5CFF', '#38D9FF'] as const,
-};
+export const palette = {
+  canvas: brand.ivory,
+  /** Card surface on the ivory canvas (lavender tint). */
+  panel: '#F8ECF0',
+  /** Items nested inside a panel, and text inputs. */
+  fill: brand.ivory,
+  /** Selected chips, badges and the learner's own messages. */
+  selected: brand.lavender,
+  line: '#DCC8D9',
+  /** Outlines that identify a control need 3:1 against ivory. */
+  controlLine: '#8F788F',
+  accent: brand.grape,
+  accentLine: '#BC94C4',
+  action: brand.apricot,
+  onAction: brand.plum,
+  textPrimary: brand.plum,
+  textSecondary: '#4F3A57',
+  textMuted: '#6B5672',
+  danger: '#A32432',
+} as const;
+
+/** Text and line colors for content that sits directly on plum. */
+export const plumPalette = {
+  canvas: brand.plum,
+  line: '#6B4A70',
+  controlLine: '#998399',
+  accent: brand.apricot,
+  textPrimary: brand.ivory,
+  textSecondary: brand.lavender,
+  textMuted: '#D3BCD3',
+} as const;
 
 export const radii = {
   sm: 10,
   md: 16,
   lg: 22,
-  xl: 28,
+  xl: 22,
   full: 9999,
 } as const;
 
@@ -37,41 +56,20 @@ export const spacing = {
   xs: 6,
   sm: 10,
   md: 16,
-  lg: 22,
-  xl: 28,
-  xxl: 40,
+  lg: 20,
+  xl: 24,
+  xxl: 36,
 } as const;
+
+/** Space below the status bar for the floating back button on screens with a transparent header. */
+export const TRANSPARENT_HEADER_HEIGHT = 48;
 
 export const typography = {
-  /** System stack keeps initial scaffold light; swap for Satoshi/DM sans later. */
-  fontFamily: {
-    regular: undefined as string | undefined,
-    medium: undefined as string | undefined,
-    semibold: undefined as string | undefined,
-  },
   sizes: {
-    caption: 13,
-    body: 16,
-    lead: 18,
-    title: 24,
-    hero: 32,
+    caption: 14,
+    body: 17,
+    lead: 19,
+    title: 26,
+    hero: 36,
   },
 } as const;
-
-export const voxaNavTheme = {
-  dark: true,
-  colors: {
-    primary: palette.electricBlue,
-    background: palette.void,
-    card: palette.deepIndigo,
-    text: palette.textPrimary,
-    border: palette.frost,
-    notification: palette.cyan,
-  },
-  fonts: {
-    regular: { fontFamily: typography.fontFamily.regular, fontWeight: '400' as const },
-    medium: { fontFamily: typography.fontFamily.medium, fontWeight: '500' as const },
-    bold: { fontFamily: typography.fontFamily.semibold, fontWeight: '600' as const },
-    heavy: { fontFamily: typography.fontFamily.semibold, fontWeight: '700' as const },
-  },
-};

@@ -1,4 +1,4 @@
-import { ThemeProvider, DarkTheme } from '@react-navigation/native';
+import { ThemeProvider, DefaultTheme } from '@react-navigation/native';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -47,15 +47,15 @@ export const unstable_settings = {
 SplashScreen.preventAutoHideAsync();
 
 const VoxaNavigationTheme = {
-  ...DarkTheme,
+  ...DefaultTheme,
   colors: {
-    ...DarkTheme.colors,
-    primary: palette.electricBlue,
-    background: palette.void,
-    card: palette.deepIndigo,
+    ...DefaultTheme.colors,
+    primary: palette.accent,
+    background: palette.canvas,
+    card: palette.canvas,
     text: palette.textPrimary,
-    border: palette.frost,
-    notification: palette.cyan,
+    border: palette.fill,
+    notification: palette.accent,
   },
 };
 
@@ -81,7 +81,7 @@ function RootStack() {
   const stack = useMemo(
     () => (
       <ThemeProvider value={VoxaNavigationTheme}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.void } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.canvas } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="auth" options={{ headerShown: false }} />
           <Stack.Screen name="(onboarding)" />
@@ -115,12 +115,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   errBeta: {
-    opacity: 0.8,
     textTransform: 'uppercase',
     letterSpacing: 1.2,
   },
   errMsg: {
-    opacity: 0.95,
   },
   errBtn: {
     marginTop: spacing.lg,
