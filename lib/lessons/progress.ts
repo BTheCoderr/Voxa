@@ -6,6 +6,7 @@ import type { LessonNode } from '@/lib/lessons/types';
 import type { UserLevel } from '@/lib/realtime/types';
 
 const COMPLETED_KEY = '@voxa/lessons/v1/completed';
+const OWNER_KEY = '@voxa/lessons/v1/owner';
 
 export async function getCompletedLessonIds(): Promise<string[]> {
   const raw = await AsyncStorage.getItem(COMPLETED_KEY);
@@ -22,6 +23,16 @@ export async function markLessonCompleted(lessonId: string): Promise<void> {
   const existing = await getCompletedLessonIds();
   if (existing.includes(lessonId)) return;
   await AsyncStorage.setItem(COMPLETED_KEY, JSON.stringify([...existing, lessonId]));
+}
+
+/** The account the lessons on this phone belong to, or null if they were never saved to one. */
+export async function getLessonOwner(): Promise<string | null> {
+  return AsyncStorage.getItem(OWNER_KEY);
+}
+
+export async function saveLessonsForOwner(lessonIds: string[], userId: string): Promise<void> {
+  await AsyncStorage.setItem(COMPLETED_KEY, JSON.stringify(lessonIds));
+  await AsyncStorage.setItem(OWNER_KEY, userId);
 }
 
 export function isLessonUnlocked(

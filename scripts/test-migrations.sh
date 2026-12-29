@@ -36,6 +36,8 @@ fresh_db voxa_mig_clean
 apply_migrations voxa_mig_clean
 for f in supabase/migrations/2026112*.sql; do run -d voxa_mig_clean -f "$f"; done
 run -d voxa_mig_clean -f supabase/tests/usage_quota.test.sql
+run -d voxa_mig_clean -f supabase/migrations/20261229180000_lesson_completions.sql
+run -d voxa_mig_clean -f supabase/tests/lesson_completions.test.sql
 
 echo '== production-shaped project: hand-made ai_coach_usage + legacy tts_usage'
 fresh_db voxa_mig_prod

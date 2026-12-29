@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAiConsent } from '@/components/practice/useAiConsent';
@@ -15,7 +15,9 @@ import { LAUNCH_LANGUAGES, type LaunchLanguage } from '@/constants/scenarios';
 import { brand, palette, spacing } from '@/constants/theme';
 import { hasAiConsent, setAiConsent } from '@/lib/ai/consent';
 import { trackEvent } from '@/lib/analytics/track';
+import { getRemindersEnabled, remindersSupported, setRemindersEnabled } from '@/lib/reminders/reminders';
 import { useAuth } from '@/lib/auth/AuthContext';
+import { isGuest } from '@/lib/auth/guest';
 import { deleteCurrentAccount } from '@/lib/auth/deleteAccount';
 import { isDiagnosticsEnabled } from '@/lib/diagnostics/buildFlags';
 import { DEFAULT_LAUNCH_LANGUAGE, launchLanguageLabel } from '@/lib/learningPath/display';
@@ -55,6 +57,7 @@ export default function ProfileScreen() {
   const [practiceLanguage, setPracticeLanguage] = useState<LaunchLanguage>(DEFAULT_LAUNCH_LANGUAGE);
   const [practiceLevel, setPracticeLevelState] = useState<UserLevel>('intermediate');
   const [coachNudgesEnabled, setCoachNudgesEnabledState] = useState(true);
+  const [remindersOn, setRemindersOn] = useState(false);
   const [aiSharing, setAiSharing] = useState(false);
   const { requestAiConsent, consentScreen } = useAiConsent();
   const [sheet, setSheet] = useState<'language' | 'level' | null>(null);
@@ -93,16 +96,18 @@ export default function ProfileScreen() {
       let active = true;
       void (async () => {
         const language = (await getPreferredLanguage()) ?? DEFAULT_LAUNCH_LANGUAGE;
-        const [level, nudgesEnabled, aiConsent] = await Promise.all([
+        const [level, nudgesEnabled, aiConsent, reminders] = await Promise.all([
           getPreferredLevel(language),
           getComebackNudgesEnabled(),
           hasAiConsent(),
+          getRemindersEnabled(),
         ]);
         if (!active) return;
         setPracticeLanguage(language);
         setPracticeLevelState(level);
         setCoachNudgesEnabledState(nudgesEnabled);
         setAiSharing(aiConsent);
+        setRemindersOn(reminders);
       })();
       return () => {
         active = false;
@@ -117,6 +122,7 @@ export default function ProfileScreen() {
     setPracticeLevelState(await getPreferredLevel(next));
   };
 
+  const guest = isGuest(user);
   const fullName: unknown = user?.user_metadata?.full_name;
   const displayName =
     typeof fullName === 'string' && fullName.trim() ? fullName.trim() : (user?.email ?? 'Your account');
@@ -145,7 +151,7 @@ export default function ProfileScreen() {
           Profile
         </VoxaText>
 
-        {user ? (
+        {user && !guest ? (
           <View style={styles.identity}>
             <View style={styles.avatar}>
               <VoxaText variant="title" style={styles.initials}>
@@ -166,9 +172,16 @@ export default function ProfileScreen() {
             <VoxaText variant="body">
               {reconnecting
                 ? 'Reconnecting to your account. Check your internet connection.'
-                : 'Practicing locally. Sign in whenever you want progress and history to follow you across devices.'}
+                : guest
+                  ? 'You’re practicing as a guest. Create a free account to keep your progress.'
+                  : 'Practicing locally. Sign in whenever you want progress and history to follow you across devices.'}
             </VoxaText>
-            <VoxaButton title="Sign in" onPress={() => router.push('/(auth)/sign-in')} />
+            <VoxaButton
+              title={guest ? 'Create account' : 'Sign in'}
+              onPress={() =>
+                router.push({ pathname: '/(auth)/sign-in', params: guest ? { mode: 'sign_up' } : {} })
+              }
+            />
           </GlassPanel>
         )}
 
@@ -185,13 +198,40 @@ export default function ProfileScreen() {
             value={practiceLevelLabel(practiceLevel)}
             onPress={() => setSheet('level')}
           />
+          {remindersSupported ? (
+            <SettingRow
+              icon="notifications-outline"
+              label="Phone reminders"
+              value="An evening reminder on days you haven’t practiced. They stop after a week away."
+              accessory={
+                <Switch
+                  accessibilityLabel="Phone reminders"
+                  trackColor={{ false: palette.controlLine, true: brand.grape }}
+                  ios_backgroundColor={palette.controlLine}
+                  thumbColor={brand.ivory}
+                  value={remindersOn}
+                  onValueChange={(enabled) => {
+                    void setRemindersEnabled(enabled).then((on) => {
+                      setRemindersOn(on);
+                      if (enabled && !on) {
+                        Alert.alert('Reminders are off', 'Allow notifications for Voxa in your phone’s Settings.', [
+                          { text: 'Not now', style: 'cancel' },
+                          { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+                        ]);
+                      }
+                    });
+                  }}
+                />
+              }
+            />
+          ) : null}
           <SettingRow
-            icon="notifications-outline"
-            label="Practice reminders"
+            icon="bulb-outline"
+            label="Suggestions on Practice"
             value="One in-app nudge at a time for your weekly plan, streak or a few quiet days."
             accessory={
               <Switch
-                accessibilityLabel="Practice reminders"
+                accessibilityLabel="Suggestions on Practice"
                 trackColor={{ false: palette.controlLine, true: brand.grape }}
                 ios_backgroundColor={palette.controlLine}
                 thumbColor={brand.ivory}
@@ -238,7 +278,7 @@ export default function ProfileScreen() {
             label="Terms"
             onPress={() => router.push('/legal/terms')}
           />
-          {user ? (
+          {user && !guest ? (
             <SettingRow
               icon="log-out-outline"
               label="Sign out"

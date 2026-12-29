@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
@@ -21,6 +21,8 @@ import {
   getAuthMagicLinkRedirectUrl,
   getPasswordRecoveryRedirectUrl,
 } from '@/lib/auth/magicLinkRedirect';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { isGuest } from '@/lib/auth/guest';
 import { trackEvent } from '@/lib/analytics/track';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase/client';
@@ -29,7 +31,9 @@ type AuthMode = 'sign_in' | 'sign_up';
 
 export default function SignInScreen() {
   const insets = useSafeAreaInsets();
-  const [mode, setMode] = useState<AuthMode>('sign_in');
+  const params = useLocalSearchParams<{ mode?: string }>();
+  const { user } = useAuth();
+  const [mode, setMode] = useState<AuthMode>(params.mode === 'sign_up' ? 'sign_up' : 'sign_in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -82,7 +86,29 @@ export default function SignInScreen() {
         return;
       }
 
-      trackEvent('sign_up_started', { method: 'password' });
+      const guest = isGuest(user);
+      trackEvent('sign_up_started', { method: 'password', guest });
+      if (guest) {
+        // Adds a login to the temporary account, so the first practice is kept.
+        const { data: updated, error: updateError } = await supabase.auth.updateUser(
+          { email: trimmedEmail, password },
+          { emailRedirectTo: getAuthMagicLinkRedirectUrl() },
+        );
+        if (updateError) {
+          setFieldError(formatAuthError(updateError, 'sign_up'));
+          return;
+        }
+        const confirmed = !isGuest(updated.user);
+        trackEvent('sign_up_completed', { method: 'password', confirmed, guest });
+        if (confirmed) {
+          await supabase.auth.refreshSession();
+          router.replace('/');
+        } else {
+          Alert.alert('Check your email', 'Open the confirmation link on this phone to finish your account.');
+        }
+        return;
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: trimmedEmail,
         password,

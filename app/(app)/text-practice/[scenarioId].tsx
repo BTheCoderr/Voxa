@@ -17,6 +17,7 @@ import { TextCorrectionCards } from '@/components/conversation/TextCorrectionCar
 import { TextMessageList, type TextChatMessage } from '@/components/conversation/TextMessageList';
 import { CoachRecap } from '@/components/practice/CoachRecap';
 import { HearButton } from '@/components/practice/HearButton';
+import { NextStepCard } from '@/components/practice/NextStepCard';
 import { PracticeFocusCard } from '@/components/practice/PracticeFocusCard';
 import { ScenarioStarterCard } from '@/components/practice/ScenarioStarterCard';
 import { useAiConsent } from '@/components/practice/useAiConsent';
@@ -36,6 +37,7 @@ import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers
 import { fallbackSessionReview, sessionSummaryFromReview } from '@/lib/ai/sessionReview';
 import { trackEvent } from '@/lib/analytics/track';
 import { useAuth } from '@/lib/auth/AuthContext';
+import { hasGuestPracticed, isGuest, markGuestPracticed, startAsGuest } from '@/lib/auth/guest';
 import {
   addConversationMessage,
   addCorrection,
@@ -50,6 +52,7 @@ import {
   textPracticeOverline,
 } from '@/lib/learningPath/display';
 import { markLessonCompleted } from '@/lib/lessons/progress';
+import { syncLessons } from '@/lib/lessons/sync';
 import { getPreferredLanguage, getPreferredLevel } from '@/lib/preferences/storage';
 import { savePersonalizedMission } from '@/lib/practice/coachPlan';
 import { getScenarioStarter } from '@/lib/practice/scenarioStarter';
@@ -57,6 +60,7 @@ import { practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import { useProgress } from '@/lib/progress/useProgress';
 import { fromApiLearningPath, toApiLearningPath } from '@/lib/realtime/learningPath';
 import type { UserLevel } from '@/lib/realtime/types';
+import { refreshReminders } from '@/lib/reminders/reminders';
 import { supabase } from '@/lib/supabase/client';
 import { usePhrasePlayback } from '@/lib/tts/usePhrasePlayback';
 
@@ -83,6 +87,7 @@ function trackCoachFailure(stage: 'reply' | 'recap', scenarioId: ScenarioId, err
 
 type TextSessionActiveProps = {
   scenario: Scenario;
+  guest: boolean;
   userId: string;
   accessToken: string;
   learningPath: ReturnType<typeof toApiLearningPath>;
@@ -96,6 +101,7 @@ type TextSessionActiveProps = {
 
 function TextSessionActive({
   scenario,
+  guest,
   userId,
   accessToken,
   learningPath,
@@ -431,6 +437,7 @@ function TextSessionActive({
     }
 
     if (hadMessages) {
+      if (guest) await markGuestPracticed();
       try {
         await addXpFromSession(xpEarned, { conversationId: cid ?? undefined, source: 'text_session' });
       } catch (e) {
@@ -440,6 +447,7 @@ function TextSessionActive({
       if (lessonId) {
         try {
           await markLessonCompleted(lessonId);
+          await syncLessons(supabase, userId);
           trackEvent('guided_lesson_completed', { lesson_id: lessonId, source: 'text_session' });
         } catch (e) {
           console.warn('markLessonCompleted', e);
@@ -447,7 +455,9 @@ function TextSessionActive({
       }
     }
 
+    void refreshReminders();
     trackEvent('text_session_completed', {
+      guest,
       scenario_id: scenario.id,
       duration_seconds: durationSeconds,
       correction_count: correctionCount,
@@ -456,7 +466,7 @@ function TextSessionActive({
       coach_review: Boolean(review),
     });
     setReviewing(false);
-  }, [accessToken, addXpFromSession, hasUserMessages, learningPath, lessonId, messages, scenario, sessionGoal, startedAt, userId, userLevel]);
+  }, [accessToken, addXpFromSession, guest, hasUserMessages, learningPath, lessonId, messages, scenario, sessionGoal, startedAt, userId, userLevel]);
 
   const showRecap = sessionSummary !== null && sessionReview !== null;
 
@@ -521,6 +531,7 @@ function TextSessionActive({
 
           {showRecap && sessionReview && sessionStats ? (
             <ScrollView showsVerticalScrollIndicator={false}>
+              <NextStepCard guest={guest} />
               <CoachRecap
                 review={sessionReview}
                 correction={sessionReviewCorrection}
@@ -529,6 +540,10 @@ function TextSessionActive({
                 durationLabel={formatDuration(sessionStats.durationSeconds)}
                 xpEarned={sessionStats.xpEarned}
                 onPracticeNext={() => {
+                  if (guest) {
+                    router.push({ pathname: '/(auth)/sign-in', params: { mode: 'sign_up' } });
+                    return;
+                  }
                   const next = getScenario(sessionReview.suggestedScenarioId as ScenarioId) ?? scenario;
                   router.replace({
                     pathname: '/(app)/text-practice/[scenarioId]',
@@ -635,6 +650,45 @@ function TextSessionActive({
   );
 }
 
+function PracticeSignInGate({ guestDone }: { guestDone: boolean }) {
+  const [starting, setStarting] = useState(false);
+  const openSignUp = () =>
+    router.push({ pathname: '/(auth)/sign-in', params: { mode: 'sign_up' } });
+
+  return (
+    <GradientBackground>
+      <View style={[styles.center, { padding: spacing.xl }]}>
+        <VoxaText variant="title">{guestDone ? 'Keep practicing' : 'Try your first practice'}</VoxaText>
+        <VoxaText variant="body" style={styles.centerText}>
+          {guestDone
+            ? 'Create a free account to keep going. Your first practice comes with you.'
+            : 'No account needed for this one. You can save your progress afterwards.'}
+        </VoxaText>
+        {guestDone ? null : (
+          <VoxaButton
+            title="Try it now"
+            loading={starting}
+            onPress={() => {
+              setStarting(true);
+              void startAsGuest()
+                .then((ok) => {
+                  if (!ok) openSignUp();
+                })
+                .finally(() => setStarting(false));
+            }}
+          />
+        )}
+        <VoxaButton
+          title={guestDone ? 'Create account' : 'Sign in or create account'}
+          variant={guestDone ? 'primary' : 'ghost'}
+          onPress={openSignUp}
+        />
+        <VoxaButton title="Back" variant="plain" onPress={() => router.back()} />
+      </View>
+    </GradientBackground>
+  );
+}
+
 export default function TextPracticeScreen() {
   const params = useLocalSearchParams<{
     scenarioId: string;
@@ -657,6 +711,14 @@ export default function TextPracticeScreen() {
       setUserLevel(await getPreferredLevel(fromApiLearningPath(resolvedPath)));
     })();
   }, [params.path]);
+
+  // Read once on arrival, so finishing the free practice doesn't replace its recap.
+  const [guestDone, setGuestDone] = useState(false);
+  const guest = isGuest(user);
+  useEffect(() => {
+    if (guest) void hasGuestPracticed().then(setGuestDone);
+    else setGuestDone(false);
+  }, [guest]);
 
   const pathOverline = learningPath ? textPracticeOverline(learningPath) : 'Text Practice';
 
@@ -685,18 +747,8 @@ export default function TextPracticeScreen() {
     );
   }
 
-  if (!user || !session?.access_token) {
-    return (
-      <GradientBackground>
-        <View style={[styles.center, { padding: spacing.xl }]}>
-          <VoxaText variant="title">Sign in to practice</VoxaText>
-          <VoxaText variant="body" style={styles.centerText}>
-            Text sessions use the AI coach on our server — sign in on the Profile tab first.
-          </VoxaText>
-          <VoxaButton title="Go to profile" onPress={() => router.replace('/(app)/(tabs)/profile')} />
-        </View>
-      </GradientBackground>
-    );
+  if (!user || !session?.access_token || guestDone) {
+    return <PracticeSignInGate guestDone={guestDone} />;
   }
 
   if (!learningPath || !userLevel) {
@@ -712,6 +764,7 @@ export default function TextPracticeScreen() {
   return (
     <TextSessionActive
       scenario={scenario}
+      guest={isGuest(user)}
       userId={user.id}
       accessToken={session.access_token}
       learningPath={learningPath}

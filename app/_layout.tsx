@@ -4,12 +4,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo } from 'react';
 import 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { AppState, StyleSheet, useColorScheme } from 'react-native';
 
 import { AnalyticsProvider } from '@/lib/analytics/posthog';
 import { reportCrash } from '@/lib/analytics/track';
 import { AuthProvider, useAuth } from '@/lib/auth/AuthContext';
 import { configureRevenueCat } from '@/lib/purchases/revenuecat';
+import { refreshReminders, startReminders } from '@/lib/reminders/reminders';
 
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
@@ -65,6 +66,14 @@ function navigationTheme(dark: boolean) {
 export default function RootLayout() {
   useEffect(() => {
     configureRevenueCat();
+    const stopReminders = startReminders();
+    const visits = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshReminders();
+    });
+    return () => {
+      visits.remove();
+      stopReminders();
+    };
   }, []);
 
   return (

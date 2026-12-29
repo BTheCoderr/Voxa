@@ -10,6 +10,7 @@ import {
   recordSessionCompleted,
   writeLocalProgressMirror,
 } from '@/lib/progress/storage';
+import { currentStreak } from '@/lib/progress/streak';
 import { supabase } from '@/lib/supabase/client';
 
 export function useProgress(): {
@@ -33,7 +34,7 @@ export function useProgress(): {
           if (remote) {
             const snap: LocalProgressSnapshot = {
               xp: remote.total_xp,
-              streak: remote.current_streak,
+              streak: currentStreak(remote.current_streak, remote.last_activity_date),
               lastDay: remote.last_activity_date,
             };
             setProgress(snap);
@@ -69,7 +70,7 @@ export function useProgress(): {
         if (remote) {
           const snap: LocalProgressSnapshot = {
             xp: remote.total_xp,
-            streak: remote.current_streak,
+            streak: currentStreak(remote.current_streak, remote.last_activity_date),
             lastDay: remote.last_activity_date,
           };
           setProgress(snap);

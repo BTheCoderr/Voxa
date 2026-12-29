@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { setAiConsent } from '@/lib/ai/consent';
 import { restoreSession } from '@/lib/auth/restoreSession';
 import { env } from '@/lib/env';
+import { syncLessons } from '@/lib/lessons/sync';
 import { logInRevenueCat, logOutRevenueCat } from '@/lib/purchases/revenuecat';
 import { supabase } from '@/lib/supabase/client';
 
@@ -55,6 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const id = session?.user?.id;
     if (id) {
       void logInRevenueCat(id);
+      void syncLessons(supabase, id).catch((e) => console.warn('syncLessons', e));
     } else if (!reconnecting) {
       void logOutRevenueCat();
     }

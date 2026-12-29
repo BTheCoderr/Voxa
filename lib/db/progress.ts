@@ -1,21 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { localDayKey, nextStreak } from '@/lib/progress/streak';
+
 import type { Database, UserProgressRow } from './database.types';
-
-function utcTodayKey(): string {
-  const d = new Date();
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(d.getUTCDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function isYesterdayKey(prev: string, today: string): boolean {
-  const a = new Date(`${prev}T00:00:00Z`);
-  const b = new Date(`${today}T00:00:00Z`);
-  const diffDays = Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));
-  return diffDays === 1;
-}
 
 export async function ensureUserProfileRows(client: SupabaseClient<Database>, userId: string): Promise<void> {
   const { error: pErr } = await client.from('profiles').upsert({ id: userId }, { onConflict: 'id', ignoreDuplicates: true });
@@ -43,7 +30,7 @@ export async function recordStreakEvent(
 ): Promise<void> {
   await ensureUserProfileRows(client, userId);
 
-  const today = utcTodayKey();
+  const today = localDayKey();
 
   const { data: prog, error: readErr } = await client.from('user_progress').select('*').eq('user_id', userId).single();
 
@@ -64,16 +51,6 @@ export async function recordStreakEvent(
     return;
   }
 
-  let nextStreak = prog.current_streak;
-
-  if (!last) {
-    nextStreak = 1;
-  } else if (isYesterdayKey(last, today)) {
-    nextStreak = prog.current_streak + 1;
-  } else {
-    nextStreak = 1;
-  }
-
   const { error: insErr } = await client.from('streak_events').upsert(
     {
       user_id: userId,
@@ -87,7 +64,7 @@ export async function recordStreakEvent(
   const { error: updErr } = await client
     .from('user_progress')
     .update({
-      current_streak: nextStreak,
+      current_streak: nextStreak(prog.current_streak, last, today),
       last_activity_date: today,
     })
     .eq('user_id', userId);

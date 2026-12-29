@@ -14,6 +14,7 @@
 export const USER_OWNED_TABLES: ReadonlyArray<{ table: string; userColumn: string }> = [
   { table: "corrections", userColumn: "user_id" },
   { table: "conversation_messages", userColumn: "user_id" },
+  { table: "lesson_completions", userColumn: "user_id" },
   { table: "streak_events", userColumn: "user_id" },
   { table: "conversations", userColumn: "user_id" },
   { table: "user_progress", userColumn: "user_id" },

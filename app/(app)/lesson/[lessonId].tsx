@@ -18,9 +18,11 @@ import { trackEvent } from '@/lib/analytics/track';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { DEFAULT_LAUNCH_LANGUAGE } from '@/lib/learningPath/display';
 import { markLessonCompleted } from '@/lib/lessons/progress';
+import { syncLessons } from '@/lib/lessons/sync';
 import type { LessonMode } from '@/lib/lessons/types';
 import { getPreferredLanguage } from '@/lib/preferences/storage';
 import { toApiLearningPath } from '@/lib/realtime/learningPath';
+import { supabase } from '@/lib/supabase/client';
 import { usePhrasePlayback } from '@/lib/tts/usePhrasePlayback';
 
 export default function LessonDetailScreen() {
@@ -105,6 +107,7 @@ export default function LessonDetailScreen() {
               variant="ghost"
               onPress={async () => {
                 await markLessonCompleted(lesson.id);
+                if (session) void syncLessons(supabase, session.user.id);
                 trackEvent('guided_lesson_completed', { lesson_id: lesson.id, source: 'manual' });
                 router.back();
               }}

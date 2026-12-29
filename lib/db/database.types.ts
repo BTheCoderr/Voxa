@@ -177,6 +177,12 @@ export type Database = {
         };
         Relationships: [];
       };
+      lesson_completions: {
+        Row: { user_id: string; lesson_id: string; completed_at: string };
+        Insert: { user_id: string; lesson_id: string; completed_at?: string };
+        Update: { user_id?: string; lesson_id?: string; completed_at?: string };
+        Relationships: [];
+      };
       streak_events: {
         Row: {
           id: string;
