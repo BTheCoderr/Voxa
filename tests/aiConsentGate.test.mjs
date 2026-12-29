@@ -14,7 +14,7 @@ test('every request with practice content checks AI permission first', () => {
       for (const match of source.matchAll(AI_ENDPOINT)) {
         found += 1;
         const before = source.slice(0, match.index);
-        assert.match(before, /await assertAiConsent\(\);\s+const res = await $/, `${dir}/${file}`);
+        assert.match(before, /await assertAiConsent\(\);\s+(const )?res = await $/, `${dir}/${file}`);
       }
     }
   }
