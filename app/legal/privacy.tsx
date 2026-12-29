@@ -51,6 +51,12 @@ export default function PrivacyScreen() {
           purchase infrastructure. Those providers may process the data needed to deliver their
           part of the service under their own policies and agreements.
         </VoxaText>
+        <VoxaText variant="body" style={styles.p}>
+          Voxa asks for your permission before it sends practice content to an AI company. Groq or
+          Google (Gemini) receive what you type and voice-session transcripts, OpenAI receives your
+          voice during live sessions, and ElevenLabs receives the text you ask to hear. You can
+          withdraw permission at any time in Profile → Share practice with AI.
+        </VoxaText>
 
         <VoxaText variant="lead" style={styles.h2}>
           Analytics and purchases

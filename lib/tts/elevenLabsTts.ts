@@ -1,5 +1,6 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
+import { AI_CONSENT_NEEDED_MESSAGE, AiConsentRequiredError, assertAiConsent } from '@/lib/ai/consent';
 import { env } from '@/lib/env';
 import type { ApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
@@ -25,6 +26,8 @@ const TTS_DAILY_LIMIT_MESSAGE = "You've reached today's voice playback limit. Tr
 
 /** User-facing TTS error copy — maps thrown errors without exposing keys. */
 export function getTtsUserErrorMessage(error: unknown): string {
+  if (error instanceof AiConsentRequiredError) return AI_CONSENT_NEEDED_MESSAGE;
+
   const raw = error instanceof Error ? error.message : String(error);
 
   if (raw.includes('not set up')) {
@@ -151,6 +154,7 @@ export async function fetchTtsAudio(
     throw new Error('Please sign in again.');
   }
 
+  await assertAiConsent();
   const res = await fetch(env.elevenLabsTtsUrl, {
     method: 'POST',
     headers: buildAuthHeaders(accessToken),

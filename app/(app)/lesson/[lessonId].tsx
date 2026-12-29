@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HearButton } from '@/components/practice/HearButton';
+import { useAiConsent } from '@/components/practice/useAiConsent';
 import { BackButton } from '@/components/ui/BackButton';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
@@ -31,10 +32,12 @@ export default function LessonDetailScreen() {
   const [language, setLanguage] = useState<LaunchLanguage>(DEFAULT_LAUNCH_LANGUAGE);
 
   const lesson = useMemo(() => (lessonId ? getLessonById(lessonId) : undefined), [lessonId]);
+  const { requestAiConsent, consentScreen } = useAiConsent();
   const playback = usePhrasePlayback({
     accessToken,
     learningPath: toApiLearningPath(language),
     scenarioId: lesson?.scenarioId ?? '',
+    requestAiConsent,
   });
 
   useEffect(() => {
@@ -56,6 +59,7 @@ export default function LessonDetailScreen() {
 
   return (
     <GradientBackground>
+      {consentScreen}
       <ScrollView
         contentContainerStyle={[
           styles.scroll,

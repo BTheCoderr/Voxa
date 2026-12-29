@@ -1,3 +1,4 @@
+import { assertAiConsent } from '@/lib/ai/consent';
 import { env } from '@/lib/env';
 import type { ApiLearningPath } from '@/lib/realtime/learningPath';
 import {
@@ -48,6 +49,7 @@ export async function fetchRealtimeClientSecret(
     headers.apikey = env.supabaseAnonKey;
   }
 
+  await assertAiConsent();
   const res = await fetch(env.realtimeSessionUrl, {
     method: 'POST',
     headers,

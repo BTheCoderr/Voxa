@@ -1,6 +1,7 @@
 import type { Session, User } from '@supabase/supabase-js';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
+import { setAiConsent } from '@/lib/ai/consent';
 import { restoreSession } from '@/lib/auth/restoreSession';
 import { env } from '@/lib/env';
 import { logInRevenueCat, logOutRevenueCat } from '@/lib/purchases/revenuecat';
@@ -69,6 +70,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (env.supabaseConfigured) {
           await logOutRevenueCat();
           await supabase.auth.signOut();
+          // The next person to sign in on this device answers for themselves.
+          await setAiConsent(false);
         }
       },
     }),

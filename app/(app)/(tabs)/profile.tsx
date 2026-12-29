@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAiConsent } from '@/components/practice/useAiConsent';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { ChoiceSheet } from '@/components/ui/ChoiceSheet';
 import { GlassPanel } from '@/components/ui/GlassPanel';
@@ -12,6 +13,7 @@ import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { LAUNCH_LANGUAGES, type LaunchLanguage } from '@/constants/scenarios';
 import { brand, palette, spacing } from '@/constants/theme';
+import { hasAiConsent, setAiConsent } from '@/lib/ai/consent';
 import { trackEvent } from '@/lib/analytics/track';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { deleteCurrentAccount } from '@/lib/auth/deleteAccount';
@@ -53,6 +55,8 @@ export default function ProfileScreen() {
   const [practiceLanguage, setPracticeLanguage] = useState<LaunchLanguage>(DEFAULT_LAUNCH_LANGUAGE);
   const [practiceLevel, setPracticeLevelState] = useState<UserLevel>('intermediate');
   const [coachNudgesEnabled, setCoachNudgesEnabledState] = useState(true);
+  const [aiSharing, setAiSharing] = useState(false);
+  const { requestAiConsent, consentScreen } = useAiConsent();
   const [sheet, setSheet] = useState<'language' | 'level' | null>(null);
   const [deletingAccount, setDeletingAccount] = useState(false);
 
@@ -89,14 +93,16 @@ export default function ProfileScreen() {
       let active = true;
       void (async () => {
         const language = (await getPreferredLanguage()) ?? DEFAULT_LAUNCH_LANGUAGE;
-        const [level, nudgesEnabled] = await Promise.all([
+        const [level, nudgesEnabled, aiConsent] = await Promise.all([
           getPreferredLevel(language),
           getComebackNudgesEnabled(),
+          hasAiConsent(),
         ]);
         if (!active) return;
         setPracticeLanguage(language);
         setPracticeLevelState(level);
         setCoachNudgesEnabledState(nudgesEnabled);
+        setAiSharing(aiConsent);
       })();
       return () => {
         active = false;
@@ -128,6 +134,7 @@ export default function ProfileScreen() {
 
   return (
     <GradientBackground>
+      {consentScreen}
       <ScrollView
         contentContainerStyle={[
           styles.scroll,
@@ -198,6 +205,25 @@ export default function ProfileScreen() {
             }
           />
           <SettingRow
+            icon="sparkles-outline"
+            label="Share practice with AI"
+            value="Needed for AI replies, live voice and playback. Turn it off to stop sharing."
+            accessory={
+              <Switch
+                accessibilityLabel="Share practice with AI"
+                trackColor={{ false: palette.controlLine, true: brand.grape }}
+                ios_backgroundColor={palette.controlLine}
+                thumbColor={brand.ivory}
+                {...webSwitchProps}
+                value={aiSharing}
+                onValueChange={(enabled) => {
+                  if (enabled) void requestAiConsent().then(setAiSharing);
+                  else void setAiConsent(false).then(() => setAiSharing(false));
+                }}
+              />
+            }
+          />
+          <SettingRow
             icon="time-outline"
             label="Conversation history"
             onPress={() => router.push('/(app)/history')}
@@ -218,6 +244,7 @@ export default function ProfileScreen() {
               label="Sign out"
               onPress={async () => {
                 await signOut();
+                setAiSharing(false);
                 Alert.alert('Signed out', 'Your device session has been cleared.');
               }}
             />

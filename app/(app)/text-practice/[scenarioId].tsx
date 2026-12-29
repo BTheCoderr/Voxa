@@ -19,6 +19,7 @@ import { CoachRecap } from '@/components/practice/CoachRecap';
 import { HearButton } from '@/components/practice/HearButton';
 import { PracticeFocusCard } from '@/components/practice/PracticeFocusCard';
 import { ScenarioStarterCard } from '@/components/practice/ScenarioStarterCard';
+import { useAiConsent } from '@/components/practice/useAiConsent';
 import { scenarioIcon } from '@/components/scenario/scenarioIcons';
 import { BackButton } from '@/components/ui/BackButton';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
@@ -30,6 +31,7 @@ import type { Scenario, ScenarioId } from '@/constants/scenarios';
 import { getScenario } from '@/constants/scenarios';
 import { palette, spacing } from '@/constants/theme';
 import { CoachRequestError, fetchChatCoachReply, fetchSessionCoachReview } from '@/lib/ai/chatCoach';
+import { AI_CONSENT_NEEDED_MESSAGE } from '@/lib/ai/consent';
 import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers/types';
 import { fallbackSessionReview, sessionSummaryFromReview } from '@/lib/ai/sessionReview';
 import { trackEvent } from '@/lib/analytics/track';
@@ -113,7 +115,8 @@ function TextSessionActive({
     [learningPath, scenario.id],
   );
 
-  const playback = usePhrasePlayback({ accessToken, learningPath, scenarioId: scenario.id });
+  const { requestAiConsent, consentScreen } = useAiConsent();
+  const playback = usePhrasePlayback({ accessToken, learningPath, scenarioId: scenario.id, requestAiConsent });
 
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<TextChatMessage[]>([]);
@@ -246,6 +249,11 @@ function TextSessionActive({
       return;
     }
 
+    if (!(await requestAiConsent())) {
+      setErrorMessage(AI_CONSENT_NEEDED_MESSAGE);
+      return;
+    }
+
     const ok = await ensureConversation();
     if (!ok) return;
 
@@ -258,7 +266,7 @@ function TextSessionActive({
     setSessionActive(true);
     setStartedAt(Date.now());
     trackEvent('text_session_started', { scenario_id: scenario.id });
-  }, [ensureConversation, persistMessage, scenario.id, starter.firstAssistantMessage]);
+  }, [ensureConversation, persistMessage, requestAiConsent, scenario.id, starter.firstAssistantMessage]);
 
   const sendMessage = useCallback(async () => {
     const text = draft.trim();
@@ -454,6 +462,7 @@ function TextSessionActive({
 
   return (
     <GradientBackground>
+      {consentScreen}
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

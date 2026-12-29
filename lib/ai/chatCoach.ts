@@ -1,3 +1,4 @@
+import { assertAiConsent } from '@/lib/ai/consent';
 import { env } from '@/lib/env';
 import { isCoachSkillTag } from '@/lib/progress/coachSkills';
 import type {
@@ -49,6 +50,7 @@ export async function fetchChatCoachReply(
     headers.apikey = env.supabaseAnonKey;
   }
 
+  await assertAiConsent();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res: Response;
