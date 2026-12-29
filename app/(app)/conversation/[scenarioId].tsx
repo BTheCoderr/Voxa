@@ -10,6 +10,7 @@ import { MicControl } from '@/components/conversation/MicControl';
 import { VoiceSessionWave } from '@/components/conversation/VoiceSessionWave';
 import { CoachRecap } from '@/components/practice/CoachRecap';
 import { PracticeFocusCard } from '@/components/practice/PracticeFocusCard';
+import { useAiConsent } from '@/components/practice/useAiConsent';
 import { scenarioIcon } from '@/components/scenario/scenarioIcons';
 import { BackButton } from '@/components/ui/BackButton';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
@@ -197,7 +198,10 @@ function ConversationSessionActive({
 
   const [closing, setClosing] = useState(false);
 
+  const { requestAiConsent, consentScreen } = useAiConsent();
+
   const startWithPersistence = useCallback(async () => {
+    if (!(await requestAiConsent())) return;
     setSessionStats(null);
     setSessionReview(null);
     setSessionReviewCorrection(null);
@@ -219,7 +223,7 @@ function ConversationSessionActive({
       }
     }
     await startSession();
-  }, [learningPath, scenario, startSession, userId, userLevel]);
+  }, [learningPath, requestAiConsent, scenario, startSession, userId, userLevel]);
 
   const onEnd = useCallback(async () => {
     setClosing(true);
@@ -312,7 +316,7 @@ function ConversationSessionActive({
     }
   }, [accessToken, addXpFromSession, corrections.length, endSession, learningPath, messages, scenario, sessionGoal, userId, userLevel]);
 
-  const playback = usePhrasePlayback({ accessToken, learningPath, scenarioId: scenario.id });
+  const playback = usePhrasePlayback({ accessToken, learningPath, scenarioId: scenario.id, requestAiConsent });
   const showPostSummary = phase === 'ended' && sessionReview && sessionStats;
   const busyStarting =
     phase === 'requesting_permission' || phase === 'minting_session' || phase === 'connecting' || closing;
@@ -320,6 +324,7 @@ function ConversationSessionActive({
 
   return (
     <GradientBackground tone={showPostSummary ? 'ivory' : 'plum'}>
+      {consentScreen}
       <View style={[styles.container, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.lg }]}>
         <View style={styles.topBar}>
           <BackButton
