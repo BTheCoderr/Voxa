@@ -120,9 +120,11 @@ export function providerSecretHealth(
   raw: string | undefined,
 ): "missing" | "empty" | "malformed" | "ok" {
   const result = normalizeProviderSecret(raw, "provider_secret");
-  if (result.reason === "missing") return "missing";
-  if (result.reason === "empty") return "empty";
-  if (!result.ok) return "malformed";
+  if (!result.ok) {
+    if (result.reason === "missing") return "missing";
+    if (result.reason === "empty") return "empty";
+    return "malformed";
+  }
   return "ok";
 }
 
