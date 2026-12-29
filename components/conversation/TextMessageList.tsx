@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import type { ComponentRef, ReactNode, RefObject } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { VoxaText } from '@/components/ui/VoxaText';
@@ -12,7 +12,7 @@ export type TextChatMessage = {
 
 type Props = {
   messages: TextChatMessage[];
-  listRef?: RefObject<ScrollView | null>;
+  listRef?: RefObject<ComponentRef<typeof ScrollView> | null>;
   footer?: ReactNode;
 };
 

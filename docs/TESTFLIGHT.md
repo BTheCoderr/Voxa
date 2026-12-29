@@ -43,7 +43,7 @@ Use this list before uploading a build to App Store Connect TestFlight.
 - **Web** does not support the full voice loop.
 - **Signed-out** users: progress stays on-device; cloud history requires sign-in + Supabase.
 - **RevenueCat** is integration foundation only; do not market a paid entitlement unless the release actually enables one.
-- TTS playback still uses deprecated `expo-av`; keep it on the physical-device QA list until migration to `expo-audio` is separately validated.
+- TTS playback moved to `expo-audio` with Expo SDK 58; confirm it on a physical iPhone before release.
 
 ## Pre-upload commands
 
