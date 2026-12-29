@@ -205,7 +205,7 @@ export default function ProfileScreen() {
             <SettingRow
               icon="star-outline"
               label="Voxa Plus"
-              value="More practice every day"
+              value="Practice with your coach every day"
               onPress={() => router.push({ pathname: '/(app)/plus', params: { placement: 'profile' } })}
             />
           ) : null}

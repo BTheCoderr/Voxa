@@ -45,7 +45,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="How it is used">
         <p>
-          Voxa uses this information to run your practice, save your progress, apply daily limits, provide Voxa Plus,
+          Voxa uses this information to run your practice, save your progress, count your free practice and daily limits, provide Voxa Plus,
           fix crashes, compare versions of the Voxa Plus screen, and improve the app.
         </p>
       </LegalSection>

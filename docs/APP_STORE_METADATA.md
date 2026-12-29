@@ -27,7 +27,7 @@ Publish the website pages before submitting. The support address is `SUPPORT_EMA
 > Practice Business English for interviews, meetings and customer support. Switch to Spanish or Mandarin for everyday conversations.
 >
 > VOXA PLUS
-> Voxa is free to use every day, with a daily limit. Voxa Plus is an optional weekly, monthly or yearly subscription with more coach replies and voice plays each day. Guided lessons, corrections, recaps and history stay free.
+> Your first practice with the coach is free, along with guided lessons and your history. Voxa Plus is a weekly, monthly or yearly subscription that lets you keep practicing, with up to 60 coach replies and 40 voice plays a day.
 >
 > Payment is charged to your Apple Account when you confirm. A subscription renews automatically unless you cancel at least 24 hours before the period ends. Cancel any time in your Apple Account settings. A free trial or lower first price renews at the regular price.
 >
@@ -40,7 +40,7 @@ Apple requires a working terms link for apps with subscriptions, so keep that li
 
 **What’s New**
 
-> A new look, with practice first on Home and every scenario in the Library. Guided lessons, clearer corrections that mark what changed, dark mode, and Voxa Plus for more practice each day.
+> A new look, with practice first on Home and every scenario in the Library. Guided lessons, clearer corrections that mark what changed, dark mode, and Voxa Plus to keep practicing after your free first practice.
 
 **Keywords:** keep the current ones unless Baheem chooses the work-focused variant in the campaign brief.
 
@@ -67,7 +67,7 @@ Create the reviewer's account by hand and enter its password only in App Store C
 
 > Voxa is a practice tool: you type or dictate a reply in a scenario and an AI coach answers with corrections. There is no live voice call in this version. The app asks for permission before it sends practice to an AI company.
 >
-> To see a practice: sign in with the account provided, open any scenario in Library, agree to share practice with AI, send a few replies and finish the session.
+> To see a practice: sign in with the account provided, open any scenario in Library, agree to share practice with AI, send three or more replies and finish the session. That uses the account's one free practice, so the next one shows Voxa Plus.
 >
 > To see Voxa Plus: open Profile, then Voxa Plus. Restore purchases, Terms and Privacy are at the bottom of that screen.
 >

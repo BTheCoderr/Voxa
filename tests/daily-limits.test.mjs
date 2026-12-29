@@ -1,36 +1,46 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { DAILY_LIMITS } from '../lib/purchases/plans.ts';
-import { DEFAULT_COACH_LIMITS, isOverLimit } from '../supabase/functions/ai-chat-coach/limits.ts';
-import { DEFAULT_TTS_LIMITS, ttsLimitsFor } from '../supabase/functions/elevenlabs-tts/quota.ts';
+import * as app from '../lib/purchases/plans.ts';
+import * as coach from '../supabase/functions/ai-chat-coach/limits.ts';
+import * as voice from '../supabase/functions/elevenlabs-tts/quota.ts';
+
+const { isFreePracticeOver, isPlusDayOver } = coach;
+const start = { mode: 'practice', startsNewSession: true };
+const line = { mode: 'practice', startsNewSession: false };
+const recap = { mode: 'review', startsNewSession: false };
 
 test('the app shows the limits the server enforces', () => {
-  for (const plan of ['free', 'plus']) {
-    assert.equal(DAILY_LIMITS[plan].coachReplies, DEFAULT_COACH_LIMITS[plan].messages);
-    assert.equal(DAILY_LIMITS[plan].voicePlays, DEFAULT_TTS_LIMITS[plan].maxRequests);
+  assert.equal(app.FREE_PRACTICE.coachReplies, coach.FREE_PRACTICE.messages);
+  assert.equal(app.FREE_PRACTICE.minLines, coach.FREE_PRACTICE.minLines);
+  assert.equal(app.FREE_PRACTICE.voicePlays, voice.FREE_TTS.maxRequests);
+  assert.equal(app.PLUS_DAILY.coachReplies, coach.PLUS_DAILY.messages);
+  assert.equal(app.PLUS_DAILY.voicePlays, voice.PLUS_TTS_DAILY.maxRequests);
+  assert.equal(coach.FREE_USAGE_DATE, voice.FREE_USAGE_DATE);
+});
+
+test('a finished free practice stops the next one', () => {
+  assert.equal(isFreePracticeOver({ messages: 0, sessions: 0 }, start), false);
+  for (const turn of [start, line, recap]) {
+    assert.equal(isFreePracticeOver({ messages: 5, sessions: 1 }, turn), true);
   }
 });
 
-test('keeps the last reply of the day for the recap', () => {
-  const usage = { startsNewSession: false, sessions: 1 };
-  const free = DEFAULT_COACH_LIMITS.free;
-  assert.equal(isOverLimit(free, { ...usage, messages: 10, mode: 'practice' }), false);
-  assert.equal(isOverLimit(free, { ...usage, messages: 11, mode: 'practice' }), true);
-  assert.equal(isOverLimit(free, { ...usage, messages: 11, mode: 'review' }), false);
-  assert.equal(isOverLimit(free, { ...usage, messages: 12, mode: 'review' }), true);
+test('leaving early keeps what is left of the free practice', () => {
+  assert.equal(isFreePracticeOver({ messages: 2, sessions: 0 }, start), false);
 });
 
-test('the session limit only stops new sessions', () => {
-  const usage = { messages: 2, mode: 'practice', sessions: 5 };
-  assert.equal(isOverLimit(DEFAULT_COACH_LIMITS.free, { ...usage, startsNewSession: true }), true);
-  assert.equal(isOverLimit(DEFAULT_COACH_LIMITS.free, { ...usage, startsNewSession: false }), false);
-  assert.equal(isOverLimit(DEFAULT_COACH_LIMITS.plus, { ...usage, startsNewSession: true }), false);
+test('a long free practice still gets its recap', () => {
+  assert.equal(isFreePracticeOver({ messages: 10, sessions: 0 }, line), false);
+  assert.equal(isFreePracticeOver({ messages: 11, sessions: 0 }, line), true);
+  assert.equal(isFreePracticeOver({ messages: 11, sessions: 0 }, recap), false);
+  assert.equal(isFreePracticeOver({ messages: 12, sessions: 0 }, recap), true);
 });
 
-test('guests never get more voice than accounts', () => {
-  const account = { maxRequests: 60, maxChars: 3000 };
-  const guest = { maxRequests: 15, maxChars: 4000 };
-  assert.deepEqual(ttsLimitsFor(false, account, guest), account);
-  assert.deepEqual(ttsLimitsFor(true, account, guest), { maxRequests: 15, maxChars: 3000 });
+test('Plus has daily limits, and the practice limit only stops new ones', () => {
+  assert.equal(isPlusDayOver({ messages: 58, sessions: 3 }, line), false);
+  assert.equal(isPlusDayOver({ messages: 59, sessions: 3 }, line), true);
+  assert.equal(isPlusDayOver({ messages: 59, sessions: 3 }, recap), false);
+  assert.equal(isPlusDayOver({ messages: 30, sessions: 20 }, start), true);
+  assert.equal(isPlusDayOver({ messages: 30, sessions: 20 }, line), false);
 });

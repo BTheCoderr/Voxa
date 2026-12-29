@@ -5,9 +5,10 @@
  *   ELEVENLABS_API_KEY — required (ElevenLabs API key, usually starts with sk_)
  *   ELEVENLABS_MODEL   — optional (default eleven_multilingual_v2)
  *   ELEVENLABS_DEFAULT_VOICE_ID — optional (default Rachel premade voice)
- *   [GUEST_|PLUS_]TTS_DAILY_REQUEST_LIMIT / [GUEST_|PLUS_]TTS_DAILY_CHAR_LIMIT — optional
- *                             per-user limits per UTC day (defaults for each plan in quota.ts)
- *   REVENUECAT_SECRET_KEY   — optional; without it nobody gets the Voxa Plus limits
+ *   FREE_TTS_REQUEST_LIMIT / FREE_TTS_CHAR_LIMIT — optional, for good for each account
+ *   PLUS_TTS_DAILY_REQUEST_LIMIT / PLUS_TTS_DAILY_CHAR_LIMIT — optional, per UTC day
+ *                             Defaults are in quota.ts.
+ *   REVENUECAT_SECRET_KEY   — optional; without it nobody can go past the free plays
  *
  * GET ?health=1 — safe status (no keys exposed)
  * POST { "text": "Voice test" } — minimal test (scenarioId/learningPath optional)
@@ -19,7 +20,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 import { lookupPlus, PLUS_CHECK_FAILED_MESSAGE } from "../_shared/plus.ts";
-import { consumeTtsQuota, DEFAULT_TTS_LIMITS, type TtsLimits, ttsLimitsFor } from "./quota.ts";
+import { consumeTtsQuota, FREE_TTS, FREE_USAGE_DATE, PLUS_TTS_DAILY, type TtsLimits } from "./quota.ts";
 
 function envInt(name: string, fallback: number): number {
   const n = Number.parseInt(Deno.env.get(name)?.trim() ?? "", 10);
@@ -28,36 +29,31 @@ function envInt(name: string, fallback: number): number {
 
 function limitsFromEnv(prefix: string, defaults: TtsLimits): TtsLimits {
   return {
-    maxRequests: envInt(`${prefix}TTS_DAILY_REQUEST_LIMIT`, defaults.maxRequests),
-    maxChars: envInt(`${prefix}TTS_DAILY_CHAR_LIMIT`, defaults.maxChars),
+    maxRequests: envInt(`${prefix}_REQUEST_LIMIT`, defaults.maxRequests),
+    maxChars: envInt(`${prefix}_CHAR_LIMIT`, defaults.maxChars),
   };
 }
 
-type TtsUser = { id: string; isGuest: boolean };
-
-async function reserveTtsQuota(user: TtsUser, chars: number) {
+async function reserveTtsQuota(userId: string, chars: number) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")?.trim();
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim();
   if (!supabaseUrl || !serviceRoleKey) return "unavailable" as const;
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const consume = (limits: TtsLimits) =>
+  const consume = (usageDate: string, limits: TtsLimits) =>
     consumeTtsQuota(async (args) => {
       const { data, error } = await admin.rpc("consume_tts_quota", args);
       return { data, error };
-    }, { userId: user.id, usageDate: new Date().toISOString().slice(0, 10), chars, ...limits });
+    }, { userId, usageDate, chars, ...limits });
 
-  const decision = await consume(ttsLimitsFor(
-    user.isGuest,
-    limitsFromEnv("", DEFAULT_TTS_LIMITS.free),
-    limitsFromEnv("GUEST_", DEFAULT_TTS_LIMITS.guest),
-  ));
-  if (decision !== "limited") return decision;
+  const free = await consume(FREE_USAGE_DATE, limitsFromEnv("FREE_TTS", FREE_TTS));
+  if (free !== "limited") return free;
 
-  const plus = await lookupPlus(user.id, Deno.env.get("REVENUECAT_SECRET_KEY"));
+  const plus = await lookupPlus(userId, Deno.env.get("REVENUECAT_SECRET_KEY"));
   if (plus === "unknown") return "plan_check_failed" as const;
-  return plus === "active" ? consume(limitsFromEnv("PLUS_", DEFAULT_TTS_LIMITS.plus)) : decision;
+  if (plus === "inactive") return "free_used" as const;
+  return consume(new Date().toISOString().slice(0, 10), limitsFromEnv("PLUS_TTS_DAILY", PLUS_TTS_DAILY));
 }
 
 const MAX_TEXT_CHARS = 500;
@@ -111,7 +107,7 @@ function safeKeyPrefix(key: string): string {
   return `${trimmed.slice(0, 3)}***`;
 }
 
-async function resolveUser(req: Request): Promise<TtsUser | null> {
+async function resolveUser(req: Request): Promise<{ id: string } | null> {
   const raw = req.headers.get("Authorization")?.trim();
   if (!raw?.toLowerCase().startsWith("bearer ")) return null;
   const token = raw.slice(7).trim();
@@ -126,7 +122,7 @@ async function resolveUser(req: Request): Promise<TtsUser | null> {
   try {
     const { data, error } = await client.auth.getUser();
     if (error || !data.user) return null;
-    return { id: data.user.id, isGuest: data.user.is_anonymous === true };
+    return { id: data.user.id };
   } catch {
     return null;
   }
@@ -315,7 +311,10 @@ Deno.serve(async (req) => {
     return errorResponse("Could not read request body", 400, "invalid_body");
   }
 
-  const quota = await reserveTtsQuota(user, body.text.length);
+  const quota = await reserveTtsQuota(user.id, body.text.length);
+  if (quota === "free_used") {
+    return errorResponse("You've used your free voice plays. Voxa Plus has more every day.", 429, "tts_free_used");
+  }
   if (quota === "limited") {
     return errorResponse(
       "You've reached today's voice playback limit. Try again tomorrow.",

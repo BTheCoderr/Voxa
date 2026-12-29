@@ -9,14 +9,14 @@
  *   GEMINI_API_KEY      — fallback when groq fails; primary when provider is gemini
  *   GROQ_MODEL          — optional (default in models.ts)
  *   GEMINI_MODEL        — optional (default in models.ts)
- *   AI_DAILY_MESSAGE_LIMIT / GUEST_DAILY_MESSAGE_LIMIT / PLUS_DAILY_MESSAGE_LIMIT — optional
- *   AI_DAILY_SESSION_LIMIT / PLUS_DAILY_SESSION_LIMIT — optional (sessions *started* per UTC day)
- *                            Defaults for each plan are in limits.ts.
- *   REVENUECAT_SECRET_KEY  — optional; without it nobody gets the Voxa Plus limits
+ *   FREE_PRACTICE_MESSAGE_LIMIT — optional; replies in the one free practice, recap included
+ *   PLUS_DAILY_MESSAGE_LIMIT / PLUS_DAILY_SESSION_LIMIT — optional, per UTC day
+ *                            Defaults are in limits.ts.
+ *   REVENUECAT_SECRET_KEY  — optional; without it nobody can go past the free practice
  *   AI_MAX_INPUT_CHARS     — optional (default 1500)
  *   AI_MAX_OUTPUT_TOKENS   — optional (default 1024)
  *
- * POST requires a signed-in user JWT. Daily quotas enforced server-side.
+ * POST requires a signed-in user JWT. The free practice and Plus limits are enforced here.
  */
 
 import { lookupPlus, PLUS_CHECK_FAILED_MESSAGE } from "../_shared/plus.ts";
@@ -30,18 +30,25 @@ import {
   normalizeProviderSecretOrThrow,
   providerSecretHealth,
 } from "./envNormalize.ts";
-import { type CoachLimits, DEFAULT_COACH_LIMITS, isOverLimit, LIMIT_MESSAGES, type Plan } from "./limits.ts";
+import {
+  FREE_PRACTICE,
+  FREE_USAGE_DATE,
+  isFreePracticeOver,
+  isPlusDayOver,
+  LIMIT_MESSAGES,
+  PLUS_DAILY,
+} from "./limits.ts";
 import { type Attempt, planAttempts, type Provider } from "./models.ts";
 import { capacityMessage, classifyProviderFailure, shouldFallbackToSecondary } from "./providerErrors.ts";
 import {
+  countUserMessages,
   envInt,
-  getCompletedSessionsToday,
-  getDailyMessageCount,
-  getSessionsStartedToday,
-  incrementDailyMessageCount,
-  incrementDailySessionCount,
+  getUsage,
+  incrementMessages,
+  incrementSessions,
   isNewSessionStart,
   resolveUser,
+  utcToday,
 } from "./usage.ts";
 
 const LEARNING_PATHS = new Set(["business_english", "spanish", "mandarin"]);
@@ -260,23 +267,6 @@ async function runCoachWithFallback(
   throw lastError;
 }
 
-function limitsFor(plan: Plan): CoachLimits {
-  const defaults = DEFAULT_COACH_LIMITS[plan];
-  if (plan === "plus") {
-    return {
-      messages: envInt("PLUS_DAILY_MESSAGE_LIMIT", defaults.messages),
-      sessions: envInt("PLUS_DAILY_SESSION_LIMIT", defaults.sessions),
-    };
-  }
-  const messages = envInt("AI_DAILY_MESSAGE_LIMIT", DEFAULT_COACH_LIMITS.free.messages);
-  return {
-    messages: plan === "guest"
-      ? Math.min(messages, envInt("GUEST_DAILY_MESSAGE_LIMIT", defaults.messages))
-      : messages,
-    sessions: envInt("AI_DAILY_SESSION_LIMIT", defaults.sessions),
-  };
-}
-
 function healthResponse(): Response {
   const groq = providerSecretHealth(Deno.env.get("GROQ_API_KEY"));
   const gemini = providerSecretHealth(Deno.env.get("GEMINI_API_KEY"));
@@ -315,7 +305,7 @@ Deno.serve(async (req) => {
     return errorResponse("Sign in required to practice.", 401, "unauthorized");
   }
 
-  const { id: userId, isGuest } = user;
+  const { id: userId } = user;
   const maxInputChars = envInt("AI_MAX_INPUT_CHARS", DEFAULT_AI_MAX_INPUT_CHARS);
   const maxOutputTokens = envInt("AI_MAX_OUTPUT_TOKENS", DEFAULT_AI_MAX_OUTPUT_TOKENS);
 
@@ -332,37 +322,38 @@ Deno.serve(async (req) => {
   const quotaError = () =>
     errorResponse("The AI coach is temporarily unavailable. Try again in a moment.", 503, "usage_quota_error");
 
-  const messageCount = await getDailyMessageCount(userId);
-  if (messageCount === null) return quotaError();
+  const turn = {
+    mode: body.mode,
+    startsNewSession: body.mode === "practice" && isNewSessionStart(body.messages),
+  };
+  let usageDate = FREE_USAGE_DATE;
+  let usage = await getUsage(userId, usageDate);
+  if (!usage) return quotaError();
 
-  const startsNewSession = body.mode === "practice" && isNewSessionStart(body.messages);
-  let sessionsToday = 0;
-  if (startsNewSession) {
-    const started = await getSessionsStartedToday(userId);
-    const sessions = started === "unsupported" ? await getCompletedSessionsToday(userId) : started;
-    if (sessions === null) return quotaError();
-    sessionsToday = sessions;
-  }
-
-  const usage = { messages: messageCount, mode: body.mode, startsNewSession, sessions: sessionsToday };
-  let plan: Plan = isGuest ? "guest" : "free";
-  if (isOverLimit(limitsFor(plan), usage)) {
+  if (isFreePracticeOver(usage, turn, envInt("FREE_PRACTICE_MESSAGE_LIMIT", FREE_PRACTICE.messages))) {
     const plus = await lookupPlus(userId, Deno.env.get("REVENUECAT_SECRET_KEY"));
     if (plus === "unknown") return errorResponse(PLUS_CHECK_FAILED_MESSAGE, 503, "plan_check_failed");
-    if (plus === "active") plan = "plus";
+    let limitMessage = turn.startsNewSession ? LIMIT_MESSAGES.freeUsed : LIMIT_MESSAGES.freeEnding;
+    let limited = plus === "inactive";
 
-    if (isOverLimit(limitsFor(plan), usage)) {
-      console.log(JSON.stringify({
-        event: "ai_coach_daily_limit",
-        userId,
-        plan,
-        messageCount,
-        sessionsToday,
-        scenarioId: body.scenarioId,
-      }));
-      return errorResponse(LIMIT_MESSAGES[plan], 429, "ai_daily_limit");
+    if (plus === "active") {
+      usageDate = utcToday();
+      usage = await getUsage(userId, usageDate);
+      if (!usage) return quotaError();
+      limitMessage = LIMIT_MESSAGES.plus;
+      limited = isPlusDayOver(usage, turn, {
+        messages: envInt("PLUS_DAILY_MESSAGE_LIMIT", PLUS_DAILY.messages),
+        sessions: envInt("PLUS_DAILY_SESSION_LIMIT", PLUS_DAILY.sessions),
+      });
+    }
+
+    if (limited) {
+      console.log(JSON.stringify({ event: "ai_coach_limit", userId, plus, ...usage, scenarioId: body.scenarioId }));
+      // Released apps show the message only for this code, so it covers the free practice too.
+      return errorResponse(limitMessage, 429, "ai_daily_limit");
     }
   }
+  const onFreePractice = usageDate === FREE_USAGE_DATE;
 
   const lastUserMessage = [...body.messages].reverse().find((m) => m.role === "user");
   console.log(JSON.stringify({
@@ -371,7 +362,8 @@ Deno.serve(async (req) => {
     scenarioId: body.scenarioId,
     learningPath: body.learningPath,
     mode: body.mode,
-    messageCountToday: messageCount,
+    onFreePractice,
+    messageCount: usage.messages,
     userMessagesInPayload: body.messages.filter((m) => m.role === "user").length,
     inputChars: lastUserMessage?.content.length ?? 0,
     hasSessionGoal: Boolean(body.sessionGoal),
@@ -392,8 +384,9 @@ Deno.serve(async (req) => {
       systemPrompt,
       maxOutputTokens,
     );
-    await incrementDailyMessageCount(userId);
-    if (startsNewSession) await incrementDailySessionCount(userId);
+    await incrementMessages(userId, usageDate);
+    const finishedFreePractice = body.mode === "review" && countUserMessages(body.messages) >= FREE_PRACTICE.minLines;
+    if (onFreePractice ? finishedFreePractice : turn.startsNewSession) await incrementSessions(userId, usageDate);
     console.log(JSON.stringify({
       event: "ai_coach_success",
       userId,
@@ -401,7 +394,7 @@ Deno.serve(async (req) => {
       mode: body.mode,
       providerUsed,
       usedFallback,
-      messageCountAfter: messageCount + 1,
+      messageCountAfter: usage.messages + 1,
       replyLength: result.reply.length,
     }));
     return jsonResponse({

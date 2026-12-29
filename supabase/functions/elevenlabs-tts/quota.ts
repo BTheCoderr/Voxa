@@ -1,24 +1,18 @@
 /**
- * Per-user daily TTS quota decision (runtime-agnostic so it can be unit tested in Node).
+ * Per-user TTS quota decision (runtime-agnostic so it can be unit tested in Node).
  * Backed by `public.consume_tts_quota` (migration 20261126114022).
  */
 
 export type TtsLimits = { maxRequests: number; maxChars: number };
 
-/** Per UTC day. `lib/purchases/plans.ts` shows the free and Plus numbers in the app. */
-export const DEFAULT_TTS_LIMITS: Record<"guest" | "free" | "plus", TtsLimits> = {
-  guest: { maxRequests: 15, maxChars: 4_000 },
-  free: { maxRequests: 15, maxChars: 4_000 },
-  plus: { maxRequests: 40, maxChars: 10_000 },
-};
+/** Free plays are counted for good, like the free practice. `lib/purchases/plans.ts` shows these numbers. */
+export const FREE_TTS: TtsLimits = { maxRequests: 15, maxChars: 4_000 };
 
-export function ttsLimitsFor(isGuest: boolean, account: TtsLimits, guest: TtsLimits): TtsLimits {
-  if (!isGuest) return account;
-  return {
-    maxRequests: Math.min(account.maxRequests, guest.maxRequests),
-    maxChars: Math.min(account.maxChars, guest.maxChars),
-  };
-}
+/** Per UTC day. */
+export const PLUS_TTS_DAILY: TtsLimits = { maxRequests: 40, maxChars: 10_000 };
+
+/** The row that holds free plays. No real day uses it. Same date as in `ai-chat-coach/limits.ts`. */
+export const FREE_USAGE_DATE = "1970-01-01";
 
 export type QuotaRpc = (args: {
   p_user_id: string;
@@ -30,7 +24,7 @@ export type QuotaRpc = (args: {
 
 /**
  * - allowed: request reserved
- * - limited: would exceed today's request or character cap
+ * - limited: would exceed the request or character cap
  * - unmigrated: quota RPC not deployed yet (allowed, but logged, so deploy order is forgiving)
  * - unavailable: quota storage error (fail closed)
  */

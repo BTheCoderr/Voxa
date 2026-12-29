@@ -42,7 +42,7 @@ Use this list before uploading a build to App Store Connect TestFlight.
 - Voice requires a **development/production build** with native audio modules — **not** Expo Go.
 - **Web** does not support the full voice loop.
 - **Signed-out** users: progress stays on-device; cloud history requires sign-in + Supabase.
-- **Voxa Plus** needs the server steps in [VOXA_PLUS.md](./VOXA_PLUS.md). Until they are done, someone who buys it in a test still gets the free limits.
+- **Voxa Plus** needs the server steps in [VOXA_PLUS.md](./VOXA_PLUS.md). Until they are done, someone who buys it in a test gets the server's old daily limits.
 - TTS playback moved to `expo-audio` with Expo SDK 58; confirm it on a physical iPhone before release.
 
 ## Pre-upload commands

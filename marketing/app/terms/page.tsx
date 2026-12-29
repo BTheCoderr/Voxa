@@ -45,8 +45,9 @@ export default function TermsPage() {
 
       <LegalSection title="Voxa Plus">
         <p>
-          Voxa Plus is an optional subscription that raises your daily practice limits. The app shows the current
-          limits, and the price and length of each plan, before you buy.
+          Each account gets one free practice with the AI coach. Voxa Plus is an optional subscription that lets you
+          keep practicing, up to a daily limit. The app shows that limit, and the price and length of each plan, before
+          you buy.
         </p>
         <ul className="list-disc space-y-3 pl-5">
           <li>Payment is charged to your Apple or Google account when you confirm the purchase.</li>
@@ -67,7 +68,7 @@ export default function TermsPage() {
       <LegalSection title="Availability and changes">
         <p>
           Voxa depends on the internet and on other companies’ services, so it may sometimes be slow, unavailable or
-          changed. Free limits and features can change. These terms can change too, and the date at the top will show
+          changed. What is free, and other features, can change. These terms can change too, and the date at the top will show
           when they did.
         </p>
       </LegalSection>

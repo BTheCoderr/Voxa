@@ -58,6 +58,8 @@ import { getPreferredLanguage, getPreferredLevel } from '@/lib/preferences/stora
 import { savePersonalizedMission } from '@/lib/practice/coachPlan';
 import { getScenarioStarter } from '@/lib/practice/scenarioStarter';
 import { claimAfterPracticePaywall } from '@/lib/purchases/afterPractice';
+import { hasUsedFreePractice, markFreePracticeUsed } from '@/lib/purchases/freePractice';
+import { FREE_PRACTICE } from '@/lib/purchases/plans';
 import { usePaywall, usePlus } from '@/lib/purchases/revenuecat';
 import { practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import { useProgress } from '@/lib/progress/useProgress';
@@ -139,6 +141,10 @@ function TextSessionActive({
   const [limitReached, setLimitReached] = useState(false);
   const plus = usePlus();
   const paywall = usePaywall();
+  const [freeUsed, setFreeUsed] = useState(false);
+  useEffect(() => {
+    void hasUsedFreePractice(userId).then(setFreeUsed);
+  }, [userId]);
   const [sessionSummary, setSessionSummary] = useState<string | null>(null);
   const [sessionReview, setSessionReview] = useState<SessionCoachReview | null>(null);
   const [sessionReviewCorrection, setSessionReviewCorrection] = useState<ChatCoachCorrection | null>(null);
@@ -330,7 +336,9 @@ function TextSessionActive({
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not reach the AI coach.';
       setErrorMessage(msg);
-      setLimitReached(e instanceof CoachRequestError && e.reason === 'ai_daily_limit');
+      const limited = e instanceof CoachRequestError && e.reason === 'ai_daily_limit';
+      setLimitReached(limited);
+      if (limited && !plus) void markFreePracticeUsed(userId);
       // Put the line back so the person can send it again without retyping.
       setMessages(messages);
       setDraft(text);
@@ -351,6 +359,8 @@ function TextSessionActive({
     accessToken,
     sessionGoal,
     userLevel,
+    plus,
+    userId,
   ]);
 
   // They came back from the Plus screen as a member, so the line they typed can go through now.
@@ -409,6 +419,11 @@ function TextSessionActive({
           accessToken,
         );
         review = aiReview.review;
+        // The same rule the server uses to count the free practice as finished.
+        if (!plus && messages.filter((m) => m.role === 'user').length >= FREE_PRACTICE.minLines) {
+          setFreeUsed(true);
+          await markFreePracticeUsed(userId);
+        }
         if (aiReview.corrections.length > 0) recapCorrections = aiReview.corrections;
         lastAiMetaRef.current = {
           providerUsed: aiReview.providerUsed,
@@ -483,7 +498,7 @@ function TextSessionActive({
       coach_review: Boolean(review),
     });
     setReviewing(false);
-  }, [accessToken, addXpFromSession, guest, hasUserMessages, learningPath, lessonId, messages, paywall, scenario, sessionGoal, startedAt, userId, userLevel]);
+  }, [accessToken, addXpFromSession, guest, hasUserMessages, learningPath, lessonId, messages, paywall, plus, scenario, sessionGoal, startedAt, userId, userLevel]);
 
   const leaveRecap = async () => {
     if (!guest && !plus && paywall?.config.openAfterFirstPractice && (await claimAfterPracticePaywall())) {
@@ -602,7 +617,22 @@ function TextSessionActive({
                       {errorMessage}
                     </VoxaText>
                   ) : null}
-                  <VoxaButton title="Start text practice" onPress={() => void startSession()} containerStyle={styles.gap} />
+                  {freeUsed && !plus && paywall ? (
+                    <PlusCard placement="free_practice_used" />
+                  ) : (
+                    <>
+                      {paywall && !plus ? (
+                        <VoxaText variant="body" style={styles.gap}>
+                          Your first practice is free. More practice needs Voxa Plus.
+                        </VoxaText>
+                      ) : null}
+                      <VoxaButton
+                        title="Start text practice"
+                        onPress={() => void startSession()}
+                        containerStyle={styles.gap}
+                      />
+                    </>
+                  )}
                 </GlassPanel>
               ) : (
                 <View style={styles.sessionBody}>
@@ -636,7 +666,7 @@ function TextSessionActive({
                         {errorMessage}
                       </VoxaText>
                     ) : null}
-                    {limitReached && !guest ? <PlusCard placement="daily_limit" /> : null}
+                    {limitReached && !guest ? <PlusCard placement="free_practice_used" /> : null}
                     {busy ? (
                       <View style={styles.rowCenter}>
                         <ActivityIndicator color={palette.accent} />

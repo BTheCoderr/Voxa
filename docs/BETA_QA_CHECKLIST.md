@@ -59,7 +59,9 @@ Use a sandbox Apple Account. No real money is charged.
 - [ ] After one introductory offer is used, the other plans no longer show theirs.
 - [ ] Restore purchases works after reinstalling the app.
 - [ ] Terms and Privacy open, and each links to its full page on the website.
-- [ ] After the Plus server update: a member can pass 12 coach replies in a day, and a free account can’t.
+- [ ] A new account can finish one practice and see its recap. The next one shows Voxa Plus.
+- [ ] Leaving a practice after one or two lines doesn't use up the free one.
+- [ ] After the Plus server update: a member can start a second practice, and a free account can’t, even after reinstalling.
 
 ## Realtime voice practice
 

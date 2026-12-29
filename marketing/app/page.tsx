@@ -29,6 +29,10 @@ const faqItems = [
     a: 'Yes. Voxa is on the App Store.',
   },
   {
+    q: 'Is Voxa free?',
+    a: 'Your first practice with the coach is free, and so are the guided lessons and your history. To keep practicing with the coach, you need Voxa Plus, a weekly, monthly or yearly subscription.',
+  },
+  {
     q: 'Do I talk to Voxa out loud?',
     a: 'You type or dictate your side, and you can play the coach’s replies aloud. Voxa does not offer live voice calls.',
   },

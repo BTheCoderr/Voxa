@@ -11,7 +11,7 @@ import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { brand, plumPalette, radii, spacing } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics/track';
-import { DAILY_LIMITS } from '@/lib/purchases/plans';
+import { PLUS_DAILY } from '@/lib/purchases/plans';
 import {
   buyPlan,
   restorePlus,
@@ -22,8 +22,8 @@ import {
 } from '@/lib/purchases/revenuecat';
 
 const BENEFITS = [
-  `${DAILY_LIMITS.plus.coachReplies} coach replies a day instead of ${DAILY_LIMITS.free.coachReplies}`,
-  `${DAILY_LIMITS.plus.voicePlays} voice plays a day instead of ${DAILY_LIMITS.free.voicePlays}`,
+  `Practice with your coach every day, up to ${PLUS_DAILY.coachReplies} replies`,
+  `Hear up to ${PLUS_DAILY.voicePlays} replies and phrases aloud a day`,
 ];
 
 const NOTICES: Record<'buy' | 'restore', Partial<Record<StoreOutcome, string>>> = {
@@ -100,14 +100,14 @@ export default function PlusScreen() {
           </View>
         ))}
         {plus ? null : (
-          <VoxaText variant="body">Guided lessons, corrections, recaps and history stay free.</VoxaText>
+          <VoxaText variant="body">Your first practice, guided lessons and history are free.</VoxaText>
         )}
 
         {plus ? null : paywall === undefined ? (
           <ActivityIndicator color={brand.apricot} style={styles.loading} />
         ) : paywall === null ? (
           <VoxaText variant="body" style={styles.loading}>
-            Plans aren’t available right now. You can keep practicing for free.
+            Plans aren’t available right now. Guided lessons and your history are still open.
           </VoxaText>
         ) : (
           <View accessibilityRole="radiogroup" style={styles.plans}>

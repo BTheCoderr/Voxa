@@ -5,11 +5,11 @@ import { GlassPanel } from '@/components/ui/GlassPanel';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { spacing } from '@/constants/theme';
-import { DAILY_LIMITS } from '@/lib/purchases/plans';
+import { PLUS_DAILY } from '@/lib/purchases/plans';
 import { usePaywall, usePlus } from '@/lib/purchases/revenuecat';
 
 /** A quiet way to the Plus screen. Renders nothing for members, or when there is nothing to buy. */
-export function PlusCard({ placement }: { placement: 'daily_limit' | 'recap' }) {
+export function PlusCard({ placement }: { placement: 'free_practice_used' | 'recap' }) {
   const plus = usePlus();
   const paywall = usePaywall();
   if (plus || !paywall) return null;
@@ -17,13 +17,13 @@ export function PlusCard({ placement }: { placement: 'daily_limit' | 'recap' }) 
   return (
     <GlassPanel tone="lavender" style={styles.card}>
       <VoxaText variant="body">
-        {placement === 'daily_limit'
-          ? `Want to keep going today? Voxa Plus gives you ${DAILY_LIMITS.plus.coachReplies} coach replies a day.`
-          : 'Want more practice each day? See what Voxa Plus adds.'}
+        {placement === 'free_practice_used'
+          ? `Keep practicing with Voxa Plus, with up to ${PLUS_DAILY.coachReplies} coach replies a day.`
+          : 'Want to keep practicing with your coach? See Voxa Plus.'}
       </VoxaText>
       <VoxaButton
         title="See Voxa Plus"
-        variant={placement === 'daily_limit' ? 'primary' : 'ghost'}
+        variant={placement === 'free_practice_used' ? 'primary' : 'ghost'}
         onPress={() => router.push({ pathname: '/(app)/plus', params: { placement } })}
       />
     </GlassPanel>

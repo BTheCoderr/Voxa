@@ -50,7 +50,7 @@ export default function TermsScreen() {
           Voxa Plus
         </VoxaText>
         <VoxaText variant="body" style={styles.p}>
-          Voxa Plus is an optional subscription that raises your daily practice limits. The
+          Voxa Plus is an optional subscription. Each account gets one free practice with the AI coach, and Plus lets you keep practicing, up to a daily limit. The
           price and length of each plan are shown before you buy. Payment is charged to your
           store account, and the plan renews automatically until you cancel, at least 24 hours
           before it renews, in your store account settings. A free trial or lower first price
@@ -63,7 +63,7 @@ export default function TermsScreen() {
         </VoxaText>
         <VoxaText variant="body" style={styles.p}>
           Voxa depends on the internet and other companies’ services, so features may
-          occasionally be unavailable, delayed or changed. Free limits and features can change.
+          occasionally be unavailable, delayed or changed. What is free, and other features, can change.
         </VoxaText>
 
         <VoxaButton

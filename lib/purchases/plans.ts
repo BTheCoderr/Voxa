@@ -2,11 +2,11 @@
 
 export const PLUS_ENTITLEMENT = 'voxa_plus';
 
-/** Shown on the Plus screen. Must match the server defaults in `supabase/functions`. */
-export const DAILY_LIMITS = {
-  free: { coachReplies: 12, voicePlays: 15 },
-  plus: { coachReplies: 60, voicePlays: 40 },
-} as const;
+/** One free practice for each account, for good. These must match the defaults in `supabase/functions`. */
+export const FREE_PRACTICE = { coachReplies: 12, minLines: 3, voicePlays: 15 } as const;
+
+/** Shown on the Plus screen. */
+export const PLUS_DAILY = { coachReplies: 60, voicePlays: 40 } as const;
 
 /** The parts of a RevenueCat package this file needs. */
 export type PlanPackage = {
