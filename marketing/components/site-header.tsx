@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { APP_STORE_URL } from '@/lib/site';
+
 const nav = [
   { href: '/#how-it-works', label: 'How it works' },
   { href: '/#languages', label: 'Languages' },
@@ -8,7 +10,7 @@ const nav = [
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-50 border-b border-white/5 bg-void/80 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-white/5 bg-plum/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="font-[family-name:var(--font-display)] text-lg font-semibold tracking-tight text-text">
           Voxa
@@ -24,11 +26,11 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-3">
-          <Link
-            href="/#beta"
-            className="rounded-full bg-gradient-cta px-4 py-2 text-sm font-medium text-void shadow-glow transition-opacity hover:opacity-95">
-            Join beta
-          </Link>
+          <a
+            href={APP_STORE_URL}
+            className="rounded-full bg-apricot px-4 py-2 text-sm font-medium text-plum transition-opacity hover:opacity-95">
+            Get the app
+          </a>
         </div>
       </div>
     </header>

@@ -23,6 +23,8 @@ Realtime voice remains disabled.
 - Account deletion: `delete-account` Edge Function source committed and tested; deleting an account also clears on-device practice data. Privacy screen documents in-app deletion.
 - Usage limits: quota tables are now in migrations; the coach message count is atomic and the daily session limit counts sessions started; per-user daily cap on voice playback (TTS).
 - Security: voice playback (TTS) requires a signed-in user; Diagnostics hidden in App Store builds.
+- Live voice is no longer mentioned in setup, the Library or the AI permission screen while it is off.
+- Website: full privacy policy, terms and support pages, and a home page in the current brand that describes this release.
 - Copy: removed beta/developer-facing text from auth errors and the crash screen.
 - Engineering: unit tests (`npm test`), SQL migration tests, CI checks every Edge Function; Dependabot no longer proposes Expo-SDK-incompatible upgrades.
 

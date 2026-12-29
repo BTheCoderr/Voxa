@@ -1,83 +1,83 @@
-# Voxa — App Store & TestFlight metadata
+# Voxa: App Store listing
 
-Replace placeholders (`YOUR_*`) before submission. Align **Privacy Policy URL** and **Support** with App Store Connect.
+What to enter in App Store Connect for the next version. Live voice is off in this release, so nothing here offers it. The listing copy comes from Baheem's campaign brief; anything new is a draft for Baheem to approve.
 
-## App name (30 characters max)
+## Listing
 
-**Voxa**
+| Field | Text |
+|---|---|
+| Name | Voxa AI Speaking Practice |
+| Subtitle | AI conversation coach (the current one) |
+| Privacy Policy URL | `https://voxxa.netlify.app/privacy/` |
+| Support URL | `https://voxxa.netlify.app/support/` |
+| Marketing URL | `https://voxxa.netlify.app/` |
 
-*(Optional TestFlight listing title: **Voxa Beta** for clearer tester expectations.)*
+The website pages must be published with a real support address first (`SUPPORT_EMAIL` in `marketing/lib/site.ts`).
 
-## Subtitle (30 characters max, iOS)
+**Promotional text**
 
-**Speak scenarios with AI**
+> Your next conversation starts here. Rehearse an interview, handle a customer question or practice small talk in Business English, Spanish or Mandarin.
 
-## Promotional text (170 chars, can change without review)
+**Description**
 
-**Practice real conversations out loud. Calm AI partner, gentle corrections, and streaks that reward showing up — not perfection. TestFlight beta.**
+> What would you say if an interviewer asked you to introduce yourself? Try your answer in Voxa before the real conversation.
+>
+> Choose a situation, type or dictate your reply, and review your coach’s suggestions. Listen to a response, try another way to phrase your answer and revisit earlier sessions when you want a refresher.
+>
+> Practice Business English for interviews, meetings and customer support. Switch to Spanish or Mandarin for everyday conversations.
+>
+> VOXA PLUS
+> Voxa is free to use every day, with a daily limit. Voxa Plus is an optional weekly, monthly or yearly subscription with more coach replies and voice plays each day. Guided lessons, corrections, recaps and history stay free.
+>
+> Payment is charged to your Apple Account when you confirm. A subscription renews automatically unless you cancel at least 24 hours before the period ends. Cancel any time in your Apple Account settings. A free trial or lower first price renews at the regular price.
+>
+> Voxa is a practice tool, not a certified language test, and AI replies can be wrong.
+>
+> Terms: https://voxxa.netlify.app/terms/
+> Privacy: https://voxxa.netlify.app/privacy/
 
-## Short description (Google Play / external, ~80 chars)
+Apple requires a working terms link for apps with subscriptions, so keep that line.
 
-**Realistic voice scenarios with AI — build speaking confidence in short daily reps.**
+**What’s New**
 
-## Keywords (iOS, 100 chars, comma-separated)
+> A new look, with practice first on Home and every scenario in the Library. Guided lessons, clearer corrections that mark what changed, dark mode, and Voxa Plus for more practice each day.
 
-```
-speaking,english,conversation,practice,AI,language,pronunciation,voice,streak,business
-```
+**Keywords:** keep the current ones unless Baheem chooses the work-focused variant in the campaign brief.
 
-*(Adjust for your primary language track; avoid trademarked competitor names.)*
+## App Privacy answers
 
-## Full description (template)
+Tracking: **No**. Voxa has no advertising SDK and shares nothing for ads.
 
-**Voxa** helps you practice **speaking** in realistic scenarios — meetings, travel, everyday moments — with a calm **AI conversation partner**.
+| Data type | Linked to the person | Purposes | Why |
+|---|---|---|---|
+| Email Address | Yes | App Functionality | Supabase account |
+| Other User Content | Yes | App Functionality | Practice messages, corrections and recaps in Supabase; sent to Groq or Google, and ElevenLabs, with permission |
+| User ID | Yes | App Functionality | Voxa account ID in Supabase and RevenueCat |
+| Purchase History | Yes | App Functionality, Analytics | RevenueCat |
+| Product Interaction | Yes | App Functionality, Analytics | Progress in Supabase, Plus screen visits in RevenueCat, app use in PostHog |
+| Crash Data | No | App Functionality, Analytics | PostHog, which is never given the account ID |
 
-• **Voice-first:** talk out loud; short sessions fit a busy day.  
-• **Supportive feedback:** gentle corrections when it helps — no judgment.  
-• **Adaptive coaching:** difficulty, weekly plans, and next missions respond to your saved practice history.  
-• **Progress you can inspect:** XP, streaks, Coaching Journal, Correction Mastery, and factual recent-vs-earlier trends.  
-• **History (signed in):** revisit session recaps, corrections, and targeted replay when cloud sync is enabled.
+- **Name** is on the current label, but this version has no place to enter one, so it can come off.
+- **Audio Data** is not collected while live voice is off. Location is not collected: PostHog's IP lookup is off by default in its React Native SDK.
+- If live voice is turned on, add Audio Data and OpenAI here, in both privacy policies and in `components/practice/useAiConsent.tsx`, and bump `lib/ai/consent.ts`.
 
-**Important:** Voxa is a **practice tool**, not a certified language exam or professional tutoring replacement. **AI responses may be imperfect.** TestFlight builds may change frequently — thank you for early feedback.
+## Review notes
 
-**Privacy:** we use the microphone only for sessions you start; see our privacy policy for data handling (replace with live URL).
+Create the reviewer's account by hand and enter its password only in App Store Connect.
 
-## Privacy summary (App Store “Privacy Nutrition” alignment — narrative)
+> Voxa is a practice tool: you type or dictate a reply in a scenario and an AI coach answers with corrections. There is no live voice call in this version. The app asks for permission before it sends practice to an AI company.
+>
+> To see a practice: sign in with the account provided, open any scenario in Library, agree to share practice with AI, send a few replies and finish the session.
+>
+> To see Voxa Plus: open Profile, then Voxa Plus. Restore purchases, Terms and Privacy are at the bottom of that screen.
+>
+> To delete an account: Profile, then Delete account.
 
-- **Microphone:** used to stream audio during **realtime practice sessions** you initiate; not used for unrelated recording.  
-- **Account (optional):** email magic link via Supabase Auth; progress/history may sync when signed in.  
-- **Analytics (optional):** product events (e.g. PostHog) if configured in the build; no ads SDK in this pass.  
-- **Third parties:** AI inference via your backend (e.g. OpenAI through your Edge Function) — disclose per your policies.
+## Subscriptions
 
-## URLs (placeholders)
+The three plans are in [VOXA_PLUS.md](./VOXA_PLUS.md). The first subscriptions must be added to the app version and submitted with it, each with a review screenshot of the Plus screen from a real iPhone.
 
-| Field | Placeholder |
-|--------|-------------|
-| **Support URL** | `https://YOUR_DOMAIN/support` |
-| **Marketing URL** | `https://YOUR_DOMAIN` |
-| **Privacy Policy URL** | `https://YOUR_DOMAIN/privacy` |
+## Identifiers
 
-Use the same privacy URL in-app when you replace `/legal/privacy` placeholders.
-
-## Tester notes (TestFlight “What to test”)
-
-1. Complete onboarding: language → goal → **practice difficulty** → microphone explainer.  
-2. Create/sign into an account and test **Forgot password** from the real email link.  
-3. Run one **text practice** session and test optional “Hear this response” playback.  
-4. Run one **voice session**; end cleanly and check the Coach Recap.  
-5. **History / Coaching Journal:** reopen the completed session and replay its focus.  
-6. **Progress:** inspect Weekly Coach Plan, Adaptive Difficulty, Correction Mastery, and Progress Trends states.  
-7. **Come-back nudges:** test “Not today” plus the Profile opt-out toggle.  
-8. **Diagnostics:** verify environment, microphone state, app/build identity, TTS health, and realtime configuration.  
-
-**Known:** Voice requires a **dev/production build** (not Expo Go). Web voice loop may be limited.
-
-## Bundle identifiers (see `app.json`)
-
-- iOS: `com.baheemferrell.voxa` — must match App Store Connect application.  
-- Android: `com.baheemferrell.voxa`, `versionCode` **1** (increment every Play upload).  
-- iOS **`buildNumber`:** **4** (increment every TestFlight/App Store upload).
-
-## Version
-
-- Marketing version: **1.0.0** (`expo.version`) — bump per release.
+- iOS and Android: `com.baheemferrell.voxa`.
+- Version: `expo.version` in `app.json`. The iOS build number must be higher than every uploaded build.

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-/** Bump the version when a new AI company or a new kind of data is added, so everyone is asked again. */
+/** Bump the version when a new AI company or a new kind of data is added, or live voice is turned on, so everyone is asked again. */
 const AI_CONSENT_KEY = '@voxa/ai-consent/v1/granted';
 
 export const AI_CONSENT_NEEDED_MESSAGE =

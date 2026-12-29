@@ -8,25 +8,35 @@ import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, spacing } from '@/constants/theme';
 import { hasAiConsent, setAiConsent } from '@/lib/ai/consent';
+import { isVoicePracticeMode } from '@/lib/ai/mode';
 import { trackEvent } from '@/lib/analytics/track';
 
-/** Must match what the Edge Functions in `supabase/functions` send, and the in-app privacy page. */
+/**
+ * Must match what the Edge Functions in `supabase/functions` send, and the privacy policy. OpenAI is
+ * listed only in voice builds: bump the version in `lib/ai/consent.ts` before releasing one.
+ */
 const AI_COMPANIES = [
   {
     name: 'Groq or Google (Gemini)',
     detail:
-      'What you type, the transcript of a voice session, and your scenario, level and goal. They write replies, corrections and recaps.',
+      isVoicePracticeMode()
+      ? 'What you type, the transcript of a voice session, and your scenario, level and goal. They write replies, corrections and recaps.'
+      : 'What you type or dictate, and your scenario, level and goal. They write replies, corrections and recaps.',
   },
-  {
-    name: 'OpenAI',
-    detail:
-      'Your voice during a live voice session, and your scenario, level and goal. It holds the spoken conversation.',
-  },
+  ...(isVoicePracticeMode()
+    ? [
+        {
+          name: 'OpenAI',
+          detail:
+            'Your voice during a live voice session, and your scenario, level and goal. It holds the spoken conversation.',
+        },
+      ]
+    : []),
   {
     name: 'ElevenLabs',
     detail: 'The text of a reply or phrase you ask to hear. It reads it aloud.',
   },
-] as const;
+];
 
 export type RequestAiConsent = () => Promise<boolean>;
 

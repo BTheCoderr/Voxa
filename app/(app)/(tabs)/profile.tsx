@@ -270,7 +270,7 @@ export default function ProfileScreen() {
           <SettingRow
             icon="sparkles-outline"
             label="Share practice with AI"
-            value="Needed for AI replies, live voice and playback. Turn it off to stop sharing."
+            value="Needed for AI replies and hearing them aloud. Turn it off to stop sharing."
             accessory={
               <Switch
                 accessibilityLabel="Share practice with AI"

@@ -13,7 +13,7 @@ Use a **physical iPhone** with an **EAS development, preview, or production buil
 ## Cold launch + onboarding
 
 - [ ] Cold launch does not crash or hang.
-- [ ] Complete **language → goals → practice difficulty → microphone explainer**.
+- [ ] Complete **language → goals → practice difficulty → how practice works**.
 - [ ] Beginner / Intermediate / Advanced choice persists for the selected learning path.
 - [ ] Switch Business English / Spanish / Mandarin and confirm each path can keep its own difficulty.
 - [ ] Relaunch the app and confirm onboarding/preferences remain stable.
@@ -49,7 +49,21 @@ Use a **physical iPhone** with an **EAS development, preview, or production buil
 - [ ] Finish session → Coach Recap renders strength, focus, corrections, next mission, duration, and XP.
 - [ ] **Practice this next** carries the new focus + mission into the next scenario.
 
+## Voxa Plus
+
+Use a sandbox Apple Account. No real money is charged.
+
+- [ ] Profile → Voxa Plus shows three plans with prices from the store.
+- [ ] Closing Apple's purchase sheet returns to the plans with no error.
+- [ ] Buying a plan changes the screen to “You’re on Voxa Plus”.
+- [ ] After one introductory offer is used, the other plans no longer show theirs.
+- [ ] Restore purchases works after reinstalling the app.
+- [ ] Terms and Privacy open, and each links to its full page on the website.
+- [ ] After the Plus server update: a member can pass 12 coach replies in a day, and a free account can’t.
+
 ## Realtime voice practice
+
+Skip this section while live voice is off.
 
 - [ ] Start session: idle → permission if needed → minting → connecting → live.
 - [ ] Assistant audio is audible through iPhone speaker.
@@ -141,7 +155,7 @@ Use a **physical iPhone** with an **EAS development, preview, or production buil
 
 A release candidate is **not signed off** until:
 - [ ] no reproducible crash exists in onboarding/auth/practice/end-session flows;
-- [ ] microphone + Realtime have passed on a physical iPhone;
+- [ ] if live voice is on, microphone + Realtime have passed on a physical iPhone;
 - [ ] TTS has passed on a physical iPhone;
 - [ ] auth recovery has been proven from the real email link;
 - [ ] all GitHub quality gates pass on the exact release commit.

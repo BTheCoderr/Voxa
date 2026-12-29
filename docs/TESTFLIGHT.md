@@ -11,7 +11,7 @@ Use this list before uploading a build to App Store Connect TestFlight.
 | **Version** | `expo.version` (e.g. `1.0.0`); bump per submission |
 | **Build number** | Must increment every upload (EAS: `ios.buildNumber` / Android `versionCode`) |
 | **Support email** | Set in App Store Connect → App Information → **Support URL / Marketing** as appropriate; use a monitored inbox |
-| **Privacy Policy URL** | Replace placeholder routes in-app (`/legal/privacy`) with a **public HTTPS** URL and paste the same in App Store Connect |
+| **Privacy Policy URL** | `https://voxxa.netlify.app/privacy/`, once it is published with a real support address |
 
 ## Permissions & usage strings
 
@@ -34,7 +34,7 @@ Use this list before uploading a build to App Store Connect TestFlight.
 
 ## Legal & copy
 
-- In-app **Privacy** and **Terms** now provide product-aligned overviews; review them against the public legal policies before release.
+- In-app **Privacy** and **Terms** are short versions of the public pages in `marketing/app/`. Change both together.
 - Beta copy in-app states: TestFlight beta, imperfect AI, practice tool (not a certified test).
 
 ## Known limitations (share with testers)
@@ -42,7 +42,7 @@ Use this list before uploading a build to App Store Connect TestFlight.
 - Voice requires a **development/production build** with native audio modules — **not** Expo Go.
 - **Web** does not support the full voice loop.
 - **Signed-out** users: progress stays on-device; cloud history requires sign-in + Supabase.
-- **RevenueCat** is integration foundation only; do not market a paid entitlement unless the release actually enables one.
+- **Voxa Plus** needs the server steps in [VOXA_PLUS.md](./VOXA_PLUS.md). Until they are done, someone who buys it in a test still gets the free limits.
 - TTS playback moved to `expo-audio` with Expo SDK 58; confirm it on a physical iPhone before release.
 
 ## Pre-upload commands

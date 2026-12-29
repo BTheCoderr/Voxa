@@ -9,8 +9,24 @@ import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { palette, spacing } from '@/constants/theme';
+import { isVoicePracticeMode } from '@/lib/ai/mode';
 import { trackEvent } from '@/lib/analytics/track';
 import { setOnboardingComplete } from '@/lib/onboarding/storage';
+
+/** This step describes how practice works in this build, so it never promises a feature that is off. */
+const COPY = isVoicePracticeMode()
+  ? {
+      icon: 'mic-outline',
+      title: 'Your voice is the practice space',
+      body: 'Voxa uses your microphone for realtime speaking. We will ask for permission when you start your first conversation.',
+      note: 'Audio is used to power your session and improve feedback. Treat this like a rehearsal studio: calm, focused, and yours.',
+    } as const
+  : {
+      icon: 'chatbubbles-outline',
+      title: 'How practice works',
+      body: 'Type or dictate your side of the conversation. Your coach replies, shows you a better way to say it, and can read it aloud.',
+      note: 'Voxa asks before it shares your practice with an AI company, and it doesn’t record your voice.',
+    } as const;
 
 export default function MicrophoneScreen() {
   const insets = useSafeAreaInsets();
@@ -21,20 +37,20 @@ export default function MicrophoneScreen() {
           <VoxaText variant="caption" style={styles.overline}>
             Step 4 of 4
           </VoxaText>
-          <VoxaText variant="title">Your voice is the practice space</VoxaText>
+          <VoxaText variant="title">{COPY.title}</VoxaText>
           <VoxaText variant="body">
-            Voxa uses your microphone for realtime speaking. We will ask for permission when you start your first conversation.
+            {COPY.body}
           </VoxaText>
         </View>
 
         <View style={styles.glyph}>
-          <Ionicons name="mic-outline" size={46} color={palette.onAction} />
+          <Ionicons name={COPY.icon} size={46} color={palette.onAction} />
         </View>
 
         <GlassPanel>
           <VoxaText variant="lead">A note on privacy</VoxaText>
           <VoxaText variant="body" style={styles.note}>
-            Audio is used to power your session and improve feedback. Treat this like a rehearsal studio: calm, focused, and yours.
+            {COPY.note}
           </VoxaText>
         </GlassPanel>
 

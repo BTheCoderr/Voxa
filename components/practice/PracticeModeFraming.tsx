@@ -32,13 +32,6 @@ export function PracticeModeFraming() {
         title="Text Practice + Voice Playback"
         body='Tap "Hear this response" to listen to a reply — not full voice conversation.'
       />
-      <View style={styles.divider} />
-      <ModeRow
-        badge="Voice mode"
-        title="Live Voice Practice"
-        body="Full speech-to-speech practice is built into Voxa and can be enabled in supported release builds."
-        muted
-      />
     </GlassPanel>
   );
 }
