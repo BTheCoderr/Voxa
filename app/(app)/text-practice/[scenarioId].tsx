@@ -29,7 +29,7 @@ import { VoxaText } from '@/components/ui/VoxaText';
 import type { Scenario, ScenarioId } from '@/constants/scenarios';
 import { getScenario } from '@/constants/scenarios';
 import { palette, spacing } from '@/constants/theme';
-import { fetchChatCoachReply, fetchSessionCoachReview } from '@/lib/ai/chatCoach';
+import { CoachRequestError, fetchChatCoachReply, fetchSessionCoachReview } from '@/lib/ai/chatCoach';
 import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers/types';
 import { fallbackSessionReview, sessionSummaryFromReview } from '@/lib/ai/sessionReview';
 import { trackEvent } from '@/lib/analytics/track';
@@ -69,6 +69,14 @@ function formatDuration(totalSeconds: number): string {
 
 function nextId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function trackCoachFailure(stage: 'reply' | 'recap', scenarioId: ScenarioId, error: unknown): void {
+  trackEvent('ai_coach_failed', {
+    stage,
+    scenario_id: scenarioId,
+    reason: error instanceof CoachRequestError ? error.reason : 'unknown',
+  });
 }
 
 type TextSessionActiveProps = {
@@ -266,7 +274,6 @@ function TextSessionActive({
     const userMsg: TextChatMessage = { id: userIdMsg, role: 'user', text };
     const nextMessages = [...messages, userMsg];
     setMessages(nextMessages);
-    void persistMessage('user', text, userIdMsg);
 
     try {
       const result = await fetchChatCoachReply(
@@ -280,6 +287,7 @@ function TextSessionActive({
         accessToken,
       );
 
+      void persistMessage('user', text, userIdMsg);
       const assistantId = nextId('assistant');
       const assistantMsg: TextChatMessage = { id: assistantId, role: 'assistant', text: result.reply };
       setMessages((prev) => [...prev, assistantMsg]);
@@ -301,6 +309,10 @@ function TextSessionActive({
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not reach the AI coach.';
       setErrorMessage(msg);
+      // Put the line back so the person can send it again without retyping.
+      setMessages(messages);
+      setDraft(text);
+      trackCoachFailure('reply', scenario.id, e);
     } finally {
       setBusy(false);
     }
@@ -375,6 +387,7 @@ function TextSessionActive({
         };
       } catch (e) {
         console.warn('fetchSessionCoachReview', e);
+        trackCoachFailure('recap', scenario.id, e);
       }
     }
 
@@ -622,7 +635,7 @@ export default function TextPracticeScreen() {
     lessonId?: string;
   }>();
   const scenario = useMemo(() => getScenario(params.scenarioId as ScenarioId), [params.scenarioId]);
-  const { session, user } = useAuth();
+  const { reconnecting, session, user } = useAuth();
   const [learningPath, setLearningPath] = useState<ReturnType<typeof toApiLearningPath> | null>(null);
   const [userLevel, setUserLevel] = useState<UserLevel | null>(null);
 
@@ -644,6 +657,20 @@ export default function TextPracticeScreen() {
         <View style={[styles.center, { padding: spacing.xl }]}>
           <VoxaText variant="title">Scenario not found</VoxaText>
           <VoxaButton title="Go back" onPress={() => router.back()} containerStyle={{ marginTop: spacing.lg }} />
+        </View>
+      </GradientBackground>
+    );
+  }
+
+  if (reconnecting) {
+    return (
+      <GradientBackground>
+        <View style={[styles.center, { padding: spacing.xl }]}>
+          <VoxaText variant="title">Reconnecting to your account</VoxaText>
+          <VoxaText variant="body" style={styles.centerText}>
+            Practice needs an internet connection. This screen opens as soon as you are back online.
+          </VoxaText>
+          <VoxaButton title="Go back" onPress={() => router.back()} />
         </View>
       </GradientBackground>
     );

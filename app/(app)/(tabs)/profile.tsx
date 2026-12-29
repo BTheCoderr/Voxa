@@ -49,7 +49,7 @@ function initials(name: string): string {
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { user, signOut, initialized } = useAuth();
+  const { user, signOut, initialized, reconnecting } = useAuth();
   const [practiceLanguage, setPracticeLanguage] = useState<LaunchLanguage>(DEFAULT_LAUNCH_LANGUAGE);
   const [practiceLevel, setPracticeLevelState] = useState<UserLevel>('intermediate');
   const [coachNudgesEnabled, setCoachNudgesEnabledState] = useState(true);
@@ -157,7 +157,9 @@ export default function ProfileScreen() {
         ) : (
           <GlassPanel style={styles.guest}>
             <VoxaText variant="body">
-              Practicing locally. Sign in whenever you want progress and history to follow you across devices.
+              {reconnecting
+                ? 'Reconnecting to your account. Check your internet connection.'
+                : 'Practicing locally. Sign in whenever you want progress and history to follow you across devices.'}
             </VoxaText>
             <VoxaButton title="Sign in" onPress={() => router.push('/(auth)/sign-in')} />
           </GlassPanel>

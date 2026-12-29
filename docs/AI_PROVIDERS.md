@@ -37,17 +37,21 @@ supabase secrets set GEMINI_API_KEY="NEW_GEMINI_KEY"
 supabase secrets set ELEVENLABS_API_KEY="NEW_ELEVENLABS_KEY"
 ```
 
-Optional model overrides:
+Optional overrides:
 
 ```bash
-supabase secrets set GROQ_MODEL=llama-3.1-8b-instant
-supabase secrets set GEMINI_MODEL=gemini-2.0-flash-lite
+supabase secrets set GROQ_MODEL=openai/gpt-oss-20b
+supabase secrets set GROQ_BACKUP_MODEL=openai/gpt-oss-120b
+supabase secrets set GEMINI_BACKUP_ENABLED=true   # off by default, see below
+supabase secrets set GEMINI_MODEL=gemini-3.1-flash-lite
 ```
 
-Default models (low cost):
+Defaults live in `models.ts`. A secret that names a retired model is ignored in favor of the default.
 
-- **Groq:** `llama-3.1-8b-instant` — free-tier friendly tutoring
-- **Gemini fallback:** `gemini-2.0-flash-lite`
+- **Groq limits:** the free plan allows 100 requests a day per model, shared by every Voxa user. Check your
+  organization's limits page before a public release.
+- **Gemini:** Google uses content sent to its free tier to improve its products. Turn on the backup only with
+  a paid Gemini key, or after the privacy policy and AI permission screen say so.
 
 **Request**
 
@@ -93,18 +97,12 @@ Do **not** add `EXPO_PUBLIC_GROQ_API_KEY`, `EXPO_PUBLIC_GEMINI_API_KEY`, or `EXP
 
 ## Fallback behavior
 
-When `VOXA_AI_PROVIDER=groq` (default):
+Models are tried in order, about 18s each: `GROQ_MODEL`, then `GROQ_BACKUP_MODEL`, then Gemini if
+`GEMINI_BACKUP_ENABLED=true`. With `VOXA_AI_PROVIDER=gemini`, Gemini goes first.
 
-1. Call Groq (`llama-3.1-8b-instant`) with a ~25s timeout.
-2. On retriable errors (429, 502–504, timeout, rate limit) **or invalid/missing JSON**, call Gemini if `GEMINI_API_KEY` is set.
-3. Return the same JSON schema either way.
-
-When `VOXA_AI_PROVIDER=gemini`:
-
-1. Call Gemini first.
-2. Fall back to Groq on the same failure conditions if `GROQ_API_KEY` is set.
-
-If only one provider key is configured, that provider is used.
+The next model is used after any provider HTTP error (including limits and retired models), a timeout, or
+unreadable output. When every model is at its limit the function returns 429 `ai_capacity` with a message
+the app shows as is.
 
 ## Premium voice (later)
 

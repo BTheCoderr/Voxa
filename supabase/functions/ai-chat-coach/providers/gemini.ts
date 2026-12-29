@@ -1,3 +1,4 @@
+import { normalizeProviderSecretOrThrow } from "../envNormalize.ts";
 import type { ChatCoachResponse, CoachProviderParams, CoachSkillTag } from "./types.ts";
 
 const COACH_SKILL_TAGS = new Set<CoachSkillTag>([
@@ -77,29 +78,40 @@ function parseCoachJson(raw: string): ChatCoachResponse {
 export async function callGeminiCoach(
   params: CoachProviderParams,
   apiKey: string,
-  model = "gemini-2.0-flash-lite",
+  model: string,
 ): Promise<ChatCoachResponse> {
+  const key = normalizeProviderSecretOrThrow(apiKey, "GEMINI_API_KEY");
   const url =
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
 
   const contents = params.messages.map((m) => ({
     role: m.role === "assistant" ? "model" : "user",
     parts: [{ text: m.content }],
   }));
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: params.systemPrompt }] },
-      contents,
-      generationConfig: {
-        temperature: 0.75,
-        maxOutputTokens: params.maxOutputTokens,
-        responseMimeType: "application/json",
-      },
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: params.systemPrompt }] },
+        contents,
+        generationConfig: {
+          maxOutputTokens: params.maxOutputTokens,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/valid ByteString|Failed to construct Request|headers of RequestInit/i.test(msg)) {
+      throw new Error(
+        "Malformed GEMINI_API_KEY: value contains characters invalid for HTTP headers",
+      );
+    }
+    throw e;
+  }
 
   const raw = await res.text();
   if (!res.ok) {

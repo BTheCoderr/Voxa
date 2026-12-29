@@ -7,7 +7,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StyleSheet, useColorScheme } from 'react-native';
 
 import { AnalyticsProvider } from '@/lib/analytics/posthog';
-import { trackEvent } from '@/lib/analytics/track';
+import { reportCrash } from '@/lib/analytics/track';
 import { AuthProvider, useAuth } from '@/lib/auth/AuthContext';
 import { configureRevenueCat } from '@/lib/purchases/revenuecat';
 
@@ -19,7 +19,7 @@ import { palette, spacing } from '@/constants/theme';
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
-    trackEvent('app_error_boundary', { message: error.message, name: error.name });
+    reportCrash(error);
   }, [error]);
 
   return (
