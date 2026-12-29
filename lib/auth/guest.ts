@@ -1,10 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { User } from '@supabase/supabase-js';
 
-import { trackEvent } from '@/lib/analytics/track';
-import { supabase } from '@/lib/supabase/client';
-
 const GUEST_PRACTICED_KEY = '@voxa/guest/v1/practiced';
+
+/**
+ * The app no longer starts guest accounts: Baheem chose sign-up first (2026-12-29). These checks
+ * stay so a guest account made in an earlier test build still works.
+ */
 
 /** A guest has a temporary account, which becomes a real one when they add an email. */
 export function isGuest(user: User | null): boolean {
@@ -18,11 +20,4 @@ export async function hasGuestPracticed(): Promise<boolean> {
 
 export async function markGuestPracticed(): Promise<void> {
   await AsyncStorage.setItem(GUEST_PRACTICED_KEY, 'true');
-}
-
-/** False when guests can't be let in, for example while anonymous sign-ins are off in Supabase. */
-export async function startAsGuest(): Promise<boolean> {
-  const { error } = await supabase.auth.signInAnonymously();
-  trackEvent('guest_started', { ok: !error, reason: error?.code ?? null });
-  return !error;
 }

@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           items={[
             {
               name: 'Account',
-              body: 'your email address and sign-in details. If you practice as a guest, Voxa creates a temporary account without an email.',
+              body: 'your email address and sign-in details.',
             },
             {
               name: 'Practice',
@@ -97,8 +97,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           Purchase records at Apple, Google and RevenueCat are not removed by this step, and deleting your account does
-          not cancel a subscription. If you practiced as a guest, delete the account before you remove the app, because
-          a guest account can’t be opened again afterward.
+          not cancel a subscription.
         </p>
       </LegalSection>
 

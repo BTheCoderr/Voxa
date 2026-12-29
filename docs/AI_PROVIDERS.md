@@ -123,7 +123,7 @@ See also [ELEVENLABS_TTS.md](./ELEVENLABS_TTS.md) for optional playback.
 
 ## Guest limits
 
-People can finish one practice before creating an account. The app enforces that, but guest accounts cost nothing to create, so the server limits them each day (see [VOXA_PLUS.md](./VOXA_PLUS.md) for every plan):
+The app asks for an account before the first practice, and "Allow anonymous sign-ins" stays off in Supabase. The server still limits guests in case it is turned on: guest accounts cost nothing to create, so the server limits them each day (see [VOXA_PLUS.md](./VOXA_PLUS.md) for every plan):
 
 | Function | Setting | Default |
 |----------|---------|---------|

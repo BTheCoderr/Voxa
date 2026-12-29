@@ -38,7 +38,7 @@ import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers
 import { fallbackSessionReview, sessionSummaryFromReview } from '@/lib/ai/sessionReview';
 import { trackEvent } from '@/lib/analytics/track';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { hasGuestPracticed, isGuest, markGuestPracticed, startAsGuest } from '@/lib/auth/guest';
+import { hasGuestPracticed, isGuest, markGuestPracticed } from '@/lib/auth/guest';
 import {
   addConversationMessage,
   addCorrection,
@@ -678,36 +678,20 @@ function TextSessionActive({
 }
 
 function PracticeSignInGate({ guestDone }: { guestDone: boolean }) {
-  const [starting, setStarting] = useState(false);
   const openSignUp = () =>
     router.push({ pathname: '/(auth)/sign-in', params: { mode: 'sign_up' } });
 
   return (
     <GradientBackground>
       <View style={[styles.center, { padding: spacing.xl }]}>
-        <VoxaText variant="title">{guestDone ? 'Keep practicing' : 'Try your first practice'}</VoxaText>
+        <VoxaText variant="title">{guestDone ? 'Keep practicing' : 'Start your first practice'}</VoxaText>
         <VoxaText variant="body" style={styles.centerText}>
           {guestDone
             ? 'Create a free account to keep going. Your first practice comes with you.'
-            : 'No account needed for this one. You can save your progress afterwards.'}
+            : 'Create a free account to practice with the coach and keep your progress.'}
         </VoxaText>
-        {guestDone ? null : (
-          <VoxaButton
-            title="Try it now"
-            loading={starting}
-            onPress={() => {
-              setStarting(true);
-              void startAsGuest()
-                .then((ok) => {
-                  if (!ok) openSignUp();
-                })
-                .finally(() => setStarting(false));
-            }}
-          />
-        )}
         <VoxaButton
           title={guestDone ? 'Create account' : 'Sign in or create account'}
-          variant={guestDone ? 'primary' : 'ghost'}
           onPress={openSignUp}
         />
         <VoxaButton title="Back" variant="plain" onPress={() => router.back()} />
