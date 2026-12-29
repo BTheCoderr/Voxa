@@ -12,7 +12,7 @@ What to enter in App Store Connect for the next version. Live voice is off in th
 | Support URL | `https://voxxa.netlify.app/support/` |
 | Marketing URL | `https://voxxa.netlify.app/` |
 
-The website pages must be published with a real support address first (`SUPPORT_EMAIL` in `marketing/lib/site.ts`).
+Publish the website pages before submitting. The support address is `SUPPORT_EMAIL` in `marketing/lib/site.ts`. The pages say Voxa, not a company name, because no company is set up; the App Store itself shows the developer account's seller name.
 
 **Promotional text**
 

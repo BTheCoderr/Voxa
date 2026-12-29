@@ -40,7 +40,7 @@ export function SiteFooter() {
           </div>
         </div>
         <p className="mt-12 text-center text-xs text-textMuted md:text-left">
-          Built by Baheem Ferrell · {new Date().getFullYear()} Voxa
+          {new Date().getFullYear()} Voxa
         </p>
       </div>
     </footer>

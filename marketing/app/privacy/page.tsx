@@ -12,8 +12,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy policy" updated={LEGAL_UPDATED}>
       <p>
-        Voxa is made by Baheem Ferrell. This policy covers the Voxa app and this website. Voxa does not show ads and
-        does not sell your personal information.
+        Voxa runs the Voxa app and this website, and this policy covers both. Voxa does not show ads and does not sell your personal information.
       </p>
 
       <LegalSection title="What Voxa collects">

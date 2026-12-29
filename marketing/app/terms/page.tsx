@@ -13,8 +13,8 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms of use" updated={LEGAL_UPDATED}>
       <p>
-        Voxa is made by Baheem Ferrell. By using the Voxa app or this website, you agree to these terms. If you don’t
-        agree, please don’t use Voxa.
+        Voxa runs the Voxa app and this website. By using them, you agree to these terms. If you don’t agree, please don’t
+        use Voxa.
       </p>
 
       <LegalSection title="What Voxa is">
@@ -74,7 +74,7 @@ export default function TermsPage() {
 
       <LegalSection title="Responsibility">
         <p>
-          Voxa is provided as is. As far as the law allows, Baheem Ferrell is not responsible for indirect losses that
+          Voxa is provided as is. As far as the law allows, Voxa is not responsible for indirect losses that
           come from using Voxa or relying on AI output. Nothing here limits rights you have under consumer law.
         </p>
       </LegalSection>
