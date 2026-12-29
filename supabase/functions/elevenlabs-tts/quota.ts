@@ -6,6 +6,20 @@
 export const DEFAULT_TTS_DAILY_REQUEST_LIMIT = 60;
 export const DEFAULT_TTS_DAILY_CHAR_LIMIT = 15_000;
 
+/** Guest accounts cost nothing to create, so they get a smaller share of the voice credit. */
+export const DEFAULT_GUEST_TTS_DAILY_REQUEST_LIMIT = 15;
+export const DEFAULT_GUEST_TTS_DAILY_CHAR_LIMIT = 4_000;
+
+export type TtsLimits = { maxRequests: number; maxChars: number };
+
+export function ttsLimitsFor(isGuest: boolean, account: TtsLimits, guest: TtsLimits): TtsLimits {
+  if (!isGuest) return account;
+  return {
+    maxRequests: Math.min(account.maxRequests, guest.maxRequests),
+    maxChars: Math.min(account.maxChars, guest.maxChars),
+  };
+}
+
 export type QuotaRpc = (args: {
   p_user_id: string;
   p_usage_date: string;

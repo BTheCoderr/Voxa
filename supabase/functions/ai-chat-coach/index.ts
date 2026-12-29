@@ -10,6 +10,7 @@
  *   GROQ_MODEL          — optional (default in models.ts)
  *   GEMINI_MODEL        — optional (default in models.ts)
  *   AI_DAILY_MESSAGE_LIMIT — optional (default 20)
+ *   GUEST_DAILY_MESSAGE_LIMIT — optional (default 12, for people without an account yet)
  *   AI_DAILY_SESSION_LIMIT — optional (default 5; sessions *started* per UTC day)
  *   AI_MAX_INPUT_CHARS     — optional (default 1500)
  *   AI_MAX_OUTPUT_TOKENS   — optional (default 1024)
@@ -27,6 +28,7 @@ import {
   normalizeProviderSecretOrThrow,
   providerSecretHealth,
 } from "./envNormalize.ts";
+import { DEFAULT_GUEST_DAILY_MESSAGE_LIMIT, GUEST_LIMIT_MESSAGE, messageLimitFor } from "./guestLimit.ts";
 import { type Attempt, planAttempts, type Provider } from "./models.ts";
 import { capacityMessage, classifyProviderFailure, shouldFallbackToSecondary } from "./providerErrors.ts";
 import {
@@ -38,7 +40,7 @@ import {
   incrementDailyMessageCount,
   incrementDailySessionCount,
   isNewSessionStart,
-  resolveUserId,
+  resolveUser,
 } from "./usage.ts";
 
 const LEARNING_PATHS = new Set(["business_english", "spanish", "mandarin"]);
@@ -292,12 +294,12 @@ Deno.serve(async (req) => {
     return errorResponse("Method not allowed", 405, "method_not_allowed");
   }
 
-  const userId = await resolveUserId(req);
-  if (!userId) {
+  const user = await resolveUser(req);
+  if (!user) {
     return errorResponse("Sign in required to practice.", 401, "unauthorized");
   }
 
-  const dailyMessageLimit = envInt("AI_DAILY_MESSAGE_LIMIT", DEFAULT_AI_DAILY_MESSAGE_LIMIT);
+  const { id: userId, isGuest } = user;
   const dailySessionLimit = envInt("AI_DAILY_SESSION_LIMIT", DEFAULT_AI_DAILY_SESSION_LIMIT);
   const maxInputChars = envInt("AI_MAX_INPUT_CHARS", DEFAULT_AI_MAX_INPUT_CHARS);
   const maxOutputTokens = envInt("AI_MAX_OUTPUT_TOKENS", DEFAULT_AI_MAX_OUTPUT_TOKENS);
@@ -312,6 +314,12 @@ Deno.serve(async (req) => {
     return errorResponse("Could not read request body", 400, "invalid_body");
   }
 
+  const dailyMessageLimit = messageLimitFor({
+    isGuest,
+    mode: body.mode,
+    accountLimit: envInt("AI_DAILY_MESSAGE_LIMIT", DEFAULT_AI_DAILY_MESSAGE_LIMIT),
+    guestLimit: envInt("GUEST_DAILY_MESSAGE_LIMIT", DEFAULT_GUEST_DAILY_MESSAGE_LIMIT),
+  });
   const messageCount = await getDailyMessageCount(userId);
   if (messageCount === null) {
     return errorResponse(
@@ -324,11 +332,12 @@ Deno.serve(async (req) => {
     console.log(JSON.stringify({
       event: "ai_coach_daily_message_limit",
       userId,
+      isGuest,
       messageCount,
       dailyMessageLimit,
       scenarioId: body.scenarioId,
     }));
-    return errorResponse(AI_DAILY_LIMIT_MESSAGE, 429, "ai_daily_limit");
+    return errorResponse(isGuest ? GUEST_LIMIT_MESSAGE : AI_DAILY_LIMIT_MESSAGE, 429, "ai_daily_limit");
   }
 
   const startsNewSession = body.mode === "practice" && isNewSessionStart(body.messages);

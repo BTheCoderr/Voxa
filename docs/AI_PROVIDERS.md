@@ -120,3 +120,15 @@ Requires a dev/EAS build with native audio — not Expo Go.
 Profile → **Diagnostics** shows AI mode, configured URLs, and coach health (`groq: configured`, etc.). Provider keys are **server-side only** — never shown in the app.
 
 See also [ELEVENLABS_TTS.md](./ELEVENLABS_TTS.md) for optional playback.
+
+## Guest limits
+
+People can finish one practice before creating an account. The app enforces that, but guest accounts cost nothing to create, so the server also gives them less each day:
+
+| Function | Setting | Default |
+|----------|---------|---------|
+| `ai-chat-coach` | `GUEST_DAILY_MESSAGE_LIMIT` | 12, the last one kept for the recap |
+| `elevenlabs-tts` | `GUEST_TTS_DAILY_REQUEST_LIMIT` | 15 |
+| `elevenlabs-tts` | `GUEST_TTS_DAILY_CHAR_LIMIT` | 4000 |
+
+Deploy both functions before turning on anonymous sign-ins in Supabase, and keep Supabase's per-IP limit on anonymous sign-ins in place.
