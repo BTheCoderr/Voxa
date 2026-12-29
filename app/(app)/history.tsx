@@ -163,7 +163,7 @@ export default function HistoryScreen() {
                 footnote="Finish one scenario in the Library, then come back for your first entry."
                 compact
               />
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable

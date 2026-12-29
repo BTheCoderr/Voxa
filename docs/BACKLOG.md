@@ -4,7 +4,6 @@ Non-blocking items deferred from shipping readiness pass.
 
 ## Audio
 
-- **Migrate TTS playback from `expo-av` to `expo-audio`** — `expo-av` is deprecated in Expo SDK 54. Current playback in `lib/tts/elevenLabsTts.ts` uses `Audio.Sound` from `expo-av`. Low urgency while playback still works.
 
 ## Data
 

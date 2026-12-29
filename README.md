@@ -3,7 +3,7 @@
 
 [![Mobile CI](https://github.com/BTheCoderr/Voxa/actions/workflows/mobile-ci.yml/badge.svg)](https://github.com/BTheCoderr/Voxa/actions/workflows/mobile-ci.yml)
 ![App Store](https://img.shields.io/badge/App%20Store-Live-000000?logo=apple)
-![Expo](https://img.shields.io/badge/Expo-54-000020?logo=expo)
+![Expo](https://img.shields.io/badge/Expo-58-000020?logo=expo)
 ![React Native](https://img.shields.io/badge/React%20Native-0.81-61DAFB?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
 
@@ -98,7 +98,7 @@ That split keeps the experience flexible while giving the product multiple cost/
 
 | Layer | Technology |
 | --- | --- |
-| Mobile | Expo 54, React Native 0.81, Expo Router |
+| Mobile | Expo 58, React Native 0.88, Expo Router |
 | Language | TypeScript |
 | Auth + data | Supabase |
 | Realtime voice | OpenAI Realtime |

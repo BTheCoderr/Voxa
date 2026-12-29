@@ -17,8 +17,10 @@ export function usePhrasePlayback(args: {
   accessToken?: string;
   learningPath: ApiLearningPath;
   scenarioId: string;
+  /** Shows the AI permission screen when needed. Playback stops if the person declines. */
+  requestAiConsent: () => Promise<boolean>;
 }): PhrasePlayback {
-  const { accessToken, learningPath, scenarioId } = args;
+  const { accessToken, learningPath, scenarioId, requestAiConsent } = args;
   const available = useTtsAvailability(accessToken);
   const [busyText, setBusyText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +32,7 @@ export function usePhrasePlayback(args: {
       setBusyText(text);
       trackEvent('tts_play_tapped', { scenario_id: scenarioId, mode: 'text' });
       try {
+        if (!(await requestAiConsent())) return;
         const audio = await fetchTtsAudio({ text, scenarioId, learningPath }, accessToken);
         await playBase64Audio(audio.audioBase64, audio.contentType);
       } catch (e) {
@@ -38,7 +41,7 @@ export function usePhrasePlayback(args: {
         setBusyText(null);
       }
     },
-    [accessToken, busyText, learningPath, scenarioId],
+    [accessToken, busyText, learningPath, requestAiConsent, scenarioId],
   );
 
   return { available, busyText, error, play };

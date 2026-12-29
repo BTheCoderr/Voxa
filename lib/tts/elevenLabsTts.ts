@@ -1,5 +1,6 @@
-import { Audio } from 'expo-av';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
+import { AI_CONSENT_NEEDED_MESSAGE, AiConsentRequiredError, assertAiConsent } from '@/lib/ai/consent';
 import { env } from '@/lib/env';
 import type { ApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
@@ -25,6 +26,8 @@ const TTS_DAILY_LIMIT_MESSAGE = "You've reached today's voice playback limit. Tr
 
 /** User-facing TTS error copy — maps thrown errors without exposing keys. */
 export function getTtsUserErrorMessage(error: unknown): string {
+  if (error instanceof AiConsentRequiredError) return AI_CONSENT_NEEDED_MESSAGE;
+
   const raw = error instanceof Error ? error.message : String(error);
 
   if (raw.includes('not set up')) {
@@ -151,6 +154,7 @@ export async function fetchTtsAudio(
     throw new Error('Please sign in again.');
   }
 
+  await assertAiConsent();
   const res = await fetch(env.elevenLabsTtsUrl, {
     method: 'POST',
     headers: buildAuthHeaders(accessToken),
@@ -199,48 +203,36 @@ export async function fetchTtsTestAudio(authToken?: string): Promise<TtsResponse
   );
 }
 
-let activeSound: Audio.Sound | null = null;
+let activePlayer: AudioPlayer | null = null;
 
-/** Play base64 MP3; stops any prior playback. */
-export async function playBase64Audio(audioBase64: string, contentType = 'audio/mpeg'): Promise<void> {
-  if (activeSound) {
-    try {
-      await activeSound.stopAsync();
-      await activeSound.unloadAsync();
-    } catch {
-      /* ignore */
-    }
-    activeSound = null;
-  }
-
-  await Audio.setAudioModeAsync({
-    allowsRecordingIOS: false,
-    playsInSilentModeIOS: true,
-    shouldDuckAndroid: true,
-    playThroughEarpieceAndroid: false,
-  });
-
-  const { sound } = await Audio.Sound.createAsync(
-    { uri: `data:${contentType};base64,${audioBase64}` },
-    { shouldPlay: true },
-  );
-  activeSound = sound;
-
-  sound.setOnPlaybackStatusUpdate((status) => {
-    if (status.isLoaded && status.didJustFinish) {
-      void sound.unloadAsync();
-      if (activeSound === sound) activeSound = null;
-    }
-  });
-}
-
-export async function stopTtsPlayback(): Promise<void> {
-  if (!activeSound) return;
+function releasePlayer(player: AudioPlayer): void {
+  if (activePlayer === player) activePlayer = null;
   try {
-    await activeSound.stopAsync();
-    await activeSound.unloadAsync();
+    player.pause();
+    player.remove();
   } catch {
     /* ignore */
   }
-  activeSound = null;
+}
+
+/** Play base64 MP3; stops any prior playback. */
+export async function playBase64Audio(audioBase64: string, contentType = 'audio/mpeg'): Promise<void> {
+  await stopTtsPlayback();
+
+  await setAudioModeAsync({
+    allowsRecording: false,
+    playsInSilentMode: true,
+    interruptionMode: 'duckOthers',
+  });
+
+  const player = createAudioPlayer({ uri: `data:${contentType};base64,${audioBase64}` });
+  activePlayer = player;
+  player.addListener('playbackStatusUpdate', (status) => {
+    if (status.didJustFinish) releasePlayer(player);
+  });
+  player.play();
+}
+
+export async function stopTtsPlayback(): Promise<void> {
+  if (activePlayer) releasePlayer(activePlayer);
 }

@@ -1,3 +1,4 @@
+import { assertAiConsent } from '@/lib/ai/consent';
 import { env } from '@/lib/env';
 import { isCoachSkillTag } from '@/lib/progress/coachSkills';
 import type {
@@ -35,6 +36,7 @@ export async function fetchChatCoachReply(
     headers.apikey = env.supabaseAnonKey;
   }
 
+  await assertAiConsent();
   const res = await fetch(env.aiChatCoachUrl, {
     method: 'POST',
     headers,
