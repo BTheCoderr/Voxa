@@ -16,7 +16,13 @@ export type PlanPackage = {
     identifier: string;
     price: number;
     priceString: string;
-    introPrice: { price: number; periodUnit: string; periodNumberOfUnits: number } | null;
+    introPrice: {
+      price: number;
+      priceString: string;
+      cycles: number;
+      periodUnit: string;
+      periodNumberOfUnits: number;
+    } | null;
   };
 };
 
@@ -34,12 +40,19 @@ export type Plan<P extends PlanPackage = PlanPackage> = {
   savingsPercent: number | null;
   /** "7-day", when the plan starts with a free trial this person can still use. */
   trial: string | null;
+  /** "$0.99", when this person pays a different price for the first week, month or year only. */
+  firstPeriodPrice: string | null;
 };
+
+/** Stores report one week as either 1 WEEK or 7 DAY. */
+function isOnePeriod(unit: string, count: number, period: string): boolean {
+  return (count === 1 && unit.toLowerCase() === period) || (period === 'week' && unit === 'DAY' && count === 7);
+}
 
 /** Longest first. A package Voxa can't describe honestly, such as a lifetime one, is left out. */
 export function buildPlans<P extends PlanPackage>(
   packages: readonly P[],
-  trialEligible: ReadonlySet<string>,
+  introEligible: ReadonlySet<string>,
 ): Plan<P>[] {
   const monthly = packages.find((pkg) => pkg.packageType === 'MONTHLY')?.product.price;
 
@@ -48,7 +61,14 @@ export function buildPlans<P extends PlanPackage>(
     if (!pkg) return [];
     const savings = monthly && months && months > 1 ? Math.floor((1 - pkg.product.price / (monthly * months)) * 100) : 0;
     const intro = pkg.product.introPrice;
-    const freeTrial = intro?.price === 0 && trialEligible.has(pkg.product.identifier);
+    const eligible = introEligible.has(pkg.product.identifier);
+    const freeTrial = eligible && intro?.price === 0;
+    const paidFirstPeriod =
+      eligible &&
+      intro &&
+      intro.price > 0 &&
+      intro.cycles === 1 &&
+      isOnePeriod(intro.periodUnit, intro.periodNumberOfUnits, period);
     return [
       {
         pkg,
@@ -56,6 +76,7 @@ export function buildPlans<P extends PlanPackage>(
         period,
         savingsPercent: savings > 0 ? savings : null,
         trial: freeTrial ? `${intro.periodNumberOfUnits}-${intro.periodUnit.toLowerCase()}` : null,
+        firstPeriodPrice: paidFirstPeriod ? intro.priceString : null,
       },
     ];
   });

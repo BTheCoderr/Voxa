@@ -27,6 +27,18 @@ test('mentions a trial only when it is free and this person can use it', () => {
   assert.equal(trial({ ...week, price: 1.99 }, ['ANNUAL']), null);
 });
 
+test('shows a paid first week only to someone who can still get it', () => {
+  const first = { price: 0.99, priceString: '$0.99', cycles: 1, periodUnit: 'WEEK', periodNumberOfUnits: 1 };
+  const plan = (intro, eligible) => buildPlans([pkg('WEEKLY', 2.99, intro)], new Set(eligible))[0];
+  assert.equal(plan(first, ['WEEKLY']).firstPeriodPrice, '$0.99');
+  assert.equal(plan(first, ['WEEKLY']).trial, null);
+  assert.equal(plan({ ...first, periodUnit: 'DAY', periodNumberOfUnits: 7 }, ['WEEKLY']).firstPeriodPrice, '$0.99');
+  assert.equal(plan(first, []).firstPeriodPrice, null);
+  // "First week" would be wrong for an offer that lasts longer.
+  assert.equal(plan({ ...first, cycles: 4 }, ['WEEKLY']).firstPeriodPrice, null);
+  assert.equal(plan(week, ['WEEKLY']).firstPeriodPrice, null);
+});
+
 test('without test settings, the Plus screen never opens by itself', () => {
   const quiet = { openAfterFirstPractice: false, defaultPlan: 'ANNUAL' };
   assert.deepEqual(readPaywallConfig(null), quiet);

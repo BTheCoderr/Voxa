@@ -19,7 +19,15 @@ Defaults live in `ai-chat-coach/limits.ts` and `elevenlabs-tts/quota.ts`; server
 
 ## Before anyone can buy
 
-1. App Store Connect: complete the monthly plan, create the yearly plan with a 7-day free trial, and have the Paid Apps agreement active.
+1. App Store Connect: the three plans below are ready to submit. Replace their blank review screenshots with one of the Plus screen, have the Paid Apps agreement active, and submit them with a new app version.
+
+   | Plan | US price | New subscribers |
+   |---|---|---|
+   | Weekly | $2.99 | First week $0.99 |
+   | Monthly | $7.99 | |
+   | Yearly | $49.99 | 7-day free trial |
+
+   Apple allows one introductory offer per person across all three, so someone who takes the $0.99 week can't also use the yearly trial. The app hides an offer the person can't use.
 2. RevenueCat: the current offering holds only the plans to sell.
 3. Supabase secret `REVENUECAT_SECRET_KEY`: a RevenueCat **v2** secret key with only `customer_information:customers:read`. Without it, members pay and still get the free limits.
 4. Deploy `ai-chat-coach` and `elevenlabs-tts` together. This also lowers free accounts from 20 coach replies and 60 voice plays to the numbers above, unless a server setting overrides them.

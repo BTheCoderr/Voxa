@@ -15,7 +15,7 @@ Realtime voice remains disabled.
 - Practice: corrections show what you said, a better version with only the change marked, the reason, and replay. The recap leads with one phrase to keep.
 - Progress: sessions, minutes and practiced days for the week, plus recent practice.
 - Profile: language, level and reminders are now simple rows; Library filters by Work, Travel and Social.
-- Voxa Plus: an optional monthly or yearly plan with more coach replies and voice plays each day. Free accounts get 12 coach replies and 15 voice plays a day.
+- Voxa Plus: an optional weekly, monthly or yearly plan with more coach replies and voice plays each day. Free accounts get 12 coach replies and 15 voice plays a day.
 - Dark mode on iPhone and iPad, following the system setting.
 - iOS no longer declares background audio. Voxa plays and records only while it is open.
 - Guided lessons: the lesson map, lessons and opening questions from the `feature/voxa-guided-learning-flow` build are carried forward, and completed lessons are kept.

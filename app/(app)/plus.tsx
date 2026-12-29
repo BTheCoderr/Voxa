@@ -133,6 +133,11 @@ export default function PlusScreen() {
                     {plan.savingsPercent ? (
                       <VoxaText variant="caption">{plan.savingsPercent}% less than paying monthly</VoxaText>
                     ) : null}
+                    {plan.firstPeriodPrice ? (
+                      <VoxaText variant="caption">
+                        First {plan.period} {plan.firstPeriodPrice}
+                      </VoxaText>
+                    ) : null}
                   </View>
                   <VoxaText variant="lead" style={styles.bold}>
                     {plan.pkg.product.priceString}/{plan.period}
@@ -160,7 +165,8 @@ export default function PlusScreen() {
           <>
             <VoxaText variant="body" style={[styles.center, styles.bold]}>
               {selected.trial ? `${selected.trial} free trial, then ` : ''}
-              {selected.pkg.product.priceString} per {selected.period}
+              {selected.firstPeriodPrice ? `${selected.firstPeriodPrice} for the first ${selected.period}, then ` : ''}
+              {selected.pkg.product.priceString}/{selected.period}
             </VoxaText>
             <VoxaButton
               title={selected.trial ? 'Start free trial' : 'Get Voxa Plus'}
