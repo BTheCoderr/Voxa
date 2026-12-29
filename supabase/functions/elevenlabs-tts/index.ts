@@ -5,10 +5,9 @@
  *   ELEVENLABS_API_KEY — required (ElevenLabs API key, usually starts with sk_)
  *   ELEVENLABS_MODEL   — optional (default eleven_multilingual_v2)
  *   ELEVENLABS_DEFAULT_VOICE_ID — optional (default Rachel premade voice)
- *   TTS_DAILY_REQUEST_LIMIT — optional per-user requests per UTC day (default 60)
- *   TTS_DAILY_CHAR_LIMIT    — optional per-user characters per UTC day (default 15000)
- *   GUEST_TTS_DAILY_REQUEST_LIMIT / GUEST_TTS_DAILY_CHAR_LIMIT — optional, for people without
- *                             an account yet (default 15 requests, 4000 characters)
+ *   [GUEST_|PLUS_]TTS_DAILY_REQUEST_LIMIT / [GUEST_|PLUS_]TTS_DAILY_CHAR_LIMIT — optional
+ *                             per-user limits per UTC day (defaults for each plan in quota.ts)
+ *   REVENUECAT_SECRET_KEY   — optional; without it nobody gets the Voxa Plus limits
  *
  * GET ?health=1 — safe status (no keys exposed)
  * POST { "text": "Voice test" } — minimal test (scenarioId/learningPath optional)
@@ -19,18 +18,19 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-import {
-  consumeTtsQuota,
-  DEFAULT_GUEST_TTS_DAILY_CHAR_LIMIT,
-  DEFAULT_GUEST_TTS_DAILY_REQUEST_LIMIT,
-  DEFAULT_TTS_DAILY_CHAR_LIMIT,
-  DEFAULT_TTS_DAILY_REQUEST_LIMIT,
-  ttsLimitsFor,
-} from "./quota.ts";
+import { lookupPlus, PLUS_CHECK_FAILED_MESSAGE } from "../_shared/plus.ts";
+import { consumeTtsQuota, DEFAULT_TTS_LIMITS, type TtsLimits, ttsLimitsFor } from "./quota.ts";
 
 function envInt(name: string, fallback: number): number {
   const n = Number.parseInt(Deno.env.get(name)?.trim() ?? "", 10);
   return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+function limitsFromEnv(prefix: string, defaults: TtsLimits): TtsLimits {
+  return {
+    maxRequests: envInt(`${prefix}TTS_DAILY_REQUEST_LIMIT`, defaults.maxRequests),
+    maxChars: envInt(`${prefix}TTS_DAILY_CHAR_LIMIT`, defaults.maxChars),
+  };
 }
 
 type TtsUser = { id: string; isGuest: boolean };
@@ -42,21 +42,22 @@ async function reserveTtsQuota(user: TtsUser, chars: number) {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  return consumeTtsQuota(async (args) => {
-    const { data, error } = await admin.rpc("consume_tts_quota", args);
-    return { data, error };
-  }, {
-    userId: user.id,
-    usageDate: new Date().toISOString().slice(0, 10),
-    chars,
-    ...ttsLimitsFor(user.isGuest, {
-      maxRequests: envInt("TTS_DAILY_REQUEST_LIMIT", DEFAULT_TTS_DAILY_REQUEST_LIMIT),
-      maxChars: envInt("TTS_DAILY_CHAR_LIMIT", DEFAULT_TTS_DAILY_CHAR_LIMIT),
-    }, {
-      maxRequests: envInt("GUEST_TTS_DAILY_REQUEST_LIMIT", DEFAULT_GUEST_TTS_DAILY_REQUEST_LIMIT),
-      maxChars: envInt("GUEST_TTS_DAILY_CHAR_LIMIT", DEFAULT_GUEST_TTS_DAILY_CHAR_LIMIT),
-    }),
-  });
+  const consume = (limits: TtsLimits) =>
+    consumeTtsQuota(async (args) => {
+      const { data, error } = await admin.rpc("consume_tts_quota", args);
+      return { data, error };
+    }, { userId: user.id, usageDate: new Date().toISOString().slice(0, 10), chars, ...limits });
+
+  const decision = await consume(ttsLimitsFor(
+    user.isGuest,
+    limitsFromEnv("", DEFAULT_TTS_LIMITS.free),
+    limitsFromEnv("GUEST_", DEFAULT_TTS_LIMITS.guest),
+  ));
+  if (decision !== "limited") return decision;
+
+  const plus = await lookupPlus(user.id, Deno.env.get("REVENUECAT_SECRET_KEY"));
+  if (plus === "unknown") return "plan_check_failed" as const;
+  return plus === "active" ? consume(limitsFromEnv("PLUS_", DEFAULT_TTS_LIMITS.plus)) : decision;
 }
 
 const MAX_TEXT_CHARS = 500;
@@ -321,6 +322,9 @@ Deno.serve(async (req) => {
       429,
       "tts_daily_limit",
     );
+  }
+  if (quota === "plan_check_failed") {
+    return errorResponse(PLUS_CHECK_FAILED_MESSAGE, 503, "plan_check_failed");
   }
   if (quota === "unavailable") {
     console.error(JSON.stringify({ event: "elevenlabs_tts_quota_unavailable" }));

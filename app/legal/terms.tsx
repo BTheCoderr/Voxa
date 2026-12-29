@@ -45,6 +45,16 @@ export default function TermsScreen() {
         </VoxaText>
 
         <VoxaText variant="lead" style={styles.h2}>
+          Voxa Plus
+        </VoxaText>
+        <VoxaText variant="body" style={styles.p}>
+          Voxa Plus is an optional subscription that raises your daily practice limits. The price and
+          length of each plan are shown before you buy. Payment is charged to your store account, and
+          the plan renews automatically until you cancel, at least 24 hours before it renews, in your
+          store account settings. Deleting your Voxa account does not cancel a subscription.
+        </VoxaText>
+
+        <VoxaText variant="lead" style={styles.h2}>
           Availability and changes
         </VoxaText>
         <VoxaText variant="body" style={styles.p}>

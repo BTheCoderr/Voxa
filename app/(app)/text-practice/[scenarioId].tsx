@@ -18,6 +18,7 @@ import { TextMessageList, type TextChatMessage } from '@/components/conversation
 import { CoachRecap } from '@/components/practice/CoachRecap';
 import { HearButton } from '@/components/practice/HearButton';
 import { NextStepCard } from '@/components/practice/NextStepCard';
+import { PlusCard } from '@/components/practice/PlusCard';
 import { PracticeFocusCard } from '@/components/practice/PracticeFocusCard';
 import { ScenarioStarterCard } from '@/components/practice/ScenarioStarterCard';
 import { useAiConsent } from '@/components/practice/useAiConsent';
@@ -56,6 +57,8 @@ import { syncLessons } from '@/lib/lessons/sync';
 import { getPreferredLanguage, getPreferredLevel } from '@/lib/preferences/storage';
 import { savePersonalizedMission } from '@/lib/practice/coachPlan';
 import { getScenarioStarter } from '@/lib/practice/scenarioStarter';
+import { claimAfterPracticePaywall } from '@/lib/purchases/afterPractice';
+import { usePaywall, usePlus } from '@/lib/purchases/revenuecat';
 import { practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import { useProgress } from '@/lib/progress/useProgress';
 import { fromApiLearningPath, toApiLearningPath } from '@/lib/realtime/learningPath';
@@ -133,6 +136,9 @@ function TextSessionActive({
   const [sessionActive, setSessionActive] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [limitReached, setLimitReached] = useState(false);
+  const plus = usePlus();
+  const paywall = usePaywall();
   const [sessionSummary, setSessionSummary] = useState<string | null>(null);
   const [sessionReview, setSessionReview] = useState<SessionCoachReview | null>(null);
   const [sessionReviewCorrection, setSessionReviewCorrection] = useState<ChatCoachCorrection | null>(null);
@@ -280,6 +286,7 @@ function TextSessionActive({
 
     setDraft('');
     setErrorMessage(null);
+    setLimitReached(false);
     setLatestCorrections([]);
     setLatestEncouragement('');
     setBusy(true);
@@ -323,6 +330,7 @@ function TextSessionActive({
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not reach the AI coach.';
       setErrorMessage(msg);
+      setLimitReached(e instanceof CoachRequestError && e.reason === 'ai_daily_limit');
       // Put the line back so the person can send it again without retyping.
       setMessages(messages);
       setDraft(text);
@@ -344,6 +352,13 @@ function TextSessionActive({
     sessionGoal,
     userLevel,
   ]);
+
+  // They came back from the Plus screen as a member, so the line they typed can go through now.
+  useEffect(() => {
+    if (!plus || !limitReached) return;
+    setLimitReached(false);
+    setErrorMessage(null);
+  }, [limitReached, plus]);
 
   useEffect(() => {
     scrollTranscriptToEnd();
@@ -468,6 +483,14 @@ function TextSessionActive({
     setReviewing(false);
   }, [accessToken, addXpFromSession, guest, hasUserMessages, learningPath, lessonId, messages, scenario, sessionGoal, startedAt, userId, userLevel]);
 
+  const leaveRecap = async () => {
+    if (!guest && !plus && paywall?.config.openAfterFirstPractice && (await claimAfterPracticePaywall())) {
+      router.replace({ pathname: '/(app)/plus', params: { placement: 'after_first_practice' } });
+    } else {
+      router.back();
+    }
+  };
+
   const showRecap = sessionSummary !== null && sessionReview !== null;
 
   return (
@@ -556,8 +579,9 @@ function TextSessionActive({
                   });
                 }}
                 onHistory={() => router.push('/(app)/history')}
-                onDone={() => router.back()}
+                onDone={() => void leaveRecap()}
               />
+              {guest ? null : <PlusCard placement="recap" />}
             </ScrollView>
           ) : (
             <>
@@ -610,6 +634,7 @@ function TextSessionActive({
                         {errorMessage}
                       </VoxaText>
                     ) : null}
+                    {limitReached && !guest ? <PlusCard placement="daily_limit" /> : null}
                     {busy ? (
                       <View style={styles.rowCenter}>
                         <ActivityIndicator color={palette.accent} />
@@ -714,6 +739,7 @@ export default function TextPracticeScreen() {
 
   // Read once on arrival, so finishing the free practice doesn't replace its recap.
   const [guestDone, setGuestDone] = useState(false);
+  const plus = usePlus();
   const guest = isGuest(user);
   useEffect(() => {
     if (guest) void hasGuestPracticed().then(setGuestDone);
@@ -747,7 +773,7 @@ export default function TextPracticeScreen() {
     );
   }
 
-  if (!user || !session?.access_token || guestDone) {
+  if (!user || !session?.access_token || (guestDone && !plus)) {
     return <PracticeSignInGate guestDone={guestDone} />;
   }
 

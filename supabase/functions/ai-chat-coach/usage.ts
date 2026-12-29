@@ -1,8 +1,5 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-export const AI_DAILY_LIMIT_MESSAGE =
-  "You've reached today's free practice limit. Come back tomorrow to keep practicing.";
-
 export function envInt(name: string, fallback: number): number {
   const raw = Deno.env.get(name)?.trim();
   if (!raw) return fallback;

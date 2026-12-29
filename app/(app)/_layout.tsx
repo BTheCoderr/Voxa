@@ -20,6 +20,13 @@ export default function AppLayout() {
           animation: 'slide_from_bottom',
         }}
       />
+      <Stack.Screen
+        name="plus"
+        options={{
+          presentation: 'fullScreenModal',
+          animation: 'slide_from_bottom',
+        }}
+      />
       <Stack.Screen name="lesson-map" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="lesson/[lessonId]" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen

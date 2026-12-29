@@ -31,6 +31,7 @@ import {
   getComebackNudgesEnabled,
   setComebackNudgesEnabled,
 } from '@/lib/practice/comeback';
+import { manageSubscription, usePaywall, usePlus } from '@/lib/purchases/revenuecat';
 import { practiceLevelDescription, practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import type { UserLevel } from '@/lib/realtime/types';
 
@@ -59,6 +60,8 @@ export default function ProfileScreen() {
   const [coachNudgesEnabled, setCoachNudgesEnabledState] = useState(true);
   const [remindersOn, setRemindersOn] = useState(false);
   const [aiSharing, setAiSharing] = useState(false);
+  const plus = usePlus();
+  const paywall = usePaywall();
   const { requestAiConsent, consentScreen } = useAiConsent();
   const [sheet, setSheet] = useState<'language' | 'level' | null>(null);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -68,7 +71,8 @@ export default function ProfileScreen() {
 
     Alert.alert(
       'Delete Voxa account?',
-      'This permanently deletes your Voxa account, synced practice history, and progress, and clears practice data on this device. This cannot be undone.',
+      'This permanently deletes your Voxa account, synced practice history, and progress, and clears practice data on this device. This cannot be undone.' +
+        (plus ? ' It does not cancel Voxa Plus. Cancel that in your store account settings.' : ''),
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -89,7 +93,7 @@ export default function ProfileScreen() {
         },
       ],
     );
-  }, [deletingAccount, user]);
+  }, [deletingAccount, plus, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -186,6 +190,25 @@ export default function ProfileScreen() {
         )}
 
         <View style={styles.rows}>
+          {plus ? (
+            <SettingRow
+              icon="star-outline"
+              label="Voxa Plus"
+              value="Active. Change or cancel your plan."
+              onPress={() =>
+                void manageSubscription().catch(() =>
+                  Alert.alert('Could not open your plan', 'You can manage it in your store account settings.'),
+                )
+              }
+            />
+          ) : paywall ? (
+            <SettingRow
+              icon="star-outline"
+              label="Voxa Plus"
+              value="More practice every day"
+              onPress={() => router.push({ pathname: '/(app)/plus', params: { placement: 'profile' } })}
+            />
+          ) : null}
           <SettingRow
             icon="globe-outline"
             label="Language"

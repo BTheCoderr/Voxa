@@ -9,15 +9,17 @@
  *   GEMINI_API_KEY      — fallback when groq fails; primary when provider is gemini
  *   GROQ_MODEL          — optional (default in models.ts)
  *   GEMINI_MODEL        — optional (default in models.ts)
- *   AI_DAILY_MESSAGE_LIMIT — optional (default 20)
- *   GUEST_DAILY_MESSAGE_LIMIT — optional (default 12, for people without an account yet)
- *   AI_DAILY_SESSION_LIMIT — optional (default 5; sessions *started* per UTC day)
+ *   AI_DAILY_MESSAGE_LIMIT / GUEST_DAILY_MESSAGE_LIMIT / PLUS_DAILY_MESSAGE_LIMIT — optional
+ *   AI_DAILY_SESSION_LIMIT / PLUS_DAILY_SESSION_LIMIT — optional (sessions *started* per UTC day)
+ *                            Defaults for each plan are in limits.ts.
+ *   REVENUECAT_SECRET_KEY  — optional; without it nobody gets the Voxa Plus limits
  *   AI_MAX_INPUT_CHARS     — optional (default 1500)
  *   AI_MAX_OUTPUT_TOKENS   — optional (default 1024)
  *
  * POST requires a signed-in user JWT. Daily quotas enforced server-side.
  */
 
+import { lookupPlus, PLUS_CHECK_FAILED_MESSAGE } from "../_shared/plus.ts";
 import { buildCoachSystemPrompt } from "./prompts.ts";
 import { callGeminiCoach } from "./providers/gemini.ts";
 import { callGroqCoach } from "./providers/groq.ts";
@@ -28,11 +30,10 @@ import {
   normalizeProviderSecretOrThrow,
   providerSecretHealth,
 } from "./envNormalize.ts";
-import { DEFAULT_GUEST_DAILY_MESSAGE_LIMIT, GUEST_LIMIT_MESSAGE, messageLimitFor } from "./guestLimit.ts";
+import { type CoachLimits, DEFAULT_COACH_LIMITS, isOverLimit, LIMIT_MESSAGES, type Plan } from "./limits.ts";
 import { type Attempt, planAttempts, type Provider } from "./models.ts";
 import { capacityMessage, classifyProviderFailure, shouldFallbackToSecondary } from "./providerErrors.ts";
 import {
-  AI_DAILY_LIMIT_MESSAGE,
   envInt,
   getCompletedSessionsToday,
   getDailyMessageCount,
@@ -47,8 +48,6 @@ const LEARNING_PATHS = new Set(["business_english", "spanish", "mandarin"]);
 const USER_LEVELS = new Set(["beginner", "intermediate", "advanced"]);
 /** Per model. The app waits 60s, so up to three models have to fit inside that. */
 const COACH_TIMEOUT_MS = 18_000;
-const DEFAULT_AI_DAILY_MESSAGE_LIMIT = 20;
-const DEFAULT_AI_DAILY_SESSION_LIMIT = 5;
 const DEFAULT_AI_MAX_INPUT_CHARS = 1500;
 const DEFAULT_AI_MAX_OUTPUT_TOKENS = 1024;
 const MAX_SESSION_GOAL_CHARS = 400;
@@ -261,6 +260,23 @@ async function runCoachWithFallback(
   throw lastError;
 }
 
+function limitsFor(plan: Plan): CoachLimits {
+  const defaults = DEFAULT_COACH_LIMITS[plan];
+  if (plan === "plus") {
+    return {
+      messages: envInt("PLUS_DAILY_MESSAGE_LIMIT", defaults.messages),
+      sessions: envInt("PLUS_DAILY_SESSION_LIMIT", defaults.sessions),
+    };
+  }
+  const messages = envInt("AI_DAILY_MESSAGE_LIMIT", DEFAULT_COACH_LIMITS.free.messages);
+  return {
+    messages: plan === "guest"
+      ? Math.min(messages, envInt("GUEST_DAILY_MESSAGE_LIMIT", defaults.messages))
+      : messages,
+    sessions: envInt("AI_DAILY_SESSION_LIMIT", defaults.sessions),
+  };
+}
+
 function healthResponse(): Response {
   const groq = providerSecretHealth(Deno.env.get("GROQ_API_KEY"));
   const gemini = providerSecretHealth(Deno.env.get("GEMINI_API_KEY"));
@@ -300,7 +316,6 @@ Deno.serve(async (req) => {
   }
 
   const { id: userId, isGuest } = user;
-  const dailySessionLimit = envInt("AI_DAILY_SESSION_LIMIT", DEFAULT_AI_DAILY_SESSION_LIMIT);
   const maxInputChars = envInt("AI_MAX_INPUT_CHARS", DEFAULT_AI_MAX_INPUT_CHARS);
   const maxOutputTokens = envInt("AI_MAX_OUTPUT_TOKENS", DEFAULT_AI_MAX_OUTPUT_TOKENS);
 
@@ -314,54 +329,38 @@ Deno.serve(async (req) => {
     return errorResponse("Could not read request body", 400, "invalid_body");
   }
 
-  const dailyMessageLimit = messageLimitFor({
-    isGuest,
-    mode: body.mode,
-    accountLimit: envInt("AI_DAILY_MESSAGE_LIMIT", DEFAULT_AI_DAILY_MESSAGE_LIMIT),
-    guestLimit: envInt("GUEST_DAILY_MESSAGE_LIMIT", DEFAULT_GUEST_DAILY_MESSAGE_LIMIT),
-  });
+  const quotaError = () =>
+    errorResponse("The AI coach is temporarily unavailable. Try again in a moment.", 503, "usage_quota_error");
+
   const messageCount = await getDailyMessageCount(userId);
-  if (messageCount === null) {
-    return errorResponse(
-      "The AI coach is temporarily unavailable. Try again in a moment.",
-      503,
-      "usage_quota_error",
-    );
-  }
-  if (messageCount >= dailyMessageLimit) {
-    console.log(JSON.stringify({
-      event: "ai_coach_daily_message_limit",
-      userId,
-      isGuest,
-      messageCount,
-      dailyMessageLimit,
-      scenarioId: body.scenarioId,
-    }));
-    return errorResponse(isGuest ? GUEST_LIMIT_MESSAGE : AI_DAILY_LIMIT_MESSAGE, 429, "ai_daily_limit");
-  }
+  if (messageCount === null) return quotaError();
 
   const startsNewSession = body.mode === "practice" && isNewSessionStart(body.messages);
+  let sessionsToday = 0;
   if (startsNewSession) {
     const started = await getSessionsStartedToday(userId);
-    const sessionsToday = started === "unsupported"
-      ? await getCompletedSessionsToday(userId)
-      : started;
-    if (sessionsToday === null) {
-      return errorResponse(
-        "The AI coach is temporarily unavailable. Try again in a moment.",
-        503,
-        "usage_quota_error",
-      );
-    }
-    if (sessionsToday >= dailySessionLimit) {
+    const sessions = started === "unsupported" ? await getCompletedSessionsToday(userId) : started;
+    if (sessions === null) return quotaError();
+    sessionsToday = sessions;
+  }
+
+  const usage = { messages: messageCount, mode: body.mode, startsNewSession, sessions: sessionsToday };
+  let plan: Plan = isGuest ? "guest" : "free";
+  if (isOverLimit(limitsFor(plan), usage)) {
+    const plus = await lookupPlus(userId, Deno.env.get("REVENUECAT_SECRET_KEY"));
+    if (plus === "unknown") return errorResponse(PLUS_CHECK_FAILED_MESSAGE, 503, "plan_check_failed");
+    if (plus === "active") plan = "plus";
+
+    if (isOverLimit(limitsFor(plan), usage)) {
       console.log(JSON.stringify({
-        event: "ai_coach_daily_session_limit",
+        event: "ai_coach_daily_limit",
         userId,
+        plan,
+        messageCount,
         sessionsToday,
-        dailySessionLimit,
         scenarioId: body.scenarioId,
       }));
-      return errorResponse(AI_DAILY_LIMIT_MESSAGE, 429, "ai_daily_limit");
+      return errorResponse(LIMIT_MESSAGES[plan], 429, "ai_daily_limit");
     }
   }
 

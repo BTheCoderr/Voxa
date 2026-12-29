@@ -62,8 +62,10 @@ export default function PrivacyScreen() {
           Analytics and purchases
         </VoxaText>
         <VoxaText variant="body" style={styles.p}>
-          Product analytics are only sent when analytics are configured in the build. Purchase
-          infrastructure may also be configured for release builds. Voxa does not use an advertising
+          Product analytics are only sent when analytics are configured in the build. If
+          you buy Voxa Plus, the store handles your payment. RevenueCat receives your Voxa account ID,
+          purchase history and visits to the Voxa Plus screen so your plan works and Voxa can compare
+          versions of that screen. Voxa never sees your card details. Voxa does not use an advertising
           SDK in the current product architecture.
         </VoxaText>
 

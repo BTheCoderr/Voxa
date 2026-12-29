@@ -123,7 +123,7 @@ See also [ELEVENLABS_TTS.md](./ELEVENLABS_TTS.md) for optional playback.
 
 ## Guest limits
 
-People can finish one practice before creating an account. The app enforces that, but guest accounts cost nothing to create, so the server also gives them less each day:
+People can finish one practice before creating an account. The app enforces that, but guest accounts cost nothing to create, so the server limits them each day (see [VOXA_PLUS.md](./VOXA_PLUS.md) for every plan):
 
 | Function | Setting | Default |
 |----------|---------|---------|

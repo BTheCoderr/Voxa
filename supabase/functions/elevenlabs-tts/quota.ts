@@ -3,14 +3,14 @@
  * Backed by `public.consume_tts_quota` (migration 20261126114022).
  */
 
-export const DEFAULT_TTS_DAILY_REQUEST_LIMIT = 60;
-export const DEFAULT_TTS_DAILY_CHAR_LIMIT = 15_000;
-
-/** Guest accounts cost nothing to create, so they get a smaller share of the voice credit. */
-export const DEFAULT_GUEST_TTS_DAILY_REQUEST_LIMIT = 15;
-export const DEFAULT_GUEST_TTS_DAILY_CHAR_LIMIT = 4_000;
-
 export type TtsLimits = { maxRequests: number; maxChars: number };
+
+/** Per UTC day. `lib/purchases/plans.ts` shows the free and Plus numbers in the app. */
+export const DEFAULT_TTS_LIMITS: Record<"guest" | "free" | "plus", TtsLimits> = {
+  guest: { maxRequests: 15, maxChars: 4_000 },
+  free: { maxRequests: 15, maxChars: 4_000 },
+  plus: { maxRequests: 40, maxChars: 10_000 },
+};
 
 export function ttsLimitsFor(isGuest: boolean, account: TtsLimits, guest: TtsLimits): TtsLimits {
   if (!isGuest) return account;

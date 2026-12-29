@@ -1,0 +1,50 @@
+# Voxa Plus
+
+An optional subscription for more practice each day. Lessons, corrections, recaps and history stay free.
+
+| Per UTC day | Guest | Free | Plus |
+|---|---|---|---|
+| Coach replies (the last one is kept for the recap) | 12 | 12 | 60 |
+| Sessions started | 5 | 5 | 20 |
+| Voice plays | 15 | 15 | 40 |
+| Voice characters | 4,000 | 4,000 | 10,000 |
+
+Defaults live in `ai-chat-coach/limits.ts` and `elevenlabs-tts/quota.ts`; server settings named in each `index.ts` override them. The app shows its own copy from `lib/purchases/plans.ts`, and a test fails if the defaults differ. If you override one on the server, change the app's number too.
+
+## How it works
+
+- The app follows the RevenueCat entitlement `voxa_plus`. Buying uses the Voxa account ID, so Plus follows the account.
+- The server does not trust the app. When someone passes a free limit, it asks RevenueCat whether they have Plus (`supabase/functions/_shared/plus.ts`). If RevenueCat can't answer, the person is asked to try again rather than told they are on the free plan.
+- With no plans to sell, every link to the Plus screen is hidden.
+
+## Before anyone can buy
+
+1. App Store Connect: complete the monthly plan, create the yearly plan with a 7-day free trial, and have the Paid Apps agreement active.
+2. RevenueCat: the current offering holds only the plans to sell.
+3. Supabase secret `REVENUECAT_SECRET_KEY`: a RevenueCat **v2** secret key with only `customer_information:customers:read`. Without it, members pay and still get the free limits.
+4. Deploy `ai-chat-coach` and `elevenlabs-tts` together. This also lowers free accounts from 20 coach replies and 60 voice plays to the numbers above, unless a server setting overrides them.
+5. Groq must be on a paid plan. The free plan's daily requests are shared by everyone.
+6. Buy, cancel, restore and expire a plan with a sandbox account on a real iPhone.
+
+## A/B tests
+
+Each version of a test is a RevenueCat offering, split by RevenueCat Experiments. An offering's metadata changes the app without an update:
+
+| Key | Values | Effect |
+|---|---|---|
+| `open_after_first_practice` | `true` | Opens the Plus screen once, when someone with an account closes their first recap |
+| `default_plan` | `annual`, `monthly`, `weekly` | The plan selected first |
+
+Without metadata the screen never opens by itself and the yearly plan is selected. Prices, trials and which plans are shown come from the offering's products.
+
+RevenueCat receives a view each time the screen opens. PostHog receives `paywall_viewed`, `plan_purchase` and `plan_restore`, with the offering and the place the person came from (`daily_limit`, `recap`, `after_first_practice` or `profile`).
+
+New users needed in total, for two versions at 95% confidence and 80% power:
+
+| Share of new users who pay | Total |
+|---|---|
+| 2% against 4% | about 2,300 |
+| 2% against 3% | about 7,700 |
+| 2% against 2.4% | about 42,000 |
+
+Decide the length before starting, and don't stop early because one version is ahead.
