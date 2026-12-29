@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    backgroundColor: palette.pillBg,
   },
   memoryPillText: {
     color: palette.cyan,
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     padding: spacing.md,
     borderRadius: radii.lg,
-    backgroundColor: 'rgba(56, 217, 255, 0.06)',
+    backgroundColor: palette.pillBg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: palette.cyanMuted,
   },

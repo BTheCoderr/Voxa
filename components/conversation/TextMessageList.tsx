@@ -1,8 +1,9 @@
-import type { ReactNode, RefObject } from 'react';
+import type { ElementRef, ReactNode, RefObject } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, radii, spacing } from '@/constants/theme';
+import { radii, spacing } from '@/constants/theme';
+import { useThemeSurface } from '@/lib/ui/surfaces';
 
 export type TextChatMessage = {
   id: string;
@@ -12,11 +13,13 @@ export type TextChatMessage = {
 
 type Props = {
   messages: TextChatMessage[];
-  listRef?: RefObject<ScrollView | null>;
+  listRef?: RefObject<ElementRef<typeof ScrollView> | null>;
   footer?: ReactNode;
 };
 
 export function TextMessageList({ messages, listRef, footer }: Props) {
+  const surface = useThemeSurface();
+
   if (messages.length === 0 && !footer) return null;
 
   return (
@@ -30,13 +33,26 @@ export function TextMessageList({ messages, listRef, footer }: Props) {
       {messages.map((m) => (
         <View
           key={m.id}
-          style={[styles.bubble, m.role === 'user' ? styles.userBubble : styles.assistantBubble]}>
+          style={[
+            styles.bubble,
+            m.role === 'user'
+              ? {
+                  alignSelf: 'flex-end',
+                  maxWidth: '88%',
+                  backgroundColor: surface.bubbleUserBg,
+                  borderColor: surface.bubbleUserBorder,
+                }
+              : {
+                  alignSelf: 'flex-start',
+                  maxWidth: '92%',
+                  backgroundColor: surface.bubbleAssistantBg,
+                  borderColor: surface.bubbleAssistantBorder,
+                },
+          ]}>
           <VoxaText variant="caption" style={styles.role}>
             {m.role === 'user' ? 'You' : 'Voxa'}
           </VoxaText>
-          <VoxaText variant="body" style={styles.text}>
-            {m.text}
-          </VoxaText>
+          <VoxaText variant="body">{m.text}</VoxaText>
         </View>
       ))}
       {footer ? <View style={styles.footer}>{footer}</View> : null}
@@ -65,26 +81,10 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     flexShrink: 1,
   },
-  userBubble: {
-    alignSelf: 'flex-end',
-    maxWidth: '88%',
-    backgroundColor: 'rgba(56, 217, 255, 0.12)',
-    borderColor: 'rgba(56, 217, 255, 0.35)',
-  },
-  assistantBubble: {
-    alignSelf: 'flex-start',
-    maxWidth: '92%',
-    backgroundColor: palette.frost,
-    borderColor: palette.frostStrong,
-  },
   role: {
-    opacity: 0.65,
     marginBottom: 4,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
-  },
-  text: {
-    color: palette.textPrimary,
-    flexShrink: 1,
+    fontWeight: '700',
   },
 });

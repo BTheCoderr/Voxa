@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     padding: spacing.md,
     borderRadius: radii.lg,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    backgroundColor: palette.pillBg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: palette.cyanMuted,
   },

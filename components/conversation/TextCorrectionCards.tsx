@@ -1,8 +1,9 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, radii, spacing } from '@/constants/theme';
+import { radii, spacing } from '@/constants/theme';
 import type { ChatCoachCorrection } from '@/lib/ai/providers/types';
+import { useThemeSurface } from '@/lib/ui/surfaces';
 
 type Props = {
   items: ChatCoachCorrection[];
@@ -10,12 +11,14 @@ type Props = {
 };
 
 export function TextCorrectionCards({ items, encouragement }: Props) {
+  const surface = useThemeSurface();
+
   if (items.length === 0 && !encouragement) return null;
 
   return (
     <View style={styles.wrap}>
       {encouragement ? (
-        <VoxaText variant="body" style={styles.encouragement}>
+        <VoxaText variant="body" style={[styles.encouragement, { color: surface.accent }]}>
           {encouragement}
         </VoxaText>
       ) : null}
@@ -25,7 +28,15 @@ export function TextCorrectionCards({ items, encouragement }: Props) {
             Gentle notes
           </VoxaText>
           {items.map((c, i) => (
-            <View key={`${i}-${c.original.slice(0, 8)}`} style={styles.card}>
+            <View
+              key={`${i}-${c.original.slice(0, 8)}`}
+              style={[
+                styles.card,
+                {
+                  backgroundColor: surface.correctionBg,
+                  borderColor: surface.correctionBorder,
+                },
+              ]}>
               {c.original ? (
                 <VoxaText variant="caption" style={styles.original}>
                   {c.original}
@@ -37,9 +48,7 @@ export function TextCorrectionCards({ items, encouragement }: Props) {
                 </VoxaText>
               ) : null}
               {c.explanation ? (
-                <VoxaText variant="caption" style={styles.explanation}>
-                  {c.explanation}
-                </VoxaText>
+                <VoxaText variant="caption">{c.explanation}</VoxaText>
               ) : null}
             </View>
           ))}
@@ -56,30 +65,22 @@ const styles = StyleSheet.create({
   heading: {
     letterSpacing: 0.8,
     textTransform: 'uppercase',
-    opacity: 0.75,
+    fontWeight: '700',
   },
   encouragement: {
-    color: palette.cyan,
     fontStyle: 'italic',
   },
   card: {
     borderRadius: radii.md,
     padding: spacing.sm,
-    backgroundColor: 'rgba(59, 108, 255, 0.12)',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(59, 108, 255, 0.35)',
     gap: 4,
   },
   original: {
-    color: palette.textMuted,
     textDecorationLine: 'line-through',
+    opacity: 0.85,
   },
   improved: {
-    color: palette.textPrimary,
-    fontWeight: '600',
-  },
-  explanation: {
-    color: palette.textSecondary,
-    marginTop: 2,
+    fontWeight: '700',
   },
 });

@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    backgroundColor: palette.pillBg,
   },
   statusDone: {
     borderColor: 'rgba(92, 255, 181, 0.45)',

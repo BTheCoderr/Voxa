@@ -163,7 +163,7 @@ export default function HistoryScreen() {
                 footnote="Finish one scenario on the Practice tab, then come back for your first entry."
                 compact
               />
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable

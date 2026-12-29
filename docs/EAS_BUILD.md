@@ -186,9 +186,9 @@ Optional:
 | **Marketing version** | `app.json` → `expo.version` (e.g. `1.0.0`) | User-facing version string. Bump when you ship meaningful releases. |
 | **iOS build number** | `app.json` → `expo.ios.buildNumber` | Must **increase** for every App Store / TestFlight upload. |
 | **Android versionCode** | `app.json` → `expo.android.versionCode` | Integer; increment every Play upload. |
-| **EAS autoIncrement** | `eas.json` → `production.autoIncrement: true` | Lets EAS bump iOS build number (requires Apple API key / ASC setup per Expo docs). |
+| **EAS version source** | `eas.json` → `cli.appVersionSource: "local"` | Store builds read `ios.buildNumber` / `android.versionCode` from `app.json`. |
 
-If `autoIncrement` is disabled, bump **`buildNumber`** / **`versionCode`** manually in **app.json** before each store upload.
+Bump **`buildNumber`** / **`versionCode`** in **app.json** and commit that change before each store upload. A preview IPA keeps the same build number and App Store Connect will reject it.
 
 ---
 
@@ -198,7 +198,7 @@ If `autoIncrement` is disabled, bump **`buildNumber`** / **`versionCode`** manua
 |---------|-----|
 | **development** | Expo Dev Client, internal dist, **no** iOS simulator (device + native audio). |
 | **preview** | Internal QA builds without TestFlight. |
-| **production** | Store / TestFlight; **autoIncrement** enabled for iOS. |
+| **production** | Store / TestFlight. Uses the committed `app.json` build number. |
 
 ---
 

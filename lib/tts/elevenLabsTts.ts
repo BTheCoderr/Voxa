@@ -1,4 +1,4 @@
-import { Audio } from 'expo-av';
+import { Platform } from 'react-native';
 
 import { env } from '@/lib/env';
 import type { ApiLearningPath } from '@/lib/realtime/learningPath';
@@ -199,48 +199,76 @@ export async function fetchTtsTestAudio(authToken?: string): Promise<TtsResponse
   );
 }
 
-let activeSound: Audio.Sound | null = null;
+type ExpoAudioPlayer = import('expo-audio').AudioPlayer;
 
-/** Play base64 MP3; stops any prior playback. */
-export async function playBase64Audio(audioBase64: string, contentType = 'audio/mpeg'): Promise<void> {
-  if (activeSound) {
-    try {
-      await activeSound.stopAsync();
-      await activeSound.unloadAsync();
-    } catch {
-      /* ignore */
-    }
-    activeSound = null;
-  }
+let activePlayer: ExpoAudioPlayer | null = null;
+let activeWebAudio: HTMLAudioElement | null = null;
 
-  await Audio.setAudioModeAsync({
-    allowsRecordingIOS: false,
-    playsInSilentModeIOS: true,
-    shouldDuckAndroid: true,
-    playThroughEarpieceAndroid: false,
-  });
-
-  const { sound } = await Audio.Sound.createAsync(
-    { uri: `data:${contentType};base64,${audioBase64}` },
-    { shouldPlay: true },
-  );
-  activeSound = sound;
-
-  sound.setOnPlaybackStatusUpdate((status) => {
-    if (status.isLoaded && status.didJustFinish) {
-      void sound.unloadAsync();
-      if (activeSound === sound) activeSound = null;
-    }
-  });
-}
-
-export async function stopTtsPlayback(): Promise<void> {
-  if (!activeSound) return;
+async function stopNativeTtsPlayback(): Promise<void> {
+  if (!activePlayer) return;
   try {
-    await activeSound.stopAsync();
-    await activeSound.unloadAsync();
+    activePlayer.pause();
+    activePlayer.remove();
   } catch {
     /* ignore */
   }
-  activeSound = null;
+  activePlayer = null;
+}
+
+function stopWebTtsPlayback(): void {
+  if (!activeWebAudio) return;
+  try {
+    activeWebAudio.pause();
+    activeWebAudio.src = '';
+  } catch {
+    /* ignore */
+  }
+  activeWebAudio = null;
+}
+
+/** Play base64 MP3; stops any prior playback. */
+export async function playBase64Audio(audioBase64: string, contentType = 'audio/mpeg'): Promise<void> {
+  if (Platform.OS === 'web') {
+    if (typeof window === 'undefined') return;
+    stopWebTtsPlayback();
+    const clip = new window.Audio(`data:${contentType};base64,${audioBase64}`);
+    activeWebAudio = clip;
+    clip.onended = () => {
+      if (activeWebAudio === clip) activeWebAudio = null;
+    };
+    await clip.play();
+    return;
+  }
+
+  await stopNativeTtsPlayback();
+
+  const { createAudioPlayer, setAudioModeAsync } = await import('expo-audio');
+
+  await setAudioModeAsync({
+    allowsRecording: false,
+    playsInSilentMode: true,
+    interruptionMode: 'duckOthers',
+  });
+
+  const player = createAudioPlayer({ uri: `data:${contentType};base64,${audioBase64}` });
+  activePlayer = player;
+  player.addListener('playbackStatusUpdate', (status) => {
+    if (status.didJustFinish) {
+      try {
+        player.remove();
+      } catch {
+        /* ignore */
+      }
+      if (activePlayer === player) activePlayer = null;
+    }
+  });
+  player.play();
+}
+
+export async function stopTtsPlayback(): Promise<void> {
+  if (Platform.OS === 'web') {
+    stopWebTtsPlayback();
+    return;
+  }
+  await stopNativeTtsPlayback();
 }

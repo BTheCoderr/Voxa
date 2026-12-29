@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   },
   modeChipActive: {
     borderColor: palette.cyan,
-    backgroundColor: 'rgba(56, 217, 255, 0.12)',
+    backgroundColor: 'palette.pillBgStrong',
   },
   modeLabel: {
     color: palette.textMuted,

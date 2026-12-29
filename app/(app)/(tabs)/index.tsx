@@ -1,222 +1,256 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ScreenshotMarketingBanner } from '@/components/marketing/ScreenshotMarketingBanner';
-import { PolishedEmptyState } from '@/components/marketing/PolishedEmptyState';
+import { BrandHeader } from '@/components/brand/BrandHeader';
 import { ComebackNudgeCard } from '@/components/practice/ComebackNudgeCard';
-import { DailyCoachCard } from '@/components/practice/DailyCoachCard';
-import { PracticeLevelPicker } from '@/components/practice/PracticeLevelPicker';
-import { WeeklyCoachPlanCard } from '@/components/progress/WeeklyCoachPlanCard';
-import { LanguagePathPicker } from '@/components/practice/LanguagePathPicker';
-import { PracticeModeFraming } from '@/components/practice/PracticeModeFraming';
-import { ScenarioCard } from '@/components/scenario/ScenarioCard';
-import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
-import { GlassPanel } from '@/components/ui/GlassPanel';
+import { PracticeCard } from '@/components/practice/PracticeCard';
+import { ResumePracticeRow } from '@/components/retention/ResumePracticeRow';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { ScreenLoading } from '@/components/ui/ScreenStates';
+import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { getScenario, SCENARIOS, type LaunchLanguage, type ScenarioId } from '@/constants/scenarios';
-import { palette, spacing } from '@/constants/theme';
+import { SCENARIOS, type LaunchLanguage, type ScenarioId } from '@/constants/scenarios';
+import { colors, spacing } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics/track';
-import { openScenarioPractice } from '@/lib/ai/openPractice';
+import { openScenarioPractice, openScenarioPracticeByMode } from '@/lib/ai/openPractice';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { getRecentReviewedConversations } from '@/lib/db/conversations';
-import { isTextPracticeMode, isVoicePracticeMode } from '@/lib/ai/mode';
+import { getConversationHistory, getRecentReviewedConversations } from '@/lib/db/conversations';
 import { DEFAULT_LAUNCH_LANGUAGE, launchLanguageLabel } from '@/lib/learningPath/display';
-import { isScreenshotMode } from '@/lib/presentation/screenshotMode';
-import {
-  getPreferredLanguage,
-  getPreferredLevel,
-  setPreferredLanguage,
-  setPreferredLevel,
-} from '@/lib/preferences/storage';
+import { getPreferredLanguage, getPreferredLevel } from '@/lib/preferences/storage';
 import {
   buildMissionFromCoachMemory,
   loadPersonalizedMission,
   type PersonalizedMission,
 } from '@/lib/practice/coachPlan';
 import {
-  buildComebackNudge,
   dismissComebackNudgeToday,
-  getComebackNudgesEnabled,
   isComebackNudgeDismissedToday,
   type ComebackNudge,
 } from '@/lib/practice/comeback';
-import { getDailyMission, wasActiveToday } from '@/lib/practice/dailyMission';
-import { buildLearnerCoachMemory } from '@/lib/progress/coachMemory';
-import { practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
-import { getCoachLevel } from '@/lib/progress/levels';
+import { buildAdaptiveHomeContent, type AdaptiveDailyRecommendation } from '@/lib/retention/adaptiveHome';
+import { trackComebackConversion, trackEngagementClassification } from '@/lib/retention/analytics';
+import { buildBehaviorProfile, lastActivityDayFromHistory } from '@/lib/retention/behavior';
+import type { EngagementSignals } from '@/lib/retention/engagement';
+import { daysSinceDayKey } from '@/lib/retention/time';
+import { isInAppNudgesEnabled } from '@/lib/retention/storage';
 import {
-  loadWeeklyCoachPlan,
-  type WeeklyCoachPlan,
-  type WeeklyCoachPlanItem,
-} from '@/lib/progress/weeklyCoachPlan';
+  clearUnfinishedPractice,
+  getDevEngagementOverride,
+  getFirstOpenDay,
+  getUnfinishedPractice,
+  type UnfinishedPractice,
+} from '@/lib/retention/storage';
+import { syncPracticeReminders } from '@/lib/retention/reminders';
+import { buildLearnerCoachMemory } from '@/lib/progress/coachMemory';
+import { loadWeeklyCoachPlan, type WeeklyCoachPlan } from '@/lib/progress/weeklyCoachPlan';
 import { useProgress } from '@/lib/progress/useProgress';
 import { toApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
-import type { UserLevel } from '@/lib/realtime/types';
-import { useFocusEffect } from '@react-navigation/native';
 
-export default function PracticeHomeScreen() {
+function mapRecommendationSource(
+  source: AdaptiveDailyRecommendation['source'],
+): 'daily_mission' | 'coach_recommendation' | 'home_empty' {
+  if (source === 'coach_recommendation' || source === 'unfinished_plan') {
+    return 'coach_recommendation';
+  }
+  if (source === 'daily_mission' || source === 'behavior_affinity' || source === 'comeback_challenge') {
+    return 'daily_mission';
+  }
+  return 'home_empty';
+}
+
+export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const [language, setLanguage] = useState<LaunchLanguage | null | undefined>(undefined);
-  const [personalizedMission, setPersonalizedMission] = useState<PersonalizedMission | null>(null);
-  const [weeklyPlan, setWeeklyPlan] = useState<WeeklyCoachPlan | null>(null);
-  const [practiceLevel, setPracticeLevel] = useState<UserLevel>('intermediate');
-  const [coachNudgesEnabled, setCoachNudgesEnabled] = useState(true);
-  const [visibleComebackNudge, setVisibleComebackNudge] =
-    useState<ComebackNudge | null>(null);
   const { user } = useAuth();
   const { progress, progressHydrated, refresh } = useProgress();
+  const [language, setLanguage] = useState<LaunchLanguage | null | undefined>(undefined);
+  const [, setPersonalizedMission] = useState<PersonalizedMission | null>(null);
+  const [visibleComebackNudge, setVisibleComebackNudge] = useState<ComebackNudge | null>(null);
+  const [lastPhrase, setLastPhrase] = useState<string | null>(null);
+  const [lastConversationId, setLastConversationId] = useState<string | null>(null);
+  const [encouragement, setEncouragement] = useState<string | null>(null);
+  const [completionHint, setCompletionHint] = useState<string | null>(null);
+  const [recommendation, setRecommendation] = useState<AdaptiveDailyRecommendation | null>(null);
+  const [unfinished, setUnfinished] = useState<UnfinishedPractice | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       void (async () => {
-        const [stored, localPlan, nudgesEnabled] = await Promise.all([
-          getPreferredLanguage(),
-          loadPersonalizedMission(),
-          getComebackNudgesEnabled(),
-        ]);
+        const [stored, localPlan, nudgesEnabled, unfinishedLocal, devOverride, firstOpenDay] =
+          await Promise.all([
+            getPreferredLanguage(),
+            loadPersonalizedMission(),
+            isInAppNudgesEnabled(),
+            getUnfinishedPractice(),
+            getDevEngagementOverride(),
+            getFirstOpenDay(),
+          ]);
         const selectedLanguage = stored ?? DEFAULT_LAUNCH_LANGUAGE;
-        const selectedLevel = await getPreferredLevel(selectedLanguage);
         let resolvedPlan = localPlan;
-
+        let nextPhrase: string | null = null;
+        let nextConversationId: string | null = null;
+        let loadedWeeklyPlan: WeeklyCoachPlan | null = null;
         if (user) {
           try {
             const learningPath = toApiLearningPath(selectedLanguage);
-            const [rows, loadedWeeklyPlan] = await Promise.all([
-              getRecentReviewedConversations(
-                supabase,
-                user.id,
-                learningPath,
-                10,
-              ),
-              loadWeeklyCoachPlan(
-                supabase,
-                user.id,
-                learningPath,
-              ),
+            const [rows, weekly, rowsHistory, level] = await Promise.all([
+              getRecentReviewedConversations(supabase, user.id, learningPath, 10),
+              loadWeeklyCoachPlan(supabase, user.id, learningPath),
+              getConversationHistory(supabase, user.id, 24),
+              getPreferredLevel(selectedLanguage),
             ]);
             if (!resolvedPlan) {
               resolvedPlan = buildMissionFromCoachMemory(buildLearnerCoachMemory(rows));
             }
-            setWeeklyPlan(loadedWeeklyPlan);
+            loadedWeeklyPlan = weekly;
+            const latest = rowsHistory.find((item) => item.status === 'completed');
+            if (latest) {
+              nextConversationId = latest.id;
+              nextPhrase = latest.summary?.trim() || latest.scenario_title;
+            }
+
+            const completed = rowsHistory.filter((row) => row.status === 'completed');
+            const lastDay = progress?.lastDay ?? lastActivityDayFromHistory(rowsHistory);
+
+            const signals: EngagementSignals = {
+              completedSessionCount: completed.length,
+              lastCompletedPracticeDay: lastDay,
+              streak: progress?.streak ?? 0,
+              completedEndedAtIso: completed.map((row) => row.ended_at ?? row.started_at),
+              abandonedSessionsLast14Days: rowsHistory.filter(
+                (row) => row.status === 'active' || row.status === 'aborted',
+              ).length,
+              firstAppOpenDay: firstOpenDay,
+            };
+
+            const behavior = buildBehaviorProfile({
+              history: rowsHistory,
+              difficultyLevel: level,
+              daysSinceLastCompleted: daysSinceDayKey(lastDay),
+              incompleteWeeklyPlanCount:
+                loadedWeeklyPlan?.items.filter((item) => !item.completed).length ?? 0,
+            });
+
+            const filtered = SCENARIOS.filter((scenario) =>
+              scenario.languages.includes(selectedLanguage),
+            );
+
+            const adaptive = buildAdaptiveHomeContent({
+              engagementSignals: signals,
+              engagementOverride: devOverride,
+              behavior,
+              scenarios: filtered,
+              language: selectedLanguage,
+              weeklyPlan: loadedWeeklyPlan,
+              personalizedMission: resolvedPlan,
+              unfinished: unfinishedLocal,
+              streak: progress?.streak ?? 0,
+              lastActivityDay: progress?.lastDay ?? lastActivityDayFromHistory(rowsHistory),
+            });
+
+            setEncouragement(adaptive.encouragement);
+            setCompletionHint(adaptive.completionHint);
+            setRecommendation(adaptive.recommendation);
+            setUnfinished(adaptive.unfinished);
+            void trackEngagementClassification(adaptive.engagement);
+            void syncPracticeReminders(adaptive.engagement);
+
+            if (!nudgesEnabled || !adaptive.comebackNudge) {
+              setVisibleComebackNudge(null);
+            } else {
+              const dismissed = await isComebackNudgeDismissedToday(adaptive.comebackNudge);
+              setVisibleComebackNudge(dismissed ? null : adaptive.comebackNudge);
+            }
           } catch (error) {
-            console.warn('loadCloudCoaching', error);
-            setWeeklyPlan(null);
+            console.warn('loadHomeCoaching', error);
           }
         } else {
-          setWeeklyPlan(null);
+          const filtered = SCENARIOS.filter((scenario) =>
+            scenario.languages.includes(selectedLanguage),
+          );
+          const adaptive = buildAdaptiveHomeContent({
+            engagementSignals: {
+              completedSessionCount: progress?.lastDay ? 1 : 0,
+              lastCompletedPracticeDay: progress?.lastDay ?? null,
+              streak: progress?.streak ?? 0,
+              firstAppOpenDay: firstOpenDay,
+            },
+            engagementOverride: devOverride,
+            behavior: buildBehaviorProfile({
+              history: [],
+              difficultyLevel: 'intermediate',
+              daysSinceLastCompleted: null,
+            }),
+            scenarios: filtered,
+            language: selectedLanguage,
+            weeklyPlan: null,
+            personalizedMission: resolvedPlan,
+            unfinished: unfinishedLocal,
+            streak: progress?.streak ?? 0,
+            lastActivityDay: progress?.lastDay ?? null,
+          });
+          setEncouragement(adaptive.encouragement);
+          setCompletionHint(adaptive.completionHint);
+          setRecommendation(adaptive.recommendation);
+          setUnfinished(adaptive.unfinished);
+          setVisibleComebackNudge(null);
         }
 
         setLanguage(selectedLanguage);
-        setPracticeLevel(selectedLevel);
-        setCoachNudgesEnabled(nudgesEnabled);
         setPersonalizedMission(resolvedPlan);
+        setLastPhrase(nextPhrase);
+        setLastConversationId(nextConversationId);
         await refresh();
       })();
-    }, [refresh, user?.id]),
+    }, [progress?.lastDay, progress?.streak, refresh, user]),
   );
-
-  const onLanguageChange = useCallback(async (lang: LaunchLanguage) => {
-    setLanguage(lang);
-    const nextLevel = await getPreferredLevel(lang);
-    setPracticeLevel(nextLevel);
-    await setPreferredLanguage(lang);
-    trackEvent('learning_path_selected', { language: lang });
-
-    if (!user) {
-      setWeeklyPlan(null);
-      return;
-    }
-
-    try {
-      setWeeklyPlan(
-        await loadWeeklyCoachPlan(
-          supabase,
-          user.id,
-          toApiLearningPath(lang),
-        ),
-      );
-    } catch (error) {
-      console.warn('loadWeeklyCoachPlanAfterPathChange', error);
-      setWeeklyPlan(null);
-    }
-  }, [user?.id]);
 
   const effectiveLanguage = language ?? DEFAULT_LAUNCH_LANGUAGE;
 
-  const filtered = useMemo(() => {
-    return SCENARIOS.filter((s) => s.languages.includes(effectiveLanguage));
-  }, [effectiveLanguage]);
-
-  const dailyMission = useMemo(() => getDailyMission(filtered), [filtered]);
-  const personalizedScenario = useMemo(() => {
-    if (!personalizedMission) return null;
-    const scenario = getScenario(personalizedMission.scenarioId as ScenarioId);
-    if (!scenario || !scenario.languages.includes(effectiveLanguage)) return null;
-    return scenario;
-  }, [effectiveLanguage, personalizedMission]);
-  const coachMission = personalizedScenario ?? dailyMission;
-  const level = getCoachLevel(progress?.xp ?? 0);
-  const completedToday = wasActiveToday(progress?.lastDay);
-
-  const comebackCandidate = useMemo(
-    () =>
-      buildComebackNudge({
-        weeklyPlan,
-        streak: progress?.streak ?? 0,
-        lastActivityDay: progress?.lastDay,
-        fallbackScenarioId: coachMission?.id ?? null,
-      }),
-    [coachMission?.id, progress?.lastDay, progress?.streak, weeklyPlan],
-  );
-
-  useEffect(() => {
-    let active = true;
-
-    void (async () => {
-      if (!comebackCandidate) {
-        if (active) setVisibleComebackNudge(null);
-        return;
-      }
-
-      if (!coachNudgesEnabled) {
-        if (active) setVisibleComebackNudge(null);
-        return;
-      }
-
-      const dismissed = await isComebackNudgeDismissedToday(comebackCandidate);
-      if (!active) return;
-      setVisibleComebackNudge(dismissed ? null : comebackCandidate);
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, [coachNudgesEnabled, comebackCandidate]);
-
   const startScenario = useCallback(
     (
-      scenarioId: (typeof SCENARIOS)[number]['id'],
-      source: 'daily_mission' | 'scenario_library' | 'coach_recommendation',
+      scenarioId: ScenarioId,
+      source: 'daily_mission' | 'coach_recommendation' | 'home_empty',
+      opts?: { focus?: string; mission?: string },
     ) => {
-      trackEvent('scenario_selected', {
-        scenario_id: scenarioId,
-        mode: isVoicePracticeMode() ? 'voice' : 'text',
-        learning_path: effectiveLanguage,
-        source,
-      });
-      openScenarioPractice(scenarioId, effectiveLanguage);
+      openScenarioPractice(scenarioId, effectiveLanguage, opts, source);
     },
     [effectiveLanguage],
   );
 
+  const startRecommendation = useCallback(() => {
+    if (!recommendation) return;
+    startScenario(recommendation.scenarioId, mapRecommendationSource(recommendation.source), {
+      focus: recommendation.focus,
+      mission: recommendation.mission,
+    });
+  }, [recommendation, startScenario]);
+
+  const resumeUnfinished = useCallback(() => {
+    if (!unfinished) return;
+    const scenarioId = unfinished.scenarioId as ScenarioId;
+    trackEvent('practice_started', {
+      scenario_id: scenarioId,
+      mode: unfinished.mode,
+      source: 'resume_unfinished',
+    });
+    openScenarioPracticeByMode(
+      unfinished.mode,
+      scenarioId,
+      effectiveLanguage,
+      {},
+      'push',
+    );
+  }, [effectiveLanguage, unfinished]);
+
   if (language === undefined || !progressHydrated) {
     return <ScreenLoading message="Preparing your practice…" />;
   }
+
+  const greetingName = user?.email?.split('@')[0]?.trim();
 
   return (
     <GradientBackground>
@@ -226,215 +260,116 @@ export default function PracticeHomeScreen() {
           { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xxl },
         ]}
         showsVerticalScrollIndicator={false}>
-        <View style={styles.headerRow}>
-          <View style={styles.headerCopy}>
-            <VoxaText variant="caption" style={styles.overline}>
-              Voxa Coach
-            </VoxaText>
-            <VoxaText variant="hero">Practice with a purpose.</VoxaText>
-            <VoxaText variant="body" style={styles.intro}>
-              Real conversations, small corrections, and one clear reason to speak today.
-            </VoxaText>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open conversation history"
-            onPress={() => router.push('/(app)/history')}
-            style={styles.historyHit}>
-            <VoxaText variant="caption" style={styles.history}>
-              History
-            </VoxaText>
-          </Pressable>
-        </View>
+        <BrandHeader />
+        <VoxaText variant="hero">{greetingName ? `Hi, ${greetingName}` : 'Hi there'}</VoxaText>
+        {encouragement ? (
+          <VoxaText variant="body" style={styles.encouragement}>
+            {encouragement}
+          </VoxaText>
+        ) : null}
+        {completionHint ? (
+          <VoxaText variant="caption" style={styles.completionHint}>
+            {completionHint}
+          </VoxaText>
+        ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open progress"
-          onPress={() => router.push('/(app)/(tabs)/progress')}>
-          <GlassPanel style={styles.momentumStrip}>
-            <View style={styles.momentumRow}>
-              <View style={styles.momentumMetric}>
-                <VoxaText variant="caption">Coach stage</VoxaText>
-                <VoxaText variant="lead" style={styles.metricValue}>
-                  {level.current.name}
-                </VoxaText>
-              </View>
-              <View style={styles.momentumDivider} />
-              <View style={styles.momentumMetric}>
-                <VoxaText variant="caption">Streak</VoxaText>
-                <VoxaText variant="lead" style={styles.metricValue}>
-                  {progress?.streak ?? 0}d
-                </VoxaText>
-              </View>
-              <View style={styles.momentumDivider} />
-              <View style={styles.momentumMetric}>
-                <VoxaText variant="caption">XP</VoxaText>
-                <VoxaText variant="lead" style={styles.metricValue}>
-                  {progress?.xp ?? 0}
-                </VoxaText>
-              </View>
-            </View>
-          </GlassPanel>
-        </Pressable>
+        {unfinished ? (
+          <ResumePracticeRow
+            unfinished={unfinished}
+            onResume={resumeUnfinished}
+            onDismiss={() => {
+              void clearUnfinishedPractice();
+              setUnfinished(null);
+            }}
+          />
+        ) : null}
 
         {visibleComebackNudge ? (
-          <ComebackNudgeCard
-            nudge={visibleComebackNudge}
-            onStart={() => {
-              trackEvent('comeback_nudge_started', {
-                kind: visibleComebackNudge.kind,
-                scenario_id: visibleComebackNudge.scenarioId,
-                week_key: visibleComebackNudge.weekKey,
-                learning_path: effectiveLanguage,
-              });
-              openScenarioPractice(
-                visibleComebackNudge.scenarioId,
-                effectiveLanguage,
-                {
-                  focus: visibleComebackNudge.focus,
-                  mission: visibleComebackNudge.mission,
-                },
-              );
-            }}
-            onDismiss={() => {
-              trackEvent('comeback_nudge_dismissed', {
-                kind: visibleComebackNudge.kind,
-                week_key: visibleComebackNudge.weekKey,
-                learning_path: effectiveLanguage,
-              });
-              void dismissComebackNudgeToday(visibleComebackNudge);
-              setVisibleComebackNudge(null);
-            }}
-          />
-        ) : null}
-
-        {coachMission ? (
-          <DailyCoachCard
-            scenario={coachMission}
-            languageLabel={launchLanguageLabel(effectiveLanguage)}
-            streak={progress?.streak ?? 0}
-            completedToday={completedToday}
-            personalizedMission={personalizedScenario ? personalizedMission : null}
-            onStart={() =>
-              startScenario(
-                coachMission.id,
-                personalizedScenario ? 'coach_recommendation' : 'daily_mission',
-              )
-            }
-          />
-        ) : null}
-
-        {user && weeklyPlan ? (
-          <View style={styles.weeklyPlanWrap}>
-            <WeeklyCoachPlanCard
-              plan={weeklyPlan}
-              languageLabel={launchLanguageLabel(effectiveLanguage)}
-              levelLabel={practiceLevelLabel(practiceLevel)}
-              onStart={(item: WeeklyCoachPlanItem) => {
-                trackEvent('weekly_coach_plan_started', {
-                  scenario_id: item.scenarioId,
-                  source: item.source,
-                  week_key: weeklyPlan.weekKey,
+          <View style={styles.nudge}>
+            <ComebackNudgeCard
+              nudge={visibleComebackNudge}
+              onStart={() => {
+                trackEvent('comeback_nudge_started', {
+                  kind: visibleComebackNudge.kind,
+                  scenario_id: visibleComebackNudge.scenarioId,
+                  week_key: visibleComebackNudge.weekKey,
                   learning_path: effectiveLanguage,
                 });
-                openScenarioPractice(item.scenarioId, effectiveLanguage, {
-                  focus: item.focus,
-                  mission: item.mission,
+                trackComebackConversion(
+                  visibleComebackNudge.kind,
+                  visibleComebackNudge.scenarioId,
+                );
+                openScenarioPractice(
+                  visibleComebackNudge.scenarioId,
+                  effectiveLanguage,
+                  {
+                    focus: visibleComebackNudge.focus,
+                    mission: visibleComebackNudge.mission,
+                  },
+                  'comeback_nudge',
+                );
+              }}
+              onDismiss={() => {
+                trackEvent('comeback_nudge_dismissed', {
+                  kind: visibleComebackNudge.kind,
+                  week_key: visibleComebackNudge.weekKey,
+                  learning_path: effectiveLanguage,
                 });
+                void dismissComebackNudgeToday(visibleComebackNudge);
+                setVisibleComebackNudge(null);
               }}
             />
           </View>
         ) : null}
 
-        <View style={styles.sectionHeader}>
-          <View style={styles.sectionCopy}>
-            <VoxaText variant="lead" style={styles.sectionTitle}>
-              Choose your lane
-            </VoxaText>
-            <VoxaText variant="muted">Switch language or practice path anytime.</VoxaText>
-          </View>
-        </View>
+        <VoxaText variant="title" style={styles.section}>
+          Today’s practice
+        </VoxaText>
 
-        <LanguagePathPicker value={effectiveLanguage} onChange={(lang) => void onLanguageChange(lang)} />
-
-        <View style={styles.difficultyBlock}>
-          <View style={styles.difficultyHeader}>
-            <VoxaText variant="lead" style={styles.sectionTitle}>
-              Practice difficulty
-            </VoxaText>
-            <VoxaText variant="caption" style={styles.modeLabel}>
-              {practiceLevelLabel(practiceLevel)}
-            </VoxaText>
-          </View>
-          <PracticeLevelPicker
-            value={practiceLevel}
-            onChange={(nextLevel) => {
-              setPracticeLevel(nextLevel);
-              void setPreferredLevel(effectiveLanguage, nextLevel);
-              trackEvent('practice_level_selected', {
-                learning_path: effectiveLanguage,
-                level: nextLevel,
-                source: 'practice_home',
-              });
-            }}
-            showDescriptions
+        {recommendation ? (
+          <PracticeCard
+            title={recommendation.title}
+            meta={`${recommendation.durationMin} min · ${launchLanguageLabel(effectiveLanguage)}`}
+            onStart={startRecommendation}
           />
-        </View>
-
-        {!isScreenshotMode() && !isVoicePracticeMode() ? <PracticeModeFraming /> : null}
-        {isScreenshotMode() ? <ScreenshotMarketingBanner /> : null}
-
-        <View style={styles.libraryHeader}>
-          <View>
-            <VoxaText variant="lead" style={styles.sectionTitle}>
-              Practice library
-            </VoxaText>
-            <VoxaText variant="caption" style={styles.pathHint}>
-              {launchLanguageLabel(effectiveLanguage)} · {filtered.length} scenarios
-            </VoxaText>
-          </View>
-          <VoxaText variant="caption" style={styles.modeLabel}>
-            {isVoicePracticeMode() ? 'Live voice' : 'Text + dictation'}
-          </VoxaText>
-        </View>
-
-        {filtered.length === 0 ? (
-          <View style={styles.emptyBlock}>
-            <PolishedEmptyState
-              title="No scenarios for this path"
-              body="Try another learning path above."
-              compact
-            />
-          </View>
         ) : (
-          <View style={styles.library}>
-            {filtered.map((scenario) => (
-              <ScenarioCard
-                key={scenario.id}
-                scenario={scenario}
-                actionLabel={isVoicePracticeMode() ? 'Start voice practice' : 'Start practice'}
-                badge={isVoicePracticeMode() ? 'Voice' : undefined}
-                onPress={() => startScenario(scenario.id, 'scenario_library')}
-              />
-            ))}
-          </View>
+          <VoxaButton title="Choose a conversation" onPress={() => router.push('/(app)/(tabs)/library')} />
         )}
 
-        {isTextPracticeMode() ? (
-          <GlassPanel style={styles.voiceTeaser}>
-            <VoxaText variant="caption" style={styles.voiceOverline}>
-              Voice mode
+        {lastPhrase ? (
+          <View style={styles.lastTime}>
+            <VoxaText variant="title">Last time</VoxaText>
+            <VoxaText variant="body">{lastPhrase}</VoxaText>
+            {lastConversationId ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({
+                    pathname: '/(app)/history/[conversationId]',
+                    params: { conversationId: lastConversationId },
+                  })
+                }
+                style={styles.reviewRow}>
+                <VoxaText variant="lead" style={styles.reviewLabel}>
+                  Review session
+                </VoxaText>
+                <VoxaText variant="lead">›</VoxaText>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : (
+          <View style={styles.lastTime}>
+            <VoxaText variant="title">Ready when you are</VoxaText>
+            <VoxaText variant="body">
+              Pick a conversation and start speaking or typing. Your first session can begin in under a minute.
             </VoxaText>
-            <VoxaText variant="lead" style={styles.voiceTitle}>
-              Want the pressure of a real conversation?
-            </VoxaText>
-            <VoxaText variant="muted">
-              Voxa also supports full speech-to-speech practice when voice mode is enabled in the release build.
-            </VoxaText>
-          </GlassPanel>
-        ) : null}
-
-        <BetaDisclaimer compact />
+            <VoxaButton
+              title="Open library"
+              variant="ghost"
+              onPress={() => router.push('/(app)/(tabs)/library')}
+            />
+          </View>
+        )}
       </ScrollView>
     </GradientBackground>
   );
@@ -443,113 +378,34 @@ export default function PracticeHomeScreen() {
 const styles = StyleSheet.create({
   scroll: {
     paddingHorizontal: spacing.xl,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
     gap: spacing.md,
   },
-  headerCopy: {
-    flex: 1,
+  encouragement: {
+    color: colors.grape,
   },
-  overline: {
-    color: palette.cyan,
-    letterSpacing: 1.6,
-    textTransform: 'uppercase',
-    marginBottom: spacing.xs,
+  completionHint: {
+    opacity: 0.85,
   },
-  intro: {
-    marginTop: spacing.sm,
-    maxWidth: 330,
-  },
-  historyHit: {
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    marginTop: 2,
-  },
-  history: {
-    color: palette.cyan,
-    fontWeight: '700',
-  },
-  momentumStrip: {
+  section: {
     marginTop: spacing.lg,
   },
-  momentumRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  momentumMetric: {
-    flex: 1,
-    gap: 2,
-  },
-  metricValue: {
-    color: palette.textPrimary,
-    fontWeight: '700',
-  },
-  momentumDivider: {
-    width: StyleSheet.hairlineWidth,
-    height: 34,
-    backgroundColor: palette.frostStrong,
-  },
-  weeklyPlanWrap: {
-    marginTop: spacing.xxl,
-  },
-  difficultyBlock: {
-    marginTop: spacing.lg,
-    gap: spacing.sm,
-  },
-  difficultyHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  sectionHeader: {
-    marginTop: spacing.xxl,
-    marginBottom: spacing.sm,
-  },
-  sectionCopy: {
-    gap: 2,
-  },
-  sectionTitle: {
-    color: palette.textPrimary,
-    fontWeight: '700',
-  },
-  libraryHeader: {
-    marginTop: spacing.xxl,
-    marginBottom: spacing.md,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    gap: spacing.md,
-  },
-  pathHint: {
-    marginTop: 2,
-    opacity: 0.8,
-  },
-  modeLabel: {
-    color: palette.cyan,
-    fontWeight: '700',
-  },
-  emptyBlock: {
+  nudge: {
     marginTop: spacing.md,
   },
-  library: {
-    marginTop: spacing.xs,
+  lastTime: {
+    marginTop: spacing.xl,
+    gap: spacing.sm,
   },
-  voiceTeaser: {
-    marginTop: spacing.sm,
+  reviewRow: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
   },
-  voiceOverline: {
-    color: palette.cyan,
-    textTransform: 'uppercase',
-    letterSpacing: 1.2,
-    marginBottom: spacing.xs,
-  },
-  voiceTitle: {
-    color: palette.textPrimary,
+  reviewLabel: {
     fontWeight: '700',
-    marginBottom: spacing.xs,
+    color: colors.plum,
   },
 });

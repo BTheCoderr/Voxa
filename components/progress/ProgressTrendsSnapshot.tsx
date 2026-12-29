@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    backgroundColor: palette.pillBg,
   },
   windowText: { color: palette.cyan, fontWeight: '700' },
   items: { marginTop: spacing.lg, gap: spacing.md },

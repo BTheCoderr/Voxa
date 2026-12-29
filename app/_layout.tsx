@@ -1,4 +1,4 @@
-import { ThemeProvider, DarkTheme } from '@react-navigation/native';
+import { ThemeProvider, DefaultTheme } from '@react-navigation/native';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -11,12 +11,16 @@ import { AnalyticsProvider } from '@/lib/analytics/posthog';
 import { trackEvent } from '@/lib/analytics/track';
 import { AuthProvider, useAuth } from '@/lib/auth/AuthContext';
 import { configureRevenueCat } from '@/lib/purchases/revenuecat';
+import { attachRetentionLifecycle, markAppLaunchForRetention } from '@/lib/retention/bootstrap';
+import { classifyEngagement } from '@/lib/retention/engagement';
+import { getFirstOpenDay } from '@/lib/retention/storage';
 
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, spacing } from '@/constants/theme';
+import { palette, spacing, voxaNavTheme } from '@/constants/theme';
+import { stackAnimation } from '@/lib/navigation/stackAnimation';
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
@@ -41,27 +45,32 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 }
 
 export const unstable_settings = {
-  initialRouteName: 'index',
+  anchor: 'index',
 };
 
 SplashScreen.preventAutoHideAsync();
 
 const VoxaNavigationTheme = {
-  ...DarkTheme,
+  ...DefaultTheme,
+  dark: voxaNavTheme.dark,
   colors: {
-    ...DarkTheme.colors,
-    primary: palette.electricBlue,
-    background: palette.void,
-    card: palette.deepIndigo,
-    text: palette.textPrimary,
-    border: palette.frost,
-    notification: palette.cyan,
+    ...DefaultTheme.colors,
+    ...voxaNavTheme.colors,
   },
+  fonts: DefaultTheme.fonts,
 };
 
 export default function RootLayout() {
   useEffect(() => {
+    markAppLaunchForRetention();
     configureRevenueCat();
+    attachRetentionLifecycle(async () =>
+      classifyEngagement({
+        completedSessionCount: 0,
+        streak: 0,
+        firstAppOpenDay: await getFirstOpenDay(),
+      }),
+    );
   }, []);
 
   return (
@@ -81,7 +90,12 @@ function RootStack() {
   const stack = useMemo(
     () => (
       <ThemeProvider value={VoxaNavigationTheme}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.void } }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: palette.void },
+            animation: stackAnimation('fade'),
+          }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="auth" options={{ headerShown: false }} />
           <Stack.Screen name="(onboarding)" />

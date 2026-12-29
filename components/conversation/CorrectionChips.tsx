@@ -1,12 +1,16 @@
-import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, radii, spacing } from '@/constants/theme';
 import { StyleSheet, View } from 'react-native';
+
+import { VoxaText } from '@/components/ui/VoxaText';
+import { radii, spacing, typography } from '@/constants/theme';
+import { useThemeSurface } from '@/lib/ui/surfaces';
 
 type Props = {
   items: string[];
 };
 
 export function CorrectionChips({ items }: Props) {
+  const surface = useThemeSurface();
+
   if (items.length === 0) return null;
 
   return (
@@ -15,7 +19,12 @@ export function CorrectionChips({ items }: Props) {
         Gentle notes
       </VoxaText>
       {items.map((t, i) => (
-        <View key={`${i}-${t.slice(0, 12)}`} style={styles.chip}>
+        <View
+          key={`${i}-${t.slice(0, 12)}`}
+          style={[
+            styles.chip,
+            { backgroundColor: surface.correctionBg, borderColor: surface.correctionBorder },
+          ]}>
           <VoxaText variant="body" style={styles.chipText}>
             {t}
           </VoxaText>
@@ -32,17 +41,14 @@ const styles = StyleSheet.create({
   heading: {
     letterSpacing: 0.8,
     textTransform: 'uppercase',
-    opacity: 0.75,
+    fontWeight: '700',
   },
   chip: {
     borderRadius: radii.md,
     padding: spacing.sm,
-    backgroundColor: 'rgba(59, 108, 255, 0.12)',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(59, 108, 255, 0.35)',
   },
   chipText: {
-    color: palette.textPrimary,
-    fontSize: 15,
+    fontSize: typography.sizes.body,
   },
 });

@@ -3,13 +3,13 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, spacing } from '@/constants/theme';
+import { colors, spacing } from '@/constants/theme';
 
 export function ScreenLoading({ message = 'Loading…' }: { message?: string }) {
   return (
     <GradientBackground>
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={palette.cyan} />
+        <ActivityIndicator size="large" color={colors.grape} />
         <VoxaText variant="body" style={styles.loadingText}>
           {message}
         </VoxaText>

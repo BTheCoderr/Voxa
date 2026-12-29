@@ -1,51 +1,29 @@
-import { BlurView } from 'expo-blur';
-import { Platform, StyleSheet, View, type ViewProps } from 'react-native';
+import { StyleSheet, View, type ViewProps } from 'react-native';
 
-import { palette, radii } from '@/constants/theme';
+import { colors, radii } from '@/constants/theme';
+import { useVoxaAppearance } from '@/lib/ui/appearance';
 
 type Props = ViewProps & {
   children: React.ReactNode;
   intensity?: number;
 };
 
-export function GlassPanel({ children, style, intensity = 28, ...rest }: Props) {
-  if (Platform.OS === 'web') {
-    return (
-      <View style={[styles.fallback, style]} {...rest}>
-        {children}
-      </View>
-    );
-  }
-
+export function GlassPanel({ children, style, ...rest }: Props) {
+  const appearance = useVoxaAppearance();
   return (
-    <View style={[styles.shell, style]} {...rest}>
-      <BlurView intensity={intensity} tint="dark" style={StyleSheet.absoluteFill} />
-      <View style={styles.border} />
-      <View style={styles.inner}>{children}</View>
+    <View style={[styles.panel, appearance === 'immersive' && styles.immersive, style]} {...rest}>
+      {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  shell: {
+  panel: {
     borderRadius: radii.lg,
-    overflow: 'hidden',
-    backgroundColor: palette.frost,
-  },
-  inner: {
+    backgroundColor: colors.lavender,
     padding: 16,
   },
-  border: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-  },
-  fallback: {
-    borderRadius: radii.lg,
-    backgroundColor: palette.frost,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    padding: 16,
+  immersive: {
+    backgroundColor: colors.panel,
   },
 });

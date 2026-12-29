@@ -7,6 +7,7 @@ import { env } from '@/lib/env';
 export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
   const client = useMemo(() => {
     if (!env.posthogKey) return null;
+    if (typeof window === 'undefined') return null;
     return new PostHog(env.posthogKey, {
       host: env.posthogHost,
     });

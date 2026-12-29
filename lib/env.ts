@@ -1,5 +1,7 @@
+import { stripHeaderDecorations } from '@/lib/http/latin1Headers';
+
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? '';
-const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? '';
+const SUPABASE_ANON_KEY = stripHeaderDecorations(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '');
 
 function edgeFunctionUrl(slug: string, override?: string): string {
   const explicit = override?.trim();

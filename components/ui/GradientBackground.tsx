@@ -1,30 +1,34 @@
 import type { ReactNode } from 'react';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View, type ViewProps } from 'react-native';
 
-import { gradients, palette } from '@/constants/theme';
+import { colors } from '@/constants/theme';
+import { AppearanceProvider } from '@/lib/ui/appearance';
 
 type Props = ViewProps & {
   children: ReactNode;
+  appearance?: 'light' | 'immersive';
 };
 
-export function GradientBackground({ children, style, ...rest }: Props) {
+export function GradientBackground({ children, style, appearance = 'light', ...rest }: Props) {
   return (
-    <View style={[styles.wrap, style]} {...rest}>
-      <LinearGradient colors={[...gradients.background]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={styles.vignette} />
-      {children}
-    </View>
+    <AppearanceProvider value={appearance}>
+      <View
+        style={[styles.wrap, appearance === 'immersive' ? styles.immersive : styles.light, style]}
+        {...rest}>
+        {children}
+      </View>
+    </AppearanceProvider>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: {
     flex: 1,
-    backgroundColor: palette.void,
   },
-  vignette: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(7, 10, 18, 0.25)',
+  light: {
+    backgroundColor: colors.ivory,
+  },
+  immersive: {
+    backgroundColor: colors.plum,
   },
 });

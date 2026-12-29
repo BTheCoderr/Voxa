@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CorrectionChips } from '@/components/conversation/CorrectionChips';
 import { LiveTranscriptList } from '@/components/conversation/LiveTranscriptList';
 import { VoiceOrb } from '@/components/conversation/VoiceOrb';
+import { Waveform } from '@/components/practice/Waveform';
 import { CoachRecap } from '@/components/practice/CoachRecap';
 import { PracticeFocusCard } from '@/components/practice/PracticeFocusCard';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
@@ -21,6 +22,11 @@ import { fetchSessionCoachReview } from '@/lib/ai/chatCoach';
 import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers/types';
 import { fallbackSessionReview, sessionSummaryFromReview } from '@/lib/ai/sessionReview';
 import { trackEvent } from '@/lib/analytics/track';
+import {
+  trackFirstConversationActivation,
+  trackPracticeCompletedRetention,
+} from '@/lib/retention/analytics';
+import { markPracticeCompletedLocal, markPracticeStarted } from '@/lib/retention/practiceSession';
 import { useAuth } from '@/lib/auth/AuthContext';
 import {
   addConversationMessage,
@@ -39,6 +45,7 @@ import type { UseVoxaVoiceSessionParams } from '@/lib/realtime/useVoxaVoiceSessi
 import { useVoxaVoiceSession } from '@/lib/realtime/useVoxaVoiceSession';
 import type { TranscriptPersistPayload, VoiceSessionPhase } from '@/lib/realtime/voiceSessionTypes';
 import { supabase } from '@/lib/supabase/client';
+import { immersiveSurface, useThemeSurface } from '@/lib/ui/surfaces';
 
 const XP_FOR_SESSION = 28;
 const TRANSCRIPT_DEBOUNCE_MS = 380;
@@ -95,6 +102,7 @@ function ConversationSessionActive({
   coachingMission,
 }: ConversationSessionActiveProps) {
   const insets = useSafeAreaInsets();
+  const surface = useThemeSurface();
   const { addXpFromSession } = useProgress();
   const sessionGoal = coachingMission?.trim() || coachingFocus?.trim() || undefined;
 
@@ -209,6 +217,13 @@ function ConversationSessionActive({
           userLevel,
         });
         conversationIdRef.current = row.id;
+        void markPracticeStarted({
+          scenarioId: scenario.id,
+          scenarioTitle: scenario.title,
+          conversationId: row.id,
+          mode: 'voice',
+          learningPath: fromApiLearningPath(learningPath),
+        });
       } catch (e) {
         console.warn('createConversation', e);
         Alert.alert('Could not start', 'We could not create your session record. Check your connection and try again.');
@@ -296,6 +311,10 @@ function ConversationSessionActive({
         await addXpFromSession(XP_FOR_SESSION, { conversationId: cid ?? undefined, source: 'voice_session' });
       }
 
+      trackEvent('practice_completed', { mode: 'voice', scenario_id: scenario.id });
+      void markPracticeCompletedLocal();
+      void trackFirstConversationActivation({ scenarioId: scenario.id, mode: 'voice' });
+      trackPracticeCompletedRetention({ scenarioId: scenario.id, mode: 'voice', source: 'voice_session' });
       trackEvent('voice_session_completed', {
         scenario_id: scenario.id,
         duration_seconds: summaryResult.durationSeconds,
@@ -315,7 +334,7 @@ function ConversationSessionActive({
   const live = phase === 'connected' || phase === 'listening' || phase === 'ai_speaking';
 
   return (
-    <GradientBackground>
+    <GradientBackground appearance="immersive">
       <View style={[styles.container, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.lg }]}>
         <View style={styles.topBar}>
           <Pressable
@@ -342,7 +361,7 @@ function ConversationSessionActive({
           </VoxaText>
           <VoxaText variant="title">{scenario.title}</VoxaText>
           <VoxaText variant="muted">{scenario.subtitle}</VoxaText>
-          <VoxaText variant="caption" style={styles.levelHint}>
+            <VoxaText variant="caption" style={[styles.levelHint, { color: surface.accent }]}>
             {practiceLevelLabel(userLevel)} · adaptive coaching
           </VoxaText>
           <BetaDisclaimer compact />
@@ -350,6 +369,7 @@ function ConversationSessionActive({
 
         <PracticeFocusCard focus={coachingFocus} mission={coachingMission} />
 
+        <Waveform active={live} height={96} />
         <View style={styles.orb}>
           <VoiceOrb phase={phase} />
         </View>
@@ -375,7 +395,7 @@ function ConversationSessionActive({
             <GlassPanel style={styles.panel}>
               {busyStarting ? (
                 <View style={styles.rowCenter}>
-                  <ActivityIndicator color={palette.cyan} />
+                  <ActivityIndicator color={surface.spinner} />
                   <VoxaText variant="body" style={styles.statusPad}>
                     {phaseHint(phase)}
                   </VoxaText>
@@ -398,10 +418,17 @@ function ConversationSessionActive({
                 <View style={styles.row}>
                   <Pressable
                     onPress={toggleMute}
-                    style={({ pressed }) => [styles.iconBtn, pressed && styles.iconPressed]}
+                    style={({ pressed }) => [
+                      styles.iconBtn,
+                      {
+                        backgroundColor: surface.chipActiveBg,
+                        borderColor: surface.inputBorder,
+                      },
+                      pressed && styles.iconPressed,
+                    ]}
                     accessibilityRole="button"
                     accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}>
-                    <Ionicons name={muted ? 'mic-off' : 'mic'} size={22} color={palette.cyan} />
+                    <Ionicons name={muted ? 'mic-off' : 'mic'} size={22} color={surface.accent} />
                   </Pressable>
                   <VoxaButton
                     title="End session"
@@ -451,7 +478,7 @@ export default function ConversationScreen() {
 
   if (!scenario) {
     return (
-      <GradientBackground>
+      <GradientBackground appearance="immersive">
         <View style={[styles.center, { padding: spacing.xl }]}>
           <VoxaText variant="title">Scenario not found</VoxaText>
           <VoxaText variant="body" style={styles.centerText}>
@@ -466,7 +493,7 @@ export default function ConversationScreen() {
 
   if (!user || !session?.access_token) {
     return (
-      <GradientBackground>
+      <GradientBackground appearance="immersive">
         <View style={[styles.center, { padding: spacing.xl }]}>
           <VoxaText variant="title">Sign in to practice</VoxaText>
           <VoxaText variant="body" style={styles.centerText}>
@@ -481,9 +508,9 @@ export default function ConversationScreen() {
 
   if (!learningPath || !userLevel) {
     return (
-      <GradientBackground>
+      <GradientBackground appearance="immersive">
         <View style={[styles.center, { padding: spacing.xl }]}>
-          <ActivityIndicator color={palette.cyan} />
+          <ActivityIndicator color={immersiveSurface.spinner} />
         </View>
       </GradientBackground>
     );
@@ -513,7 +540,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   close: {
-    color: '#38D9FF',
+    color: '#FFAB72',
     fontWeight: '600',
   },
   header: {
@@ -524,7 +551,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   levelHint: {
-    color: palette.cyan,
     fontWeight: '700',
   },
   orb: {
@@ -543,10 +569,16 @@ const styles = StyleSheet.create({
   center: {
     flex: 1,
     justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
   },
   centerText: {
     textAlign: 'center',
     marginVertical: spacing.md,
+    maxWidth: 320,
+    width: '100%',
   },
   rowCenter: {
     flexDirection: 'row',
@@ -570,9 +602,7 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: palette.frost,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
   },
   iconPressed: {
     opacity: 0.85,

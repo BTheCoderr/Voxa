@@ -1,9 +1,9 @@
 import 'react-native-url-polyfill/auto';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 
 import type { Database } from '@/lib/db/database.types';
 import { env } from '@/lib/env';
+import { createSupabaseAuthStorage } from '@/lib/supabase/authStorage';
 
 /**
  * createClient throws if URL/key are empty. Use inert placeholders for local UI runs without `.env`.
@@ -14,9 +14,11 @@ const supabaseAnonKey =
   env.supabaseAnonKey ||
   'REMOVED_SECRET';
 
+const authStorage = createSupabaseAuthStorage();
+
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   auth: {
-    storage: AsyncStorage,
+    storage: authStorage,
     autoRefreshToken: true,
     persistSession: true,
     /** Native: we handle `voxa://` in `app/auth/callback`. Avoid auto-parsing random URLs. */
