@@ -1,6 +1,5 @@
-import { ThemeProvider, DefaultTheme } from '@react-navigation/native';
 import type { ErrorBoundaryProps } from 'expo-router';
-import { Stack } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo } from 'react';
 import 'react-native-reanimated';
