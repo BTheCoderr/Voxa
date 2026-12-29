@@ -25,7 +25,7 @@ export default function WebAuthCallbackBridge() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-plum px-6 text-center text-text">
-      <p className="font-[family-name:var(--font-display)] text-xl font-semibold">Sign-in redirect</p>
+      <p className="text-xl font-semibold">Sign-in redirect</p>
       <p className="mt-4 max-w-md text-sm text-textSecondary">{status}</p>
       <a
         href={deeplink}

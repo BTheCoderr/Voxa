@@ -5,10 +5,10 @@ import { APP_STORE_URL } from '@/lib/site';
 export function SiteFooter() {
   return (
     <footer className="border-t border-white/10 bg-plumDeep/60 py-16">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto max-w-[75rem] px-4 sm:px-6">
         <div className="flex flex-col gap-10 md:flex-row md:justify-between">
           <div>
-            <p className="font-[family-name:var(--font-display)] text-lg font-semibold text-text">Voxa</p>
+            <img src="/voxa-lockup.svg" alt="Voxa" width={107} height={28} />
             <p className="mt-2 max-w-xs text-sm text-textMuted">Practice before it matters.</p>
           </div>
           <div className="flex flex-wrap gap-x-12 gap-y-6 text-sm">

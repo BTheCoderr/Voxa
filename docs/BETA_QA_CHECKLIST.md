@@ -27,6 +27,7 @@ Use a **physical iPhone** with an **EAS development, preview, or production buil
 - [ ] Password-reset email opens Voxa through `voxa://auth/callback`.
 - [ ] Recovery link lands on **Choose a new password**.
 - [ ] New password works after sign-out/sign-in.
+- [ ] Apple and Google: run the iPhone checks in `SOCIAL_SIGN_IN.md`.
 - [ ] Optional magic-link sign-in still returns through `voxa://auth/callback`.
 - [ ] Auth callback handles an expired link without trapping the user.
 

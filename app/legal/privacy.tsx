@@ -26,7 +26,8 @@ export default function PrivacyScreen() {
         </VoxaText>
         <VoxaText variant="body" style={styles.p}>
           Voxa stores your email address, practice messages, corrections, recaps, lessons and
-          progress with Supabase, so they are there when you sign in. This version of Voxa does not record your voice. If you
+          progress with Supabase, so they are there when you sign in. If you use Google to sign in,
+          Google also sends your name and a link to your profile picture. This version of Voxa does not record your voice. If you
           dictate, your keyboard turns speech into text.
         </VoxaText>
 

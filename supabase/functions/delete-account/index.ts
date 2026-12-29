@@ -3,16 +3,28 @@
  *
  * POST { "confirmation": "DELETE" } with the user's access token as Bearer.
  * Uses the auto-provided SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY
- * secrets; no additional secrets are required. The service role never leaves the server.
+ * secrets. The service role never leaves the server.
+ *
+ * To disconnect Sign in with Apple as well, set APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY
+ * (docs/SOCIAL_SIGN_IN.md). Without them the account is still deleted, and the app tells the
+ * person how to remove Voxa from their Apple account.
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
+import { revokeAppleAccess } from "./apple.ts";
 import { corsHeaders, createDeleteAccountHandler } from "./handler.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")?.trim() ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")?.trim() ?? "";
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim() ?? "";
+
+const appleKeys = {
+  teamId: Deno.env.get("APPLE_TEAM_ID")?.trim() ?? "",
+  keyId: Deno.env.get("APPLE_KEY_ID")?.trim() ?? "",
+  privateKey: Deno.env.get("APPLE_PRIVATE_KEY")?.trim() ?? "",
+  clientId: "com.baheemferrell.voxa",
+};
 
 const handler = createDeleteAccountHandler({
   getUserIdFromToken: async (token) => {
@@ -30,6 +42,10 @@ const handler = createDeleteAccountHandler({
   deleteAuthUser: async (userId) => {
     const { error } = await admin().auth.admin.deleteUser(userId);
     return error ? error.message : null;
+  },
+  revokeApple: async (code) => {
+    if (!appleKeys.teamId || !appleKeys.keyId || !appleKeys.privateKey) return false;
+    return await revokeAppleAccess(code, appleKeys);
   },
   log: (entry) => console.log(JSON.stringify(entry)),
 });

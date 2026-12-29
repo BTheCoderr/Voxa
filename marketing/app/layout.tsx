@@ -1,24 +1,20 @@
 import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
-import { DM_Sans, Outfit } from 'next/font/google';
+import { Figtree } from 'next/font/google';
 
 import './globals.css';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 
-const outfit = Outfit({
+/** The brand typeface, from the logo and campaign package. */
+const figtree = Figtree({
   subsets: ['latin'],
-  variable: '--font-display',
-  display: 'swap',
-});
-
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  variable: '--font-body',
+  variable: '--font-figtree',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://voxxa.netlify.app'),
   title: 'Voxa — Practice before it matters',
   description:
     'Rehearse interviews, meetings and everyday conversations with an AI coach in Business English, Spanish and Mandarin.',
@@ -27,13 +23,14 @@ export const metadata: Metadata = {
     description:
       'Rehearse real conversations with an AI coach before they happen.',
     type: 'website',
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Voxa. Practice before it matters.' }],
   },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${outfit.variable} ${dmSans.variable}`}>
-      <body className="min-h-screen font-[family-name:var(--font-body)]">
+    <html lang="en" className={figtree.variable}>
+      <body className="min-h-screen font-sans">
         <div className="relative min-h-screen bg-plum">
           <div className="relative z-10 flex min-h-screen flex-col">
             <SiteHeader />

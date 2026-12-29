@@ -19,6 +19,7 @@ import { getRemindersEnabled, remindersSupported, setRemindersEnabled } from '@/
 import { useAuth } from '@/lib/auth/AuthContext';
 import { isGuest } from '@/lib/auth/guest';
 import { deleteCurrentAccount } from '@/lib/auth/deleteAccount';
+import { AppleDeleteCancelled } from '@/lib/auth/socialSignIn';
 import { isDiagnosticsEnabled } from '@/lib/diagnostics/buildFlags';
 import { DEFAULT_LAUNCH_LANGUAGE, launchLanguageLabel } from '@/lib/learningPath/display';
 import {
@@ -81,10 +82,17 @@ export default function ProfileScreen() {
           onPress: () => {
             setDeletingAccount(true);
             void deleteCurrentAccount()
-              .then(() => {
-                Alert.alert('Account deleted', 'Your Voxa account has been permanently deleted.');
+              .then(({ appleStillLinked }) => {
+                Alert.alert(
+                  'Account deleted',
+                  'Your Voxa account has been permanently deleted.' +
+                    (appleStillLinked
+                      ? ' To disconnect Voxa from Apple too, open iPhone Settings, tap your name, then Sign in with Apple.'
+                      : ''),
+                );
               })
               .catch((error: unknown) => {
+                if (error instanceof AppleDeleteCancelled) return;
                 const message = error instanceof Error ? error.message : 'Please try again.';
                 Alert.alert('Could not delete account', message);
               })

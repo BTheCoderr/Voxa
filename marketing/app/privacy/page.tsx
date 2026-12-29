@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           items={[
             {
               name: 'Account',
-              body: 'your email address and sign-in details.',
+              body: 'your email address and sign-in details. If you sign in with Google, Google also sends your name and a link to your profile picture. If you sign in with Apple, Voxa asks only for your email address, and you can hide it.',
             },
             {
               name: 'Practice',
@@ -72,6 +72,10 @@ export default function PrivacyPage() {
         <LegalList
           items={[
             { name: 'Supabase', body: 'stores accounts, practice and progress.' },
+            {
+              name: 'Apple and Google',
+              body: 'if you choose to sign in with them, they confirm who you are and know that you use Voxa. They don’t receive your practice.',
+            },
             {
               name: 'RevenueCat',
               body: 'receives your Voxa account ID, purchase history and visits to the Voxa Plus screen.',

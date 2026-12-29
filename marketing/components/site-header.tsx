@@ -11,9 +11,9 @@ const nav = [
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/5 bg-plum/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="font-[family-name:var(--font-display)] text-lg font-semibold tracking-tight text-text">
-          Voxa
+      <div className="mx-auto flex h-16 max-w-[75rem] items-center justify-between px-4 sm:px-6">
+        <Link href="/" aria-label="Voxa home">
+          <img src="/voxa-lockup.svg" alt="Voxa" width={107} height={28} />
         </Link>
         <nav className="hidden items-center gap-8 md:flex" aria-label="Primary">
           {nav.map((item) => (

@@ -1,16 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SocialSignIn } from '@/components/auth/SocialSignIn';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
@@ -41,6 +43,7 @@ export default function SignInScreen() {
   const [showAltSignIn, setShowAltSignIn] = useState(false);
 
   const isSignIn = mode === 'sign_in';
+  const handleSocialDone = useCallback(() => router.replace('/'), []);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
@@ -220,12 +223,17 @@ export default function SignInScreen() {
         style={styles.flex}
         behavior={Platform.select({ ios: 'padding', android: undefined })}
         keyboardVerticalOffset={insets.top + 8}>
-        <View style={[styles.wrap, { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.lg }]}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[
+            styles.wrap,
+            { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.lg },
+          ]}>
           <VoxaText variant="title">{isSignIn ? 'Sign in' : 'Create account'}</VoxaText>
           <VoxaText variant="body">
             {isSignIn
-              ? 'Use your email and password to continue. No redirect links required.'
-              : 'Create a test account to save progress across sessions.'}
+              ? 'Welcome back. Your practice and progress are saved to your account.'
+              : 'Your account saves your progress and comes with one free practice.'}
           </VoxaText>
 
           {!env.supabaseConfigured ? (
@@ -233,6 +241,8 @@ export default function SignInScreen() {
               Supabase is not configured in this build. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.
             </VoxaText>
           ) : null}
+
+          <SocialSignIn disabled={busy} onBusy={setBusy} onDone={handleSocialDone} onError={setFieldError} />
 
           <View style={styles.modeRow}>
             <Pressable
@@ -330,7 +340,7 @@ export default function SignInScreen() {
           <BetaDisclaimer compact />
 
           <VoxaButton variant="ghost" title="Back" onPress={() => router.back()} containerStyle={styles.back} />
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </GradientBackground>
   );
@@ -341,7 +351,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   wrap: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },

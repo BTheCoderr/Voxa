@@ -14,6 +14,9 @@ export default {
         textSecondary: '#EFD9EC',
         textMuted: '#D3BCD3',
       },
+      fontFamily: {
+        sans: ['var(--font-figtree)', 'system-ui', 'sans-serif'],
+      },
       boxShadow: {
         glass: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
       },

@@ -41,10 +41,10 @@ const faqItems = [
 export default function HomePage() {
   return (
     <>
-      <section className="relative px-4 pb-24 pt-12 sm:px-6 sm:pt-20 md:pb-32">
+      <section className="relative overflow-hidden px-4 pb-10 pt-12 sm:px-6 sm:pt-20">
         <div className="mx-auto max-w-6xl">
           <p className="mb-4 text-xs font-medium uppercase tracking-[0.2em] text-apricot/90">AI speaking practice</p>
-          <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold leading-tight tracking-tight text-text sm:text-5xl md:text-6xl md:leading-[1.08]">
+          <h1 className="text-4xl font-bold leading-tight tracking-tight text-text sm:text-5xl md:text-7xl md:leading-[1.08]">
             Practice before it matters.
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-textSecondary sm:text-xl">
@@ -63,12 +63,13 @@ export default function HomePage() {
               See how it works
             </Link>
           </div>
+          <img src="/voxa-wave.png" alt="" width={1170} height={390} className="mt-10 h-auto w-full" />
         </div>
       </section>
 
       <section className="border-y border-white/5 bg-plumDeep/40 px-4 py-20 sm:px-6">
         <div className="mx-auto max-w-6xl">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold text-text sm:text-3xl">
+          <h2 className="text-2xl font-semibold text-text sm:text-3xl">
             Speaking stays hard when practice doesn’t feel real.
           </h2>
           <div className="mt-6 grid gap-6 md:grid-cols-3">
@@ -87,7 +88,7 @@ export default function HomePage() {
 
       <section id="how-it-works" className="scroll-mt-24 px-4 py-20 sm:px-6">
         <div className="mx-auto max-w-6xl">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold text-text sm:text-3xl">
+          <h2 className="text-2xl font-semibold text-text sm:text-3xl">
             How it works
           </h2>
           <ol className="mt-12 grid gap-8 md:grid-cols-3">
@@ -102,7 +103,7 @@ export default function HomePage() {
             ].map((item) => (
               <li key={item.step} className="glass-strong relative rounded-2xl p-8">
                 <span className="text-4xl font-light text-apricot">{item.step}</span>
-                <h3 className="mt-4 font-[family-name:var(--font-display)] text-xl font-semibold text-text">
+                <h3 className="mt-4 text-xl font-semibold text-text">
                   {item.title}
                 </h3>
                 <p className="mt-3 text-sm leading-relaxed text-textSecondary">{item.body}</p>
@@ -114,7 +115,7 @@ export default function HomePage() {
 
       <section id="languages" className="scroll-mt-24 border-t border-white/5 px-4 py-20 sm:px-6">
         <div className="mx-auto max-w-6xl">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold text-text sm:text-3xl">
+          <h2 className="text-2xl font-semibold text-text sm:text-3xl">
             Language paths
           </h2>
           <div className="mt-10 grid gap-6 sm:grid-cols-3">
@@ -122,7 +123,7 @@ export default function HomePage() {
               <div
                 key={title}
                 className="glass rounded-2xl p-8 transition hover:border-apricot/30">
-                <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold text-text">{title}</h3>
+                <h3 className="text-lg font-semibold text-text">{title}</h3>
                 <p className="mt-2 text-sm text-textMuted">Everyday scenarios at your level.</p>
               </div>
             ))}
@@ -132,7 +133,7 @@ export default function HomePage() {
 
       <section className="px-4 py-20 sm:px-6">
         <div className="mx-auto max-w-6xl">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold text-text sm:text-3xl">
+          <h2 className="text-2xl font-semibold text-text sm:text-3xl">
             What you get
           </h2>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -148,7 +149,7 @@ export default function HomePage() {
 
       <section id="faq" className="scroll-mt-24 border-t border-white/5 px-4 py-20 sm:px-6">
         <div className="mx-auto max-w-3xl">
-          <h2 className="font-[family-name:var(--font-display)] text-2xl font-semibold text-text sm:text-3xl">FAQ</h2>
+          <h2 className="text-2xl font-semibold text-text sm:text-3xl">FAQ</h2>
           <dl className="mt-10 space-y-6">
             {faqItems.map((item) => (
               <div key={item.q} className="glass rounded-2xl p-6">

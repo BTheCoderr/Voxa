@@ -6,7 +6,7 @@ import { SUPPORT_EMAIL } from '@/lib/site';
 export function LegalPage({ title, updated, children }: { title: string; updated?: string; children: ReactNode }) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold text-text">{title}</h1>
+      <h1 className="text-3xl font-semibold text-text">{title}</h1>
       {updated ? <p className="mt-4 text-sm text-textMuted">Last updated {updated}</p> : null}
       <div className="mt-10 space-y-10 leading-relaxed text-textSecondary">{children}</div>
       <p className="mt-12">
@@ -21,7 +21,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
 export function LegalSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-4">
-      <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-text">{title}</h2>
+      <h2 className="text-xl font-semibold text-text">{title}</h2>
       {children}
     </section>
   );

@@ -51,13 +51,14 @@ Tracking: **No**. Voxa has no advertising SDK and shares nothing for ads.
 | Data type | Linked to the person | Purposes | Why |
 |---|---|---|---|
 | Email Address | Yes | App Functionality | Supabase account |
+| Name | Yes | App Functionality | Google sends it when someone signs in with Google; kept with the Supabase account |
 | Other User Content | Yes | App Functionality | Practice messages, corrections and recaps in Supabase; sent to Groq or Google, and ElevenLabs, with permission |
 | User ID | Yes | App Functionality | Voxa account ID in Supabase and RevenueCat |
 | Purchase History | Yes | App Functionality, Analytics | RevenueCat |
 | Product Interaction | Yes | App Functionality, Analytics | Progress in Supabase, Plus screen visits in RevenueCat, app use in PostHog |
 | Crash Data | No | App Functionality, Analytics | PostHog, which is never given the account ID |
 
-- **Name** is on the current label, but this version has no place to enter one, so it can come off.
+- **Name** stays on the label because of Google sign-in. Apple sign-in asks only for the email address.
 - **Audio Data** is not collected while live voice is off. Location is not collected: PostHog's IP lookup is off by default in its React Native SDK.
 - If live voice is turned on, add Audio Data and OpenAI here, in both privacy policies and in `components/practice/useAiConsent.tsx`, and bump `lib/ai/consent.ts`.
 
@@ -71,7 +72,7 @@ Create the reviewer's account by hand and enter its password only in App Store C
 >
 > To see Voxa Plus: open Profile, then Voxa Plus. Restore purchases, Terms and Privacy are at the bottom of that screen.
 >
-> To delete an account: Profile, then Delete account.
+> To delete an account: Profile, then Delete account. An account made with Sign in with Apple shows Apple's sheet once more, so Voxa can revoke its access.
 
 ## Subscriptions
 
