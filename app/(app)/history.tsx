@@ -16,7 +16,7 @@ import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, spacing } from '@/constants/theme';
+import { palette, spacing, TRANSPARENT_HEADER_HEIGHT } from '@/constants/theme';
 import { useAuth } from '@/lib/auth/AuthContext';
 import type { ConversationHistoryItem } from '@/lib/db/conversations';
 import { getConversationHistory } from '@/lib/db/conversations';
@@ -76,7 +76,7 @@ export default function HistoryScreen() {
   if (!initialized) {
     return (
       <GradientBackground>
-        <View style={[styles.container, { paddingTop: insets.top + spacing.xl }]}>
+        <View style={[styles.container, { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT }]}>
           <ActivityIndicator />
         </View>
       </GradientBackground>
@@ -86,7 +86,7 @@ export default function HistoryScreen() {
   if (!user || !canSync) {
     return (
       <GradientBackground>
-        <View style={[styles.container, { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.lg }]}>
+        <View style={[styles.container, { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.lg }]}>
           <VoxaText variant="caption" style={styles.overline}>
             Practice journal
           </VoxaText>
@@ -128,7 +128,7 @@ export default function HistoryScreen() {
 
   return (
     <GradientBackground>
-      <View style={[styles.container, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}>
+      <View style={[styles.container, { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.lg }]}>
         <VoxaText variant="caption" style={styles.overline}>
           Practice journal
         </VoxaText>
@@ -160,10 +160,10 @@ export default function HistoryScreen() {
               <PolishedEmptyState
                 title="Your practice journal starts here"
                 body="After a completed session, summaries and session notes appear here so you can see what you practiced."
-                footnote="Finish one scenario on the Practice tab, then come back for your first entry."
+                footnote="Finish one scenario in the Library, then come back for your first entry."
                 compact
               />
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable
@@ -212,14 +212,14 @@ export default function HistoryScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   title: {
     marginTop: spacing.xs,
   },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
@@ -248,7 +248,6 @@ const styles = StyleSheet.create({
   },
   cardMeta: {
     marginBottom: spacing.xs,
-    opacity: 0.85,
   },
   cardTitle: {
     color: palette.textPrimary,
@@ -256,20 +255,20 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   openLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
   },
   cardFoot: {
     marginTop: spacing.md,
     paddingTop: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.frostStrong,
+    borderTopColor: palette.line,
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: spacing.md,
   },
   recapBadge: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
   },
   loader: {

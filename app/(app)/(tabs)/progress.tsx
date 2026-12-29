@@ -1,18 +1,22 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AdaptiveDifficultyCard } from '@/components/progress/AdaptiveDifficultyCard';
 import { CoachMemoryCard } from '@/components/progress/CoachMemoryCard';
 import { CorrectionMasterySnapshot } from '@/components/progress/CorrectionMasterySnapshot';
+import { PracticeWeekCard } from '@/components/progress/PracticeWeekCard';
 import { ProgressTrendsSnapshot } from '@/components/progress/ProgressTrendsSnapshot';
 import { WeeklyCoachPlanCard } from '@/components/progress/WeeklyCoachPlanCard';
+import { scenarioIcon } from '@/components/scenario/scenarioIcons';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
+import { BrandHeader } from '@/components/ui/BrandHeader';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { ScreenLoading } from '@/components/ui/ScreenStates';
+import { SettingRow } from '@/components/ui/SettingRow';
+import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import type { LaunchLanguage, ScenarioId } from '@/constants/scenarios';
 import { palette, radii, spacing } from '@/constants/theme';
@@ -20,10 +24,13 @@ import { openScenarioPractice } from '@/lib/ai/openPractice';
 import { useAuth } from '@/lib/auth/AuthContext';
 import {
   getAdaptiveDifficultyData,
+  getCompletedSessionTimes,
+  getConversationHistory,
   getCorrectionMasteryData,
   getProgressTrendData,
   getRecentReviewedConversations,
   type AdaptiveDifficultyData,
+  type ConversationHistoryItem,
 } from '@/lib/db/conversations';
 import { DEFAULT_LAUNCH_LANGUAGE, launchLanguageLabel } from '@/lib/learningPath/display';
 import {
@@ -41,11 +48,13 @@ import {
   type CorrectionMasterySummary,
 } from '@/lib/progress/correctionMastery';
 import { getCoachLevel } from '@/lib/progress/levels';
+import { buildPracticeWeek, type PracticeWeek } from '@/lib/progress/practiceWeek';
 import {
   buildProgressTrends,
   type ProgressTrendSummary,
 } from '@/lib/progress/progressTrends';
 import {
+  getLocalWeekBounds,
   loadWeeklyCoachPlan,
   type WeeklyCoachPlan,
   type WeeklyCoachPlanItem,
@@ -69,6 +78,39 @@ export default function ProgressScreen() {
   const [practiceLevel, setPracticeLevelState] = useState<UserLevel>('intermediate');
   const [progressTrends, setProgressTrends] = useState<ProgressTrendSummary | null>(null);
   const [memoryLanguage, setMemoryLanguage] = useState<LaunchLanguage>(DEFAULT_LAUNCH_LANGUAGE);
+
+  const [practiceWeek, setPracticeWeek] = useState<PracticeWeek | null>(null);
+  const [recentSessions, setRecentSessions] = useState<ConversationHistoryItem[]>([]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      if (!user) {
+        setPracticeWeek(null);
+        setRecentSessions([]);
+        return;
+      }
+
+      void (async () => {
+        try {
+          const { start, end } = getLocalWeekBounds();
+          const [times, history] = await Promise.all([
+            getCompletedSessionTimes(supabase, user.id, start.toISOString(), end.toISOString()),
+            getConversationHistory(supabase, user.id, 12),
+          ]);
+          if (!active) return;
+          setPracticeWeek(buildPracticeWeek(times, start));
+          setRecentSessions(history.filter((item) => item.status === 'completed').slice(0, 3));
+        } catch (error) {
+          console.warn('loadPracticeWeek', error);
+        }
+      })();
+
+      return () => {
+        active = false;
+      };
+    }, [user?.id]),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -169,15 +211,45 @@ export default function ProgressScreen() {
           { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xxl },
         ]}
         showsVerticalScrollIndicator={false}>
-        <VoxaText variant="caption" style={styles.overline}>
-          Your momentum
-        </VoxaText>
-        <VoxaText variant="hero">Keep showing up.</VoxaText>
-        <VoxaText variant="body" style={styles.intro}>
-          Voxa rewards completed practice, not perfect answers. The goal is to make speaking feel more automatic over time.
+        <BrandHeader />
+        <VoxaText variant="hero" accessibilityRole="header" style={styles.headline}>
+          Your progress
         </VoxaText>
 
-        <GlassPanel style={styles.levelCard} intensity={34}>
+        {user && practiceWeek ? (
+          <>
+            <VoxaText variant="lead" style={styles.weekTitle}>
+              This week
+            </VoxaText>
+            <PracticeWeekCard week={practiceWeek} />
+          </>
+        ) : null}
+
+        {user && recentSessions.length > 0 ? (
+          <View style={styles.recent}>
+            <VoxaText variant="title">Recent practice</VoxaText>
+            {recentSessions.map((session) => (
+              <SettingRow
+                key={session.id}
+                icon={scenarioIcon(session.scenario_id)}
+                label={session.scenario_title}
+                onPress={() =>
+                  router.push({
+                    pathname: '/(app)/history/[conversationId]',
+                    params: { conversationId: session.id },
+                  })
+                }
+              />
+            ))}
+            <VoxaButton
+              title="Practice today"
+              onPress={() => router.push('/(app)/(tabs)')}
+              containerStyle={styles.practice}
+            />
+          </View>
+        ) : null}
+
+        <GlassPanel style={styles.levelCard}>
           <View style={styles.levelTop}>
             <View style={styles.levelCopy}>
               <VoxaText variant="caption">Coach stage</VoxaText>
@@ -271,7 +343,7 @@ export default function ProgressScreen() {
         {user && weeklyPlan ? (
           <>
             <VoxaText variant="lead" style={styles.sectionTitle}>
-              This week
+              Your weekly plan
             </VoxaText>
             <WeeklyCoachPlanCard
               plan={weeklyPlan}
@@ -379,17 +451,21 @@ function ProgressPrinciple({ number, title, body }: { number: string; title: str
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
   },
-  overline: {
-    color: palette.cyan,
-    letterSpacing: 1.6,
-    textTransform: 'uppercase',
-    marginBottom: spacing.xs,
+  headline: {
+    marginTop: spacing.md,
   },
-  intro: {
-    marginTop: spacing.sm,
-    maxWidth: 350,
+  weekTitle: {
+    fontWeight: '700',
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  recent: {
+    marginTop: spacing.xl,
+  },
+  practice: {
+    marginTop: spacing.lg,
   },
   levelCard: {
     marginTop: spacing.xl,
@@ -414,24 +490,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    borderColor: palette.selectedLine,
+    backgroundColor: palette.selected,
   },
   xpPillText: {
-    color: palette.cyan,
+    color: palette.selectedAccent,
     fontWeight: '700',
   },
   track: {
     height: 8,
     borderRadius: radii.full,
     overflow: 'hidden',
-    backgroundColor: palette.frostStrong,
+    backgroundColor: palette.line,
     marginTop: spacing.lg,
   },
   fill: {
     height: '100%',
     borderRadius: radii.full,
-    backgroundColor: palette.cyan,
+    backgroundColor: palette.accent,
   },
   levelFootnote: {
     marginTop: spacing.sm,
@@ -467,7 +543,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   principleNumber: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
     width: 24,
   },
@@ -481,7 +557,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: palette.frostStrong,
+    backgroundColor: palette.line,
     marginVertical: spacing.sm,
   },
   syncCard: {

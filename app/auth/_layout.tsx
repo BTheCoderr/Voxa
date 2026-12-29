@@ -7,7 +7,7 @@ export default function AuthDeepLinkLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: palette.void },
+        contentStyle: { backgroundColor: palette.canvas },
         animation: 'fade',
       }}
     />

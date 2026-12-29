@@ -14,7 +14,7 @@ type Props = {
 export function ProgressTrendsSnapshot({ trends, onOpen }: Props) {
   if (!trends.ready) {
     return (
-      <GlassPanel style={styles.card} intensity={34}>
+      <GlassPanel style={styles.card}>
         <VoxaText variant="caption" style={styles.overline}>
           Progress trends
         </VoxaText>
@@ -32,7 +32,7 @@ export function ProgressTrendsSnapshot({ trends, onOpen }: Props) {
   const topItems = trends.items.slice(0, 2);
 
   return (
-    <GlassPanel style={styles.card} intensity={34}>
+    <GlassPanel style={styles.card}>
       <View style={styles.headerRow}>
         <View style={styles.headerCopy}>
           <VoxaText variant="caption" style={styles.overline}>
@@ -91,31 +91,31 @@ const styles = StyleSheet.create({
   },
   headerCopy: { flex: 1 },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: spacing.xs,
   },
   summary: { marginTop: spacing.sm },
-  footnote: { marginTop: spacing.md, opacity: 0.8 },
+  footnote: { marginTop: spacing.md },
   windowPill: {
     borderRadius: radii.full,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    borderColor: palette.selectedLine,
+    backgroundColor: palette.selected,
   },
-  windowText: { color: palette.cyan, fontWeight: '700' },
+  windowText: { color: palette.selectedAccent, fontWeight: '700' },
   items: { marginTop: spacing.lg, gap: spacing.md },
   item: {
     paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.frostStrong,
+    borderTopColor: palette.line,
     gap: 3,
   },
   itemLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
     fontWeight: '700',

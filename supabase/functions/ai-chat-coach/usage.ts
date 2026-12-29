@@ -21,7 +21,9 @@ export function getBearerToken(req: Request): string | null {
   return token || null;
 }
 
-export async function resolveUserId(req: Request): Promise<string | null> {
+export type CoachUser = { id: string; isGuest: boolean };
+
+export async function resolveUser(req: Request): Promise<CoachUser | null> {
   const token = getBearerToken(req);
   if (!token) return null;
 
@@ -36,7 +38,7 @@ export async function resolveUserId(req: Request): Promise<string | null> {
 
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) return null;
-  return data.user.id;
+  return { id: data.user.id, isGuest: data.user.is_anonymous === true };
 }
 
 export function getServiceAdmin(): SupabaseClient | null {

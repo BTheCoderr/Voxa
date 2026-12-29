@@ -7,6 +7,8 @@
  *   ELEVENLABS_DEFAULT_VOICE_ID — optional (default Rachel premade voice)
  *   TTS_DAILY_REQUEST_LIMIT — optional per-user requests per UTC day (default 60)
  *   TTS_DAILY_CHAR_LIMIT    — optional per-user characters per UTC day (default 15000)
+ *   GUEST_TTS_DAILY_REQUEST_LIMIT / GUEST_TTS_DAILY_CHAR_LIMIT — optional, for people without
+ *                             an account yet (default 15 requests, 4000 characters)
  *
  * GET ?health=1 — safe status (no keys exposed)
  * POST { "text": "Voice test" } — minimal test (scenarioId/learningPath optional)
@@ -19,8 +21,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 import {
   consumeTtsQuota,
+  DEFAULT_GUEST_TTS_DAILY_CHAR_LIMIT,
+  DEFAULT_GUEST_TTS_DAILY_REQUEST_LIMIT,
   DEFAULT_TTS_DAILY_CHAR_LIMIT,
   DEFAULT_TTS_DAILY_REQUEST_LIMIT,
+  ttsLimitsFor,
 } from "./quota.ts";
 
 function envInt(name: string, fallback: number): number {
@@ -28,7 +33,9 @@ function envInt(name: string, fallback: number): number {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
-async function reserveTtsQuota(userId: string, chars: number) {
+type TtsUser = { id: string; isGuest: boolean };
+
+async function reserveTtsQuota(user: TtsUser, chars: number) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")?.trim();
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim();
   if (!supabaseUrl || !serviceRoleKey) return "unavailable" as const;
@@ -39,11 +46,16 @@ async function reserveTtsQuota(userId: string, chars: number) {
     const { data, error } = await admin.rpc("consume_tts_quota", args);
     return { data, error };
   }, {
-    userId,
+    userId: user.id,
     usageDate: new Date().toISOString().slice(0, 10),
     chars,
-    maxRequests: envInt("TTS_DAILY_REQUEST_LIMIT", DEFAULT_TTS_DAILY_REQUEST_LIMIT),
-    maxChars: envInt("TTS_DAILY_CHAR_LIMIT", DEFAULT_TTS_DAILY_CHAR_LIMIT),
+    ...ttsLimitsFor(user.isGuest, {
+      maxRequests: envInt("TTS_DAILY_REQUEST_LIMIT", DEFAULT_TTS_DAILY_REQUEST_LIMIT),
+      maxChars: envInt("TTS_DAILY_CHAR_LIMIT", DEFAULT_TTS_DAILY_CHAR_LIMIT),
+    }, {
+      maxRequests: envInt("GUEST_TTS_DAILY_REQUEST_LIMIT", DEFAULT_GUEST_TTS_DAILY_REQUEST_LIMIT),
+      maxChars: envInt("GUEST_TTS_DAILY_CHAR_LIMIT", DEFAULT_GUEST_TTS_DAILY_CHAR_LIMIT),
+    }),
   });
 }
 
@@ -98,7 +110,7 @@ function safeKeyPrefix(key: string): string {
   return `${trimmed.slice(0, 3)}***`;
 }
 
-async function resolveUserId(req: Request): Promise<string | null> {
+async function resolveUser(req: Request): Promise<TtsUser | null> {
   const raw = req.headers.get("Authorization")?.trim();
   if (!raw?.toLowerCase().startsWith("bearer ")) return null;
   const token = raw.slice(7).trim();
@@ -112,7 +124,8 @@ async function resolveUserId(req: Request): Promise<string | null> {
   });
   try {
     const { data, error } = await client.auth.getUser();
-    return error || !data.user ? null : data.user.id;
+    if (error || !data.user) return null;
+    return { id: data.user.id, isGuest: data.user.is_anonymous === true };
   } catch {
     return null;
   }
@@ -278,8 +291,8 @@ Deno.serve(async (req) => {
     return errorResponse("Method not allowed", 405, "method_not_allowed");
   }
 
-  const userId = await resolveUserId(req);
-  if (!userId) {
+  const user = await resolveUser(req);
+  if (!user) {
     return errorResponse("Sign in required. Please sign in again.", 401, "unauthorized");
   }
 
@@ -301,7 +314,7 @@ Deno.serve(async (req) => {
     return errorResponse("Could not read request body", 400, "invalid_body");
   }
 
-  const quota = await reserveTtsQuota(userId, body.text.length);
+  const quota = await reserveTtsQuota(user, body.text.length);
   if (quota === "limited") {
     return errorResponse(
       "You've reached today's voice playback limit. Try again tomorrow.",

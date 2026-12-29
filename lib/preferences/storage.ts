@@ -13,6 +13,10 @@ export const DEFAULT_USER_LEVEL: UserLevel = 'intermediate';
 const VALID_LANGUAGES = new Set<LaunchLanguage>(['english_business', 'spanish', 'mandarin']);
 const VALID_LEVELS = new Set<UserLevel>(['beginner', 'intermediate', 'advanced']);
 
+export function isUserLevel(value: unknown): value is UserLevel {
+  return typeof value === 'string' && VALID_LEVELS.has(value as UserLevel);
+}
+
 type StoredPracticeLevels = Partial<Record<LaunchLanguage, UserLevel>>;
 
 export async function getPreferredLanguage(): Promise<LaunchLanguage | null> {
@@ -46,9 +50,14 @@ async function getStoredPracticeLevels(): Promise<StoredPracticeLevels> {
   }
 }
 
-export async function getPreferredLevel(language: LaunchLanguage): Promise<UserLevel> {
+/** The level the learner chose for this language, or null when they never chose one. */
+export async function getStoredLevel(language: LaunchLanguage): Promise<UserLevel | null> {
   const levels = await getStoredPracticeLevels();
-  return levels[language] ?? DEFAULT_USER_LEVEL;
+  return levels[language] ?? null;
+}
+
+export async function getPreferredLevel(language: LaunchLanguage): Promise<UserLevel> {
+  return (await getStoredLevel(language)) ?? DEFAULT_USER_LEVEL;
 }
 
 export async function setPreferredLevel(

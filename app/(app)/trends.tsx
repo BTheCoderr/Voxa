@@ -1,7 +1,6 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LanguagePathPicker } from '@/components/practice/LanguagePathPicker';
@@ -11,7 +10,7 @@ import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import type { LaunchLanguage } from '@/constants/scenarios';
-import { palette, radii, spacing } from '@/constants/theme';
+import { palette, radii, spacing, TRANSPARENT_HEADER_HEIGHT } from '@/constants/theme';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { getProgressTrendData } from '@/lib/db/conversations';
 import { DEFAULT_LAUNCH_LANGUAGE, launchLanguageLabel } from '@/lib/learningPath/display';
@@ -79,7 +78,7 @@ export default function TrendsScreen() {
     return (
       <GradientBackground>
         <View style={styles.center}>
-          <ActivityIndicator color={palette.cyan} />
+          <ActivityIndicator color={palette.accent} />
         </View>
       </GradientBackground>
     );
@@ -88,7 +87,7 @@ export default function TrendsScreen() {
   if (!user) {
     return (
       <GradientBackground>
-        <View style={[styles.center, { paddingHorizontal: spacing.xl }]}>
+        <View style={[styles.center, { paddingHorizontal: spacing.lg }]}>
           <VoxaText variant="title">Sign in to see your trends.</VoxaText>
           <VoxaText variant="muted" style={styles.centerCopy}>
             Progress Trends compares completed practice history, so it needs synced sessions.
@@ -107,7 +106,7 @@ export default function TrendsScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.container,
-          { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xxl },
+          { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.xxl },
         ]}
         showsVerticalScrollIndicator={false}>
         <VoxaText variant="caption" style={styles.overline}>
@@ -135,7 +134,7 @@ export default function TrendsScreen() {
 
         {loading ? (
           <View style={styles.loading}>
-            <ActivityIndicator color={palette.cyan} />
+            <ActivityIndicator color={palette.accent} />
             <VoxaText variant="muted">Comparing recent and earlier practice…</VoxaText>
           </View>
         ) : null}
@@ -153,7 +152,7 @@ export default function TrendsScreen() {
 
         {!loading && !error && trends ? (
           <>
-            <GlassPanel style={styles.summaryCard} intensity={34}>
+            <GlassPanel style={styles.summaryCard}>
               <VoxaText variant="caption" style={styles.summaryOverline}>
                 Comparison window
               </VoxaText>
@@ -253,7 +252,7 @@ export default function TrendsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: spacing.xl },
+  container: { paddingHorizontal: spacing.lg },
   center: {
     flex: 1,
     justifyContent: 'center',
@@ -262,7 +261,7 @@ const styles = StyleSheet.create({
   },
   centerCopy: { textAlign: 'center', maxWidth: 330 },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     letterSpacing: 1.5,
     textTransform: 'uppercase',
     marginBottom: spacing.xs,
@@ -287,7 +286,7 @@ const styles = StyleSheet.create({
   retry: { marginTop: spacing.md },
   summaryCard: { marginTop: spacing.xl, borderRadius: radii.xl },
   summaryOverline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: spacing.xs,
@@ -299,8 +298,8 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderColor: palette.line,
+    backgroundColor: palette.fill,
   },
   windowValue: { color: palette.textPrimary, fontWeight: '800' },
   emptyCard: { marginTop: spacing.lg },
@@ -308,7 +307,7 @@ const styles = StyleSheet.create({
   trendList: { marginTop: spacing.xl, gap: spacing.md },
   trendCard: { borderRadius: radii.lg },
   itemLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.7,
     fontWeight: '700',
@@ -321,14 +320,14 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderColor: palette.line,
+    backgroundColor: palette.fill,
   },
   compareLabel: {
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginBottom: 2,
   },
-  recentValue: { color: palette.cyan },
+  recentValue: { color: palette.accent },
   methodCard: { marginTop: spacing.xl, borderRadius: radii.lg },
 });

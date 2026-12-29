@@ -19,7 +19,7 @@ export function CorrectionMasterySnapshot({ mastery, onOpen }: Props) {
     null;
 
   return (
-    <GlassPanel style={styles.card} intensity={34}>
+    <GlassPanel style={styles.card}>
       <View style={styles.topRow}>
         <View style={styles.copy}>
           <VoxaText variant="caption" style={styles.overline}>
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 1.2,
     marginBottom: spacing.xs,
@@ -108,11 +108,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    borderColor: palette.selectedLine,
+    backgroundColor: palette.selected,
   },
   countText: {
-    color: palette.cyan,
+    color: palette.selectedAccent,
     fontWeight: '800',
   },
   summary: {
@@ -128,8 +128,8 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderColor: palette.line,
+    backgroundColor: palette.fill,
   },
   metricValue: {
     color: palette.textPrimary,
@@ -139,11 +139,11 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.frostStrong,
+    borderTopColor: palette.line,
     gap: 3,
   },
   patternLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.7,
     fontWeight: '700',

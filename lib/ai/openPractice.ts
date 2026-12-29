@@ -7,6 +7,8 @@ import { toApiLearningPath } from '@/lib/realtime/learningPath';
 export type PracticeFocusOptions = {
   focus?: string;
   mission?: string;
+  /** Completes this guided lesson when the text session is finished. */
+  lessonId?: string;
 };
 
 /** Opens text or voice practice based on EXPO_PUBLIC_AI_MODE. */
@@ -26,7 +28,10 @@ export function openScenarioPractice(
   if (isTextPracticeMode()) {
     router.push({
       pathname: '/(app)/text-practice/[scenarioId]',
-      params: sharedParams,
+      params: {
+        ...sharedParams,
+        ...(options.lessonId ? { lessonId: options.lessonId } : {}),
+      },
     });
     return;
   }

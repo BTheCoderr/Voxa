@@ -1,0 +1,36 @@
+export type PlannedReminder = { date: Date; title: string; body: string };
+
+const HOUR = 18;
+const MINUTE = 30;
+
+/** Days after the last visit. Then Voxa goes quiet instead of nagging someone who left. */
+const SCHEDULE = [
+  {
+    day: 0,
+    title: 'One short conversation',
+    body: 'A few minutes of practice keeps your rhythm moving.',
+  },
+  {
+    day: 2,
+    title: 'Ready for a quick practice?',
+    body: 'Pick one conversation and rehearse it before it matters.',
+  },
+  {
+    day: 6,
+    title: 'Easy comeback',
+    body: 'No catching up needed. One conversation is enough.',
+  },
+];
+
+/** Early evening where the person is, starting tomorrow when today is already done or too late. */
+export function planReminders(practicedToday: boolean, now = new Date()): PlannedReminder[] {
+  const first = new Date(now);
+  first.setHours(HOUR, MINUTE, 0, 0);
+  if (practicedToday || first <= now) first.setDate(first.getDate() + 1);
+
+  return SCHEDULE.map(({ day, title, body }) => {
+    const date = new Date(first);
+    date.setDate(date.getDate() + day);
+    return { date, title, body };
+  });
+}

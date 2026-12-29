@@ -1,0 +1,3 @@
+-- Production records this version with no SQL, so what it ran (if anything) is unknown.
+-- The file exists so the repository's history matches production's. It must not add schema:
+-- `ai_coach_usage` itself is created in 20260612140000.

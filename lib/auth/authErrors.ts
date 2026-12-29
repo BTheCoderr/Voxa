@@ -26,6 +26,7 @@ export function formatAuthError(error: AuthError, mode: 'sign_in' | 'sign_up'): 
 
   if (
     code === 'user_already_exists' ||
+    code === 'email_exists' ||
     code === 'user_already_registered' ||
     msg.includes('user already registered')
   ) {

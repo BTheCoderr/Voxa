@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { spacing } from '@/constants/theme';
+import { spacing, TRANSPARENT_HEADER_HEIGHT } from '@/constants/theme';
 
 export default function PrivacyScreen() {
   const insets = useSafeAreaInsets();
@@ -13,7 +13,7 @@ export default function PrivacyScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.body,
-          { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl },
+          { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.xl },
         ]}>
         <VoxaText variant="title">Privacy</VoxaText>
         <VoxaText variant="body" style={styles.p}>
@@ -51,6 +51,12 @@ export default function PrivacyScreen() {
           purchase infrastructure. Those providers may process the data needed to deliver their
           part of the service under their own policies and agreements.
         </VoxaText>
+        <VoxaText variant="body" style={styles.p}>
+          Voxa asks for your permission before it sends practice content to an AI company. Groq or
+          Google (Gemini) receive what you type and voice-session transcripts, OpenAI receives your
+          voice during live sessions, and ElevenLabs receives the text you ask to hear. You can
+          withdraw permission at any time in Profile → Share practice with AI.
+        </VoxaText>
 
         <VoxaText variant="lead" style={styles.h2}>
           Analytics and purchases
@@ -85,11 +91,10 @@ export default function PrivacyScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   p: {
-    opacity: 0.92,
     lineHeight: 22,
   },
   h2: {

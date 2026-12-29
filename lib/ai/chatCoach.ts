@@ -1,3 +1,4 @@
+import { AiConsentRequiredError, assertAiConsent } from '@/lib/ai/consent';
 import { env } from '@/lib/env';
 import { isCoachSkillTag } from '@/lib/progress/coachSkills';
 import type {
@@ -6,6 +7,20 @@ import type {
   ChatCoachResponse,
   SessionCoachReview,
 } from '@/lib/ai/providers/types';
+
+/** Longer than the server needs to try both AI providers. */
+const REQUEST_TIMEOUT_MS = 60_000;
+
+/** `reason` is safe for analytics: it never holds what the person wrote. */
+export class CoachRequestError extends Error {
+  readonly reason: string;
+
+  constructor(message: string, reason: string) {
+    super(message);
+    this.name = 'CoachRequestError';
+    this.reason = reason;
+  }
+}
 
 type ErrorBody = { error?: string; code?: string };
 
@@ -35,13 +50,32 @@ export async function fetchChatCoachReply(
     headers.apikey = env.supabaseAnonKey;
   }
 
-  const res = await fetch(env.aiChatCoachUrl, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(input),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let res: Response;
+  let raw: string;
+  try {
+    await assertAiConsent();
+    res = await fetch(env.aiChatCoachUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(input),
+      signal: controller.signal,
+    });
+    raw = await res.text();
+  } catch (e) {
+    if (e instanceof AiConsentRequiredError) throw e;
+    if (controller.signal.aborted) {
+      throw new CoachRequestError('The AI coach took too long to answer. Try again.', 'timeout');
+    }
+    throw new CoachRequestError(
+      'Could not reach the AI coach. Check your connection and try again.',
+      'network',
+    );
+  } finally {
+    clearTimeout(timer);
+  }
 
-  const raw = await res.text();
   let json: Record<string, unknown> | undefined;
   try {
     json = raw ? (JSON.parse(raw) as Record<string, unknown>) : undefined;
@@ -53,27 +87,29 @@ export async function fetchChatCoachReply(
     const err = json as ErrorBody | undefined;
     const code = typeof err?.code === 'string' ? err.code : undefined;
 
+    const reason = code ?? `http_${res.status}`;
+
     if (res.status === 401 || res.status === 403) {
-      throw new Error('Please sign in again.');
+      throw new CoachRequestError('Please sign in again.', reason);
     }
     if (code === 'invalid_payload' || code === 'invalid_body') {
-      throw new Error('Could not send your message. Try again.');
+      throw new CoachRequestError('Could not send your message. Try again.', reason);
     }
     if (code === 'provider_error' || res.status === 502 || res.status === 503 || res.status === 504) {
-      throw new Error('The AI coach is temporarily unavailable. Try again in a moment.');
+      throw new CoachRequestError('The AI coach is temporarily unavailable. Try again in a moment.', reason);
     }
     if (res.status === 429) {
-      if (code === 'ai_daily_limit' && typeof err?.error === 'string') {
-        throw new Error(err.error);
+      if ((code === 'ai_daily_limit' || code === 'ai_capacity') && typeof err?.error === 'string') {
+        throw new CoachRequestError(err.error, reason);
       }
-      throw new Error('The AI coach is busy. Wait a few seconds and try again.');
+      throw new CoachRequestError('The AI coach is busy. Wait a few seconds and try again.', reason);
     }
 
-    throw new Error('Could not reach the AI coach. Check your connection and try again.');
+    throw new CoachRequestError('Could not reach the AI coach. Check your connection and try again.', reason);
   }
 
   if (!json) {
-    throw new Error('Empty response from ai-chat-coach function.');
+    throw new CoachRequestError('Empty response from ai-chat-coach function.', 'empty_response');
   }
 
   const reply = json.reply;
@@ -85,7 +121,7 @@ export async function fetchChatCoachReply(
       : null;
 
   if (typeof reply !== 'string' || !reply) {
-    throw new Error('Response missing `reply`.');
+    throw new CoachRequestError('Response missing `reply`.', 'invalid_response');
   }
 
   const parsedCorrections = Array.isArray(corrections)

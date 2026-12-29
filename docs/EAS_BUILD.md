@@ -172,7 +172,7 @@ Optional:
 |--------|------------|
 | **App icons** | `icon.png` and Android `adaptiveIcon.foregroundImage` must be **square** (e.g. 1024×1024). `expo-doctor` fails if they are not. |
 | **Expo Go** | Voice uses **custom native code** — use **development** or **production** EAS builds, not Expo Go. |
-| **Plugin not applied** | `app.json` must list `@edkimmel/expo-audio-stream/app.plugin.js` and `expo-audio`. Run a **clean** EAS build after changing plugins. |
+| **Plugin not applied** | `app.json` must list `expo-audio` with `enableBackgroundPlayback: false`, because the plugin turns background audio on by default. Do not list the `@edkimmel/expo-audio-stream` plugin: it declares iOS background audio, which Voxa does not use. Its native module still autolinks. Run a **clean** EAS build after changing plugins. |
 | **iOS mic denied** | `NSMicrophoneUsageDescription` is set in `app.json`. User must tap **Allow**; if blocked, reset **Settings → Privacy → Microphone**. |
 | **Simulator** | **development** profile sets `simulator: false` for iOS — use a **real device** for mic / Realtime. |
 | **Stale prebuild** | If you ever run `expo prebuild` locally, don’t mix ad-hoc `ios/` edits with EAS unless you commit the `ios` folder; this repo is **managed** workflow-friendly. |

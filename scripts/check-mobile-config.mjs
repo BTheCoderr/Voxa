@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
 const app = JSON.parse(fs.readFileSync(new URL('../app.json', import.meta.url), 'utf8'));
@@ -44,7 +45,6 @@ for (const requiredPlugin of [
   'expo-router',
   'expo-secure-store',
   'expo-audio',
-  '@edkimmel/expo-audio-stream/app.plugin.js',
   'expo-asset',
 ]) {
   requireValue(
@@ -54,6 +54,34 @@ for (const requiredPlugin of [
     `Missing required Expo plugin: ${requiredPlugin}`,
   );
 }
+
+// Voxa only plays and records audio while it is open. Declaring background audio without using it
+// is an App Review rejection reason, and this plugin adds the mode. The native module still autolinks.
+const hasPlugin = (name) =>
+  plugins.some((plugin) => (Array.isArray(plugin) ? plugin[0] : plugin).startsWith(name));
+requireValue(
+  !hasPlugin('@edkimmel/expo-audio-stream'),
+  'Do not list the @edkimmel/expo-audio-stream plugin: it declares iOS background audio.',
+);
+// Plugins can add settings app.json never mentions (expo-audio turns background playback on by
+// default), so check what a build would generate.
+const generated = JSON.parse(
+  execFileSync('npx', ['--no-install', 'expo', 'config', '--type', 'introspect', '--json'], {
+    cwd: new URL('..', import.meta.url),
+    encoding: 'utf8',
+    env: { ...process.env, EXPO_NO_TELEMETRY: '1' },
+  }),
+);
+const generatedIos = generated._internal?.modResults?.ios?.infoPlist;
+requireValue(Boolean(generatedIos), 'Could not read the generated iOS settings.');
+requireValue(
+  !(generatedIos?.UIBackgroundModes ?? []).includes('audio'),
+  'iOS background audio must stay off. Check the expo-audio plugin options and ios.infoPlist.',
+);
+requireValue(
+  !(generated.android?.permissions ?? []).some((p) => p.startsWith('android.permission.FOREGROUND_SERVICE')),
+  'Android background audio must stay off. Check the expo-audio plugin options.',
+);
 
 requireValue(
   expo.runtimeVersion?.policy === 'appVersion',

@@ -1,12 +1,17 @@
 import type { Session, User } from '@supabase/supabase-js';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
+import { setAiConsent } from '@/lib/ai/consent';
+import { restoreSession } from '@/lib/auth/restoreSession';
 import { env } from '@/lib/env';
+import { syncLessons } from '@/lib/lessons/sync';
 import { logInRevenueCat, logOutRevenueCat } from '@/lib/purchases/revenuecat';
 import { supabase } from '@/lib/supabase/client';
 
 type AuthContextValue = {
   initialized: boolean;
+  /** A saved login is waiting for a connection. `user` is null until it is confirmed. */
+  reconnecting: boolean;
   session: Session | null;
   user: User | null;
   signOut: () => Promise<void>;
@@ -16,31 +21,32 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [initialized, setInitialized] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
 
   useEffect(() => {
-    let active = true;
-
     if (!env.supabaseConfigured) {
       setSession(null);
       setInitialized(true);
-      return () => {
-        active = false;
-      };
+      return;
     }
 
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session ?? null);
-      setInitialized(true);
-    });
+    const cancelRestore = restoreSession(
+      () => supabase.auth.getSession(),
+      (restored) => {
+        if (restored.session) setSession(restored.session);
+        setReconnecting(restored.reconnecting);
+        setInitialized(true);
+      },
+    );
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
+      if (next) setReconnecting(false);
     });
 
     return () => {
-      active = false;
+      cancelRestore();
       sub.subscription.unsubscribe();
     };
   }, []);
@@ -50,24 +56,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const id = session?.user?.id;
     if (id) {
       void logInRevenueCat(id);
-    } else {
+      void syncLessons(supabase, id).catch((e) => console.warn('syncLessons', e));
+    } else if (!reconnecting) {
       void logOutRevenueCat();
     }
-  }, [initialized, session?.user?.id]);
+  }, [initialized, reconnecting, session?.user?.id]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       initialized,
+      reconnecting: reconnecting && !session,
       session,
       user: session?.user ?? null,
       signOut: async () => {
         if (env.supabaseConfigured) {
           await logOutRevenueCat();
           await supabase.auth.signOut();
+          // The next person to sign in on this device answers for themselves.
+          await setAiConsent(false);
         }
       },
     }),
-    [initialized, session],
+    [initialized, reconnecting, session],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,7 +1,6 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LanguagePathPicker } from '@/components/practice/LanguagePathPicker';
@@ -11,7 +10,7 @@ import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import type { LaunchLanguage } from '@/constants/scenarios';
-import { palette, radii, spacing } from '@/constants/theme';
+import { palette, radii, spacing, TRANSPARENT_HEADER_HEIGHT } from '@/constants/theme';
 import { openScenarioPractice } from '@/lib/ai/openPractice';
 import { trackEvent } from '@/lib/analytics/track';
 import { useAuth } from '@/lib/auth/AuthContext';
@@ -136,7 +135,7 @@ export default function CorrectionMasteryScreen() {
     return (
       <GradientBackground>
         <View style={styles.center}>
-          <ActivityIndicator color={palette.cyan} />
+          <ActivityIndicator color={palette.accent} />
         </View>
       </GradientBackground>
     );
@@ -145,7 +144,7 @@ export default function CorrectionMasteryScreen() {
   if (!user) {
     return (
       <GradientBackground>
-        <View style={[styles.center, { paddingHorizontal: spacing.xl }]}>
+        <View style={[styles.center, { paddingHorizontal: spacing.lg }]}>
           <VoxaText variant="title">Sign in to build mastery.</VoxaText>
           <VoxaText variant="muted" style={styles.centerCopy}>
             Correction Mastery compares your saved coaching notes across sessions, so it needs synced practice history.
@@ -164,7 +163,7 @@ export default function CorrectionMasteryScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.container,
-          { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xxl },
+          { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.xxl },
         ]}
         showsVerticalScrollIndicator={false}>
         <VoxaText variant="caption" style={styles.overline}>
@@ -188,7 +187,7 @@ export default function CorrectionMasteryScreen() {
 
         {loading ? (
           <View style={styles.loading}>
-            <ActivityIndicator color={palette.cyan} />
+            <ActivityIndicator color={palette.accent} />
             <VoxaText variant="muted">Reading your correction history…</VoxaText>
           </View>
         ) : null}
@@ -206,7 +205,7 @@ export default function CorrectionMasteryScreen() {
 
         {!loading && !error && mastery ? (
           <>
-            <GlassPanel style={styles.summaryCard} intensity={34}>
+            <GlassPanel style={styles.summaryCard}>
               <VoxaText variant="caption" style={styles.summaryOverline}>
                 Your correction pattern
               </VoxaText>
@@ -385,7 +384,7 @@ function Metric({ label, value }: { label: string; value: number }) {
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
   },
   center: {
     flex: 1,
@@ -398,7 +397,7 @@ const styles = StyleSheet.create({
     maxWidth: 330,
   },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     letterSpacing: 1.5,
     textTransform: 'uppercase',
     marginBottom: spacing.xs,
@@ -436,7 +435,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
   },
   summaryOverline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.9,
     marginBottom: spacing.xs,
@@ -454,8 +453,8 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderColor: palette.line,
+    backgroundColor: palette.fill,
   },
   metricValue: {
     color: palette.textPrimary,
@@ -491,7 +490,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   statusLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.7,
     fontWeight: '700',
@@ -506,8 +505,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderColor: palette.line,
+    backgroundColor: palette.fill,
   },
   sessionPillText: {
     fontWeight: '700',
@@ -531,13 +530,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     padding: spacing.sm,
     borderRadius: radii.md,
-    backgroundColor: palette.frost,
+    backgroundColor: palette.fill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
+    borderColor: palette.line,
     gap: 3,
   },
   evidenceLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.6,

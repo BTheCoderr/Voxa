@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
-import { VoiceWaveDecoration } from '@/components/marketing/VoiceWaveDecoration';
 import { GlassPanel } from '@/components/ui/GlassPanel';
+import { VoiceWave } from '@/components/ui/VoiceWave';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { spacing } from '@/constants/theme';
 
@@ -9,7 +9,7 @@ import { spacing } from '@/constants/theme';
 export function ScreenshotMarketingBanner() {
   return (
     <GlassPanel style={styles.wrap}>
-      <VoiceWaveDecoration compact />
+      <VoiceWave style={styles.wave} />
       <VoxaText variant="lead" style={styles.headline}>
         Your voice. Realistic scenarios.
       </VoxaText>
@@ -21,6 +21,9 @@ export function ScreenshotMarketingBanner() {
 }
 
 const styles = StyleSheet.create({
+  wave: {
+    width: '72%',
+  },
   wrap: {
     marginBottom: spacing.lg,
     gap: spacing.sm,
@@ -32,7 +35,6 @@ const styles = StyleSheet.create({
   },
   note: {
     textAlign: 'center',
-    opacity: 0.5,
     lineHeight: 18,
   },
 });

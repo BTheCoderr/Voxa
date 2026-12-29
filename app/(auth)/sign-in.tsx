@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
@@ -15,12 +15,14 @@ import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, spacing } from '@/constants/theme';
+import { TRANSPARENT_HEADER_HEIGHT, palette, radii, spacing } from '@/constants/theme';
 import { formatAuthError, validateEmail, validatePassword } from '@/lib/auth/authErrors';
 import {
   getAuthMagicLinkRedirectUrl,
   getPasswordRecoveryRedirectUrl,
 } from '@/lib/auth/magicLinkRedirect';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { isGuest } from '@/lib/auth/guest';
 import { trackEvent } from '@/lib/analytics/track';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase/client';
@@ -29,7 +31,9 @@ type AuthMode = 'sign_in' | 'sign_up';
 
 export default function SignInScreen() {
   const insets = useSafeAreaInsets();
-  const [mode, setMode] = useState<AuthMode>('sign_in');
+  const params = useLocalSearchParams<{ mode?: string }>();
+  const { user } = useAuth();
+  const [mode, setMode] = useState<AuthMode>(params.mode === 'sign_up' ? 'sign_up' : 'sign_in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -82,7 +86,29 @@ export default function SignInScreen() {
         return;
       }
 
-      trackEvent('sign_up_started', { method: 'password' });
+      const guest = isGuest(user);
+      trackEvent('sign_up_started', { method: 'password', guest });
+      if (guest) {
+        // Adds a login to the temporary account, so the first practice is kept.
+        const { data: updated, error: updateError } = await supabase.auth.updateUser(
+          { email: trimmedEmail, password },
+          { emailRedirectTo: getAuthMagicLinkRedirectUrl() },
+        );
+        if (updateError) {
+          setFieldError(formatAuthError(updateError, 'sign_up'));
+          return;
+        }
+        const confirmed = !isGuest(updated.user);
+        trackEvent('sign_up_completed', { method: 'password', confirmed, guest });
+        if (confirmed) {
+          await supabase.auth.refreshSession();
+          router.replace('/');
+        } else {
+          Alert.alert('Check your email', 'Open the confirmation link on this phone to finish your account.');
+        }
+        return;
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: trimmedEmail,
         password,
@@ -194,7 +220,7 @@ export default function SignInScreen() {
         style={styles.flex}
         behavior={Platform.select({ ios: 'padding', android: undefined })}
         keyboardVerticalOffset={insets.top + 8}>
-        <View style={[styles.wrap, { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.lg }]}>
+        <View style={[styles.wrap, { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.lg }]}>
           <VoxaText variant="title">{isSignIn ? 'Sign in' : 'Create account'}</VoxaText>
           <VoxaText variant="body">
             {isSignIn
@@ -278,7 +304,8 @@ export default function SignInScreen() {
 
           <VoxaButton
             title={primaryLabel}
-            disabled={busy || !email.trim() || !password || !env.supabaseConfigured}
+            loading={busy}
+            disabled={ !email.trim() || !password || !env.supabaseConfigured}
             onPress={() => void handlePasswordAuth()}
           />
 
@@ -315,12 +342,11 @@ const styles = StyleSheet.create({
   },
   wrap: {
     flex: 1,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   warn: {
-    color: palette.cyan,
-    opacity: 0.95,
+    color: palette.accent,
   },
   modeRow: {
     flexDirection: 'row',
@@ -331,29 +357,31 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    minHeight: 48,
+    justifyContent: 'center',
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: palette.controlLine,
+    backgroundColor: palette.fill,
     alignItems: 'center',
   },
   modeChipActive: {
-    borderColor: palette.cyan,
-    backgroundColor: 'rgba(56, 217, 255, 0.12)',
+    borderColor: palette.selectedAccent,
+    backgroundColor: palette.selected,
   },
   modeLabel: {
     color: palette.textMuted,
   },
   modeLabelActive: {
-    color: palette.textPrimary,
+    color: palette.onSelected,
   },
   input: {
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderWidth: 1,
+    borderColor: palette.controlLine,
+    backgroundColor: palette.fill,
     color: palette.textPrimary,
     fontSize: 16,
   },
@@ -371,7 +399,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   forgotPasswordLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
   },
   altToggle: {

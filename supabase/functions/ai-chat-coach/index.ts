@@ -1,13 +1,16 @@
 /**
- * Voxa — Text AI coach (Groq primary, Gemini fallback). Keys are server-side only.
+ * Voxa — Text AI coach (Groq, with a second Groq model as backup; Gemini optional). Keys are server-side only.
  *
  * Secrets (Supabase Dashboard → Edge Functions → Secrets):
  *   VOXA_AI_PROVIDER  — "groq" (default) | "gemini"
+ *   GROQ_BACKUP_MODEL — optional, tried when GROQ_MODEL fails (default in models.ts)
+ *   GEMINI_BACKUP_ENABLED — "true" also lets Gemini answer when Groq fails (default off)
  *   GROQ_API_KEY        — primary when provider is groq (default)
  *   GEMINI_API_KEY      — fallback when groq fails; primary when provider is gemini
- *   GROQ_MODEL          — optional (default llama-3.1-8b-instant)
- *   GEMINI_MODEL        — optional (default gemini-2.0-flash-lite)
+ *   GROQ_MODEL          — optional (default in models.ts)
+ *   GEMINI_MODEL        — optional (default in models.ts)
  *   AI_DAILY_MESSAGE_LIMIT — optional (default 20)
+ *   GUEST_DAILY_MESSAGE_LIMIT — optional (default 12, for people without an account yet)
  *   AI_DAILY_SESSION_LIMIT — optional (default 5; sessions *started* per UTC day)
  *   AI_MAX_INPUT_CHARS     — optional (default 1500)
  *   AI_MAX_OUTPUT_TOKENS   — optional (default 1024)
@@ -20,6 +23,15 @@ import { callGeminiCoach } from "./providers/gemini.ts";
 import { callGroqCoach } from "./providers/groq.ts";
 import type { ChatCoachResponse } from "./providers/types.ts";
 import {
+  diagnosticsFlags,
+  normalizeProviderSecret,
+  normalizeProviderSecretOrThrow,
+  providerSecretHealth,
+} from "./envNormalize.ts";
+import { DEFAULT_GUEST_DAILY_MESSAGE_LIMIT, GUEST_LIMIT_MESSAGE, messageLimitFor } from "./guestLimit.ts";
+import { type Attempt, planAttempts, type Provider } from "./models.ts";
+import { capacityMessage, classifyProviderFailure, shouldFallbackToSecondary } from "./providerErrors.ts";
+import {
   AI_DAILY_LIMIT_MESSAGE,
   envInt,
   getCompletedSessionsToday,
@@ -28,12 +40,13 @@ import {
   incrementDailyMessageCount,
   incrementDailySessionCount,
   isNewSessionStart,
-  resolveUserId,
+  resolveUser,
 } from "./usage.ts";
 
 const LEARNING_PATHS = new Set(["business_english", "spanish", "mandarin"]);
 const USER_LEVELS = new Set(["beginner", "intermediate", "advanced"]);
-const COACH_TIMEOUT_MS = 25_000;
+/** Per model. The app waits 60s, so up to three models have to fit inside that. */
+const COACH_TIMEOUT_MS = 18_000;
 const DEFAULT_AI_DAILY_MESSAGE_LIMIT = 20;
 const DEFAULT_AI_DAILY_SESSION_LIMIT = 5;
 const DEFAULT_AI_MAX_INPUT_CHARS = 1500;
@@ -42,7 +55,6 @@ const MAX_SESSION_GOAL_CHARS = 400;
 
 type LearningPath = "business_english" | "spanish" | "mandarin";
 type UserLevel = "beginner" | "intermediate" | "advanced";
-type ProviderName = "gemini" | "groq";
 type CoachMode = "practice" | "review";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -157,42 +169,6 @@ function parseBody(raw: string, maxInputChars: number): CoachRequest {
   };
 }
 
-function resolvePrimaryProvider(): ProviderName {
-  const raw = Deno.env.get("VOXA_AI_PROVIDER")?.trim().toLowerCase();
-  if (raw === "gemini") return "gemini";
-  return "groq";
-}
-
-function resolveFallbackProvider(primary: ProviderName): ProviderName {
-  return primary === "gemini" ? "groq" : "gemini";
-}
-
-function providerConfigured(name: ProviderName): boolean {
-  if (name === "groq") return Boolean(Deno.env.get("GROQ_API_KEY")?.trim());
-  return Boolean(Deno.env.get("GEMINI_API_KEY")?.trim());
-}
-
-function isRetriableProviderError(e: unknown): boolean {
-  const msg = e instanceof Error ? e.message : String(e);
-  if (/timeout|timed out|abort/i.test(msg)) return true;
-  if (/\berror (401|403|429|500|502|503|504)\b/i.test(msg)) return true;
-  if (/fetch failed|network|econnreset|enotfound|socket hang up/i.test(msg)) return true;
-  if (/invalid api key|invalid_api_key|unauthorized|authentication/i.test(msg)) return true;
-  if (/rate.?limit|overloaded|unavailable|resource.?exhausted/i.test(msg)) return true;
-  return false;
-}
-
-/** Groq primary: also fall back on malformed model output (invalid JSON, missing reply). */
-function shouldFallbackToSecondary(e: unknown): boolean {
-  if (isRetriableProviderError(e)) return true;
-  if (e instanceof SyntaxError) return true;
-  const msg = e instanceof Error ? e.message : String(e);
-  if (/missing reply|invalid json|unexpected token|empty content|json\.parse|malformed/i.test(msg)) {
-    return true;
-  }
-  return false;
-}
-
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
@@ -211,7 +187,7 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 async function callProvider(
-  name: ProviderName,
+  { provider: name, model }: Attempt,
   body: CoachRequest,
   systemPrompt: string,
   maxOutputTokens: number,
@@ -219,15 +195,39 @@ async function callProvider(
   const params = { ...body, systemPrompt, maxOutputTokens };
 
   if (name === "groq") {
-    const key = Deno.env.get("GROQ_API_KEY")?.trim();
-    if (!key) throw new Error("Missing GROQ_API_KEY");
-    const model = Deno.env.get("GROQ_MODEL")?.trim() || undefined;
+    const rawGroq = Deno.env.get("GROQ_API_KEY");
+    const normalizedGroq = normalizeProviderSecret(rawGroq, "GROQ_API_KEY");
+    if (normalizedGroq.ok && normalizedGroq.diagnostics) {
+      const d = normalizedGroq.diagnostics;
+      if (d.hadUtf8Bom || d.hadWrappingQuotes || d.hadLeadingOrTrailingWhitespace) {
+        console.warn(JSON.stringify({
+          event: "ai_coach_groq_key_normalized",
+          hadUtf8Bom: d.hadUtf8Bom,
+          hadWrappingQuotes: d.hadWrappingQuotes,
+          hadLeadingOrTrailingWhitespace: d.hadLeadingOrTrailingWhitespace,
+          lengthAfterNormalize: d.lengthAfterNormalize,
+        }));
+      }
+    }
+    const key = normalizeProviderSecretOrThrow(rawGroq, "GROQ_API_KEY");
     return callGroqCoach(params, key, model);
   }
 
-  const key = Deno.env.get("GEMINI_API_KEY")?.trim();
-  if (!key) throw new Error("Missing GEMINI_API_KEY");
-  const model = Deno.env.get("GEMINI_MODEL")?.trim() || undefined;
+  const rawGemini = Deno.env.get("GEMINI_API_KEY");
+  const normalizedGemini = normalizeProviderSecret(rawGemini, "GEMINI_API_KEY");
+  if (normalizedGemini.ok && normalizedGemini.diagnostics) {
+    const d = normalizedGemini.diagnostics;
+    if (d.hadUtf8Bom || d.hadWrappingQuotes || d.hadLeadingOrTrailingWhitespace) {
+      console.warn(JSON.stringify({
+        event: "ai_coach_gemini_key_normalized",
+        hadUtf8Bom: d.hadUtf8Bom,
+        hadWrappingQuotes: d.hadWrappingQuotes,
+        hadLeadingOrTrailingWhitespace: d.hadLeadingOrTrailingWhitespace,
+        lengthAfterNormalize: d.lengthAfterNormalize,
+      }));
+    }
+  }
+  const key = normalizeProviderSecretOrThrow(rawGemini, "GEMINI_API_KEY");
   return callGeminiCoach(params, key, model);
 }
 
@@ -235,59 +235,45 @@ async function runCoachWithFallback(
   body: CoachRequest,
   systemPrompt: string,
   maxOutputTokens: number,
-): Promise<{ result: ChatCoachResponse; providerUsed: ProviderName; usedFallback: boolean }> {
-  const primary = resolvePrimaryProvider();
-  const fallback = resolveFallbackProvider(primary);
+): Promise<{ result: ChatCoachResponse; providerUsed: Provider; usedFallback: boolean }> {
+  const attempts = planAttempts((name) => Deno.env.get(name));
+  if (attempts.length === 0) throw new Error("Server misconfiguration: no AI provider keys set");
 
-  if (!providerConfigured(primary)) {
-    if (providerConfigured(fallback)) {
-      console.warn(`Primary provider ${primary} not configured; using ${fallback}`);
+  let lastError: unknown;
+  for (const [index, attempt] of attempts.entries()) {
+    try {
       const result = await withTimeout(
-        callProvider(fallback, body, systemPrompt, maxOutputTokens),
+        callProvider(attempt, body, systemPrompt, maxOutputTokens),
         COACH_TIMEOUT_MS,
       );
-      return { result, providerUsed: fallback, usedFallback: true };
+      return { result, providerUsed: attempt.provider, usedFallback: index > 0 };
+    } catch (e) {
+      console.warn(JSON.stringify({
+        event: "ai_coach_model_failed",
+        ...attempt,
+        failureClass: classifyProviderFailure(e),
+      }));
+      // A limit is the most useful reason to report, so a later failure does not replace it.
+      if (!capacityMessage(lastError)) lastError = e;
+      if (!shouldFallbackToSecondary(e)) break;
     }
-    throw new Error(`Server misconfiguration: no AI provider keys set`);
   }
-
-  try {
-    const result = await withTimeout(
-      callProvider(primary, body, systemPrompt, maxOutputTokens),
-      COACH_TIMEOUT_MS,
-    );
-    return { result, providerUsed: primary, usedFallback: false };
-  } catch (primaryError) {
-    if (!providerConfigured(fallback) || !shouldFallbackToSecondary(primaryError)) {
-      throw primaryError;
-    }
-    console.warn(
-      `Primary provider ${primary} failed; falling back to ${fallback}:`,
-      primaryError instanceof Error ? primaryError.message : primaryError,
-    );
-    const result = await withTimeout(
-      callProvider(fallback, body, systemPrompt, maxOutputTokens),
-      COACH_TIMEOUT_MS,
-    );
-    return { result, providerUsed: fallback, usedFallback: true };
-  }
+  throw lastError;
 }
 
 function healthResponse(): Response {
-  const primary = resolvePrimaryProvider();
-  const fallback = resolveFallbackProvider(primary);
-  const geminiConfigured = providerConfigured("gemini");
-  const groqConfigured = providerConfigured("groq");
+  const groq = providerSecretHealth(Deno.env.get("GROQ_API_KEY"));
+  const gemini = providerSecretHealth(Deno.env.get("GEMINI_API_KEY"));
+  const usable = planAttempts((name) => Deno.env.get(name))
+    .filter((a) => (a.provider === "groq" ? groq : gemini) === "ok");
 
   return jsonResponse({
-    ok: geminiConfigured || groqConfigured,
-    primaryProvider: primary,
-    fallbackProvider: fallback,
-    fallbackAvailable: providerConfigured(fallback),
-    providers: {
-      gemini: geminiConfigured ? "configured" : "missing",
-      groq: groqConfigured ? "configured" : "missing",
-    },
+    ok: usable.length > 0,
+    primaryProvider: usable[0]?.provider ?? "none",
+    fallbackProvider: usable[1]?.provider ?? "none",
+    fallbackAvailable: usable.length > 1,
+    models: usable.map((a) => a.model),
+    providers: { groq, gemini },
   });
 }
 
@@ -308,12 +294,12 @@ Deno.serve(async (req) => {
     return errorResponse("Method not allowed", 405, "method_not_allowed");
   }
 
-  const userId = await resolveUserId(req);
-  if (!userId) {
+  const user = await resolveUser(req);
+  if (!user) {
     return errorResponse("Sign in required to practice.", 401, "unauthorized");
   }
 
-  const dailyMessageLimit = envInt("AI_DAILY_MESSAGE_LIMIT", DEFAULT_AI_DAILY_MESSAGE_LIMIT);
+  const { id: userId, isGuest } = user;
   const dailySessionLimit = envInt("AI_DAILY_SESSION_LIMIT", DEFAULT_AI_DAILY_SESSION_LIMIT);
   const maxInputChars = envInt("AI_MAX_INPUT_CHARS", DEFAULT_AI_MAX_INPUT_CHARS);
   const maxOutputTokens = envInt("AI_MAX_OUTPUT_TOKENS", DEFAULT_AI_MAX_OUTPUT_TOKENS);
@@ -328,6 +314,12 @@ Deno.serve(async (req) => {
     return errorResponse("Could not read request body", 400, "invalid_body");
   }
 
+  const dailyMessageLimit = messageLimitFor({
+    isGuest,
+    mode: body.mode,
+    accountLimit: envInt("AI_DAILY_MESSAGE_LIMIT", DEFAULT_AI_DAILY_MESSAGE_LIMIT),
+    guestLimit: envInt("GUEST_DAILY_MESSAGE_LIMIT", DEFAULT_GUEST_DAILY_MESSAGE_LIMIT),
+  });
   const messageCount = await getDailyMessageCount(userId);
   if (messageCount === null) {
     return errorResponse(
@@ -340,11 +332,12 @@ Deno.serve(async (req) => {
     console.log(JSON.stringify({
       event: "ai_coach_daily_message_limit",
       userId,
+      isGuest,
       messageCount,
       dailyMessageLimit,
       scenarioId: body.scenarioId,
     }));
-    return errorResponse(AI_DAILY_LIMIT_MESSAGE, 429, "ai_daily_limit");
+    return errorResponse(isGuest ? GUEST_LIMIT_MESSAGE : AI_DAILY_LIMIT_MESSAGE, 429, "ai_daily_limit");
   }
 
   const startsNewSession = body.mode === "practice" && isNewSessionStart(body.messages);
@@ -421,8 +414,13 @@ Deno.serve(async (req) => {
       event: "ai_coach_provider_error",
       userId,
       scenarioId: body.scenarioId,
+      failureClass: classifyProviderFailure(e),
+      groqKeyFlags: diagnosticsFlags(Deno.env.get("GROQ_API_KEY")),
+      geminiKeyFlags: diagnosticsFlags(Deno.env.get("GEMINI_API_KEY")),
       message: e instanceof Error ? e.message : String(e),
     }));
+    const atCapacity = capacityMessage(e);
+    if (atCapacity) return errorResponse(atCapacity, 429, "ai_capacity");
     return errorResponse(
       "The AI coach is temporarily unavailable. Try again in a moment.",
       502,
