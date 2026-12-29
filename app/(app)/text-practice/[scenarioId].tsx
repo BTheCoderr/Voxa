@@ -472,6 +472,8 @@ function TextSessionActive({
 
     void refreshReminders();
     trackEvent('text_session_completed', {
+      // Which A/B test version this person has, including people who never see the Plus screen.
+      offering: paywall?.offering.identifier ?? null,
       guest,
       scenario_id: scenario.id,
       duration_seconds: durationSeconds,
@@ -481,7 +483,7 @@ function TextSessionActive({
       coach_review: Boolean(review),
     });
     setReviewing(false);
-  }, [accessToken, addXpFromSession, guest, hasUserMessages, learningPath, lessonId, messages, scenario, sessionGoal, startedAt, userId, userLevel]);
+  }, [accessToken, addXpFromSession, guest, hasUserMessages, learningPath, lessonId, messages, paywall, scenario, sessionGoal, startedAt, userId, userLevel]);
 
   const leaveRecap = async () => {
     if (!guest && !plus && paywall?.config.openAfterFirstPractice && (await claimAfterPracticePaywall())) {

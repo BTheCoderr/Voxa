@@ -56,3 +56,11 @@ New users needed in total, for two versions at 95% confidence and 80% power:
 | 2% against 2.4% | about 42,000 |
 
 Decide the length before starting, and don't stop early because one version is ahead.
+
+### Do people come back?
+
+A version that sells more but makes people quit does not win. For everyone with an account who finishes a first practice, compare the share in each version who finish another one on a later day within 7 days. In PostHog, that is `text_session_completed` split by its `offering`, which is recorded for everyone, including people who never open the Plus screen.
+
+- Wait until the last person counted has had their full 7 days.
+- Keep the current version if clearly fewer people come back, even when the new one sells more.
+- About 2,300 people is enough to notice a drop from 20% to 15%, not a smaller one. If the result is unclear, say so.
