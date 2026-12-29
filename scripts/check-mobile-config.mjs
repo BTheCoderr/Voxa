@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
 const app = JSON.parse(fs.readFileSync(new URL('../app.json', import.meta.url), 'utf8'));
@@ -62,9 +63,24 @@ requireValue(
   !hasPlugin('@edkimmel/expo-audio-stream'),
   'Do not list the @edkimmel/expo-audio-stream plugin: it declares iOS background audio.',
 );
+// Plugins can add settings app.json never mentions (expo-audio turns background playback on by
+// default), so check what a build would generate.
+const generated = JSON.parse(
+  execFileSync('npx', ['--no-install', 'expo', 'config', '--type', 'introspect', '--json'], {
+    cwd: new URL('..', import.meta.url),
+    encoding: 'utf8',
+    env: { ...process.env, EXPO_NO_TELEMETRY: '1' },
+  }),
+);
+const generatedIos = generated._internal?.modResults?.ios?.infoPlist;
+requireValue(Boolean(generatedIos), 'Could not read the generated iOS settings.');
 requireValue(
-  !(expo.ios?.infoPlist?.UIBackgroundModes ?? []).includes('audio'),
-  'iOS background audio must stay off.',
+  !(generatedIos?.UIBackgroundModes ?? []).includes('audio'),
+  'iOS background audio must stay off. Check the expo-audio plugin options and ios.infoPlist.',
+);
+requireValue(
+  !(generated.android?.permissions ?? []).some((p) => p.startsWith('android.permission.FOREGROUND_SERVICE')),
+  'Android background audio must stay off. Check the expo-audio plugin options.',
 );
 
 requireValue(

@@ -76,7 +76,7 @@ Use the same privacy URL in-app when you replace `/legal/privacy` placeholders.
 
 - iOS: `com.baheemferrell.voxa` — must match App Store Connect application.  
 - Android: `com.baheemferrell.voxa`, `versionCode` **1** (increment every Play upload).  
-- iOS **`buildNumber`:** **1** (increment every TestFlight/App Store upload).
+- iOS **`buildNumber`:** **4** (increment every TestFlight/App Store upload).
 
 ## Version
 
