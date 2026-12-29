@@ -4,10 +4,13 @@
 #   PGHOST=localhost PGPORT=5432 PGUSER=postgres ./scripts/test-migrations.sh
 #
 # Scenarios
-#   clean      — a fresh project: all migrations, re-applied (idempotency), full checks
-#   prod-shape — production as found on 2026-11-26: hand-made ai_coach_usage (no unique
-#                key, duplicate rows) and tts_usage (legacy play_count), created before
-#                the usage_quota_tables migration
+#   clean      — production's recorded history replayed on an empty project, the November
+#                migrations re-applied (idempotency), full checks
+#   prod-shape — worst case: the usage tables were made by hand instead, so ai_coach_usage
+#                has no unique key and duplicate rows, and tts_usage has a legacy play_count,
+#                before the usage_quota_tables migration
+#
+# File versions must match supabase_migrations.schema_migrations in production.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -23,6 +26,8 @@ apply_migrations() {
   local db=$1; shift
   for f in supabase/migrations/*.sql; do
     if [[ "$f" == "$QUOTA_MIGRATION" ]]; then
+      # The fixtures stand in for the usage tables that earlier migrations create.
+      if (( $# )); then run -d "$db" -c 'drop table public.ai_coach_usage, public.tts_usage'; fi
       for fixture in "$@"; do run -d "$db" -f "$fixture"; done
     fi
     run -d "$db" -f "$f"

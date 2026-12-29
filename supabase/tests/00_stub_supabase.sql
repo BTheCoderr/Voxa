@@ -16,3 +16,8 @@ $$;
 
 grant usage on schema public, auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
+
+-- Production has this helper from the Supabase platform, not from a migration;
+-- 20261002012756 revokes access to it.
+create or replace function public.rls_auto_enable() returns void
+language sql as $$ select $$;
