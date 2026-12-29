@@ -1,4 +1,4 @@
-import { assertAiConsent } from '@/lib/ai/consent';
+import { AiConsentRequiredError, assertAiConsent } from '@/lib/ai/consent';
 import { env } from '@/lib/env';
 import { isCoachSkillTag } from '@/lib/progress/coachSkills';
 import type {
@@ -50,12 +50,12 @@ export async function fetchChatCoachReply(
     headers.apikey = env.supabaseAnonKey;
   }
 
-  await assertAiConsent();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res: Response;
   let raw: string;
   try {
+    await assertAiConsent();
     res = await fetch(env.aiChatCoachUrl, {
       method: 'POST',
       headers,
@@ -63,7 +63,8 @@ export async function fetchChatCoachReply(
       signal: controller.signal,
     });
     raw = await res.text();
-  } catch {
+  } catch (e) {
+    if (e instanceof AiConsentRequiredError) throw e;
     if (controller.signal.aborted) {
       throw new CoachRequestError('The AI coach took too long to answer. Try again.', 'timeout');
     }
