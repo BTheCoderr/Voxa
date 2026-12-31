@@ -83,6 +83,7 @@ import { fromApiLearningPath, toApiLearningPath } from '@/lib/realtime/learningP
 import type { UserLevel } from '@/lib/realtime/types';
 import { refreshReminders } from '@/lib/reminders/reminders';
 import { supabase } from '@/lib/supabase/client';
+import { directionStyle } from '@/lib/text/direction';
 import { usePhrasePlayback } from '@/lib/tts/usePhrasePlayback';
 
 const XP_FOR_SESSION = 20;
@@ -854,7 +855,7 @@ function TextSessionActive({
                           placeholder="My interview for a hotel job on Friday"
                           placeholderTextColor={palette.textMuted}
                           multiline
-                          style={[styles.input, styles.situation]}
+                          style={[styles.input, styles.situation, directionStyle(situation)]}
                         />
                         <VoxaText variant="caption" style={styles.situationHint}>
                           Voxa uses this for this practice only. Leave out names and private details.

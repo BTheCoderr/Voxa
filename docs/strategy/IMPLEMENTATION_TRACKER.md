@@ -1,6 +1,8 @@
 # Implementation tracker
 
-**Start here if work was interrupted.** All of it is on `claude/project-thread-rye9v7`, in [pull request 46](https://github.com/BTheCoderr/Voxa/pull/46). Last updated 2026-12-31.
+**Newest work: Voxa 1.1.0 on `release/1.1-consolidation`.** Start with [VOXA_RELEASE_BLOCKERS.md](../../VOXA_RELEASE_BLOCKERS.md), then [VOXA_RELEASE_AUDIT.md](../../VOXA_RELEASE_AUDIT.md). It contains everything below. The rest of this page records the earlier work in pull request 46.
+
+All of the earlier work is on `claude/project-thread-rye9v7`, in [pull request 46](https://github.com/BTheCoderr/Voxa/pull/46). Last updated 2026-12-31.
 
 | Work | State |
 |---|---|

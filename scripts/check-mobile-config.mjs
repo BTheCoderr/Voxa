@@ -28,6 +28,15 @@ requireValue(
   Boolean(expo.ios?.infoPlist?.NSMicrophoneUsageDescription),
   'NSMicrophoneUsageDescription is required for voice practice.',
 );
+const speechPlugin = plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-speech-recognition');
+requireValue(
+  Boolean(speechPlugin?.[1]?.speechRecognitionPermission),
+  'expo-speech-recognition needs its permission text. iOS closes an app that asks without one.',
+);
+requireValue(
+  expo.version === JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version,
+  'expo.version and the package.json version must match.',
+);
 requireValue(
   permissions.includes('android.permission.RECORD_AUDIO'),
   'Android RECORD_AUDIO permission is required.',

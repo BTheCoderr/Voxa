@@ -14,6 +14,10 @@ A subscription to keep practicing with the AI coach. Each account gets one free 
 - Defaults live in `ai-chat-coach/limits.ts` and `elevenlabs-tts/quota.ts`; server settings named in each `index.ts` override them. The app shows its own copy from `lib/purchases/plans.ts`, and a test fails if the defaults differ.
 - `AI_DAILY_*`, `GUEST_*` and the plain `TTS_DAILY_*` server settings no longer do anything.
 
+## Option: a daily free practice (off)
+
+`FREE_DAILY_PRACTICE_ENABLED=true` on the server replaces the one free practice with an allowance that starts again each UTC day, voice plays included. `FREE_DAILY_MESSAGE_LIMIT`, `FREE_DAILY_PRACTICE_LIMIT` and `FREE_TTS_*` set its size. The app reads which one is on from the server, so its wording follows without a new build. Costs and advice: [VOXA_RELEASE_AUDIT.md](../VOXA_RELEASE_AUDIT.md). Keep it off until Baheem has reviewed them.
+
 ## How it works
 
 - The app follows the RevenueCat entitlement `voxa_plus`. Buying uses the Voxa account ID, so Plus follows the account.

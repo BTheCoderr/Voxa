@@ -40,7 +40,9 @@ Apple requires a working terms link for apps with subscriptions, so keep that li
 
 **What’s New**
 
-> A new look, with practice first on Home and every scenario in the Library. Guided lessons, clearer corrections that mark what changed, dark mode, and Voxa Plus to keep practicing after your free first practice.
+> A new look, and Practice what’s coming: tell Voxa about an interview, meeting or trip and get a short plan for it. Speak your answer and check the words before you send them, try a corrected line again, save phrases to review later, and set a weekly goal. Guided lessons, dark mode, and Voxa Plus to keep practicing after your free first practice.
+
+Send this only once the new server functions are live. Don’t mention French, Arabic or dialects: they are switched off.
 
 **Keywords:** keep the current ones unless Baheem chooses the work-focused variant in the campaign brief.
 

@@ -1,0 +1,63 @@
+# Voxa 1.1.0 iPhone test plan
+
+For a person with an iPhone and a 1.1.0 build. **No build exists yet**, and none will be made without Baheem's yes. About 45 minutes. Write down the iPhone model, the iOS version and the build number, and take a screenshot of anything that looks wrong.
+
+The new server functions aren't deployed, so steps marked **S** can only be finished after that.
+
+## 1. Opening (5 minutes)
+
+1. Delete Voxa, install the new build and open it. The welcome screen appears within a few seconds.
+2. Finish the setup. Home appears.
+3. Close Voxa fully and open it again. You are still where you were.
+4. Install over the current App Store version, signed in. You stay signed in, and history and streak are there.
+5. Turn on Airplane Mode and open Voxa. It opens, and saved phrases work.
+
+## 2. Accounts (10 minutes)
+
+1. Make an account with email, then sign out and in.
+2. Sign in with Apple, then with Google.
+3. Reset a password from the email link. Voxa opens on the right screen.
+4. Delete a test account. With Apple sign-in, Apple asks once more.
+
+## 3. Practice (10 minutes)
+
+1. Start a practice and type a reply. The answer and a correction appear.
+2. Tap the microphone. Read both permission questions. Speak, pause for three seconds, and continue. It keeps listening.
+3. Change a wrong word in the text, then send it.
+4. Say no to the microphone in Settings. Typing still works, and Voxa explains why the microphone doesn't.
+5. Play a reply, change the speed and play it again. Try with the silent switch on, with Bluetooth headphones and during music.
+6. **S** Tap for a translation, a breakdown and suggested replies.
+7. Leave halfway, close Voxa and continue from Home.
+8. Finish. The recap and the "before and now" view appear.
+9. Turn off the internet in the middle of a reply. Nothing you wrote is lost, and trying again works.
+
+## 4. Practice what's coming (5 minutes)
+
+1. Make a plan for an interview tomorrow and allow the reminder.
+2. Check that the reminder arrives, and that tapping it opens the plan.
+3. Turn reminders off. None arrive.
+
+## 5. Voxa Plus, with a sandbox account (10 minutes)
+
+1. **S** Use the free practice. The next one offers Plus.
+2. Check that prices match App Store Connect, in your currency.
+3. Buy monthly. Plus turns on, and **S** the coach answers again.
+4. Restore on a second install.
+5. Cancel, and let it run out. Plus turns off on the right day.
+6. Start the yearly trial with a new sandbox account. The date shown is right.
+7. Cancel the payment sheet. Nothing changes, and there is no error.
+
+## 6. The ten event links (5 minutes)
+
+Needs a test build with event previews on. Put the links in Notes and tap each one twice: with Voxa closed, then with Voxa open. The right event opens every time. Repeat one while signed out: after signing in, you return to the event. The links are in [VOXA_EVENT_REGISTRY.md](VOXA_EVENT_REGISTRY.md).
+
+## 7. Reading and access (5 minutes)
+
+1. Set the largest text size. Open Home, a practice, Plus and a plan. Nothing is cut off.
+2. Turn on VoiceOver and finish one practice.
+3. Turn on Reduce Motion and dark mode.
+4. Try the smallest iPhone you can find.
+
+## Pass
+
+Everything in sections 1, 2, 3 and 5 has to work before the App Store. A crash, a lost practice, a wrong price or a purchase that doesn't turn on Plus stops the release.

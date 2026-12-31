@@ -1,5 +1,7 @@
 # Bringing the branches together
 
+**Update, later on 2026-12-31:** `release/1.1-consolidation` continues from 46 and contains all of it. It takes 46's place below: merge that one, then close 46 too.
+
 Checked 2026-12-31 against GitHub. **Nothing was merged, closed or deleted.** Every step needs Baheem's yes.
 
 **Short version:** pull request 46 already contains everything meant for release. Merge one thing, then close the rest.

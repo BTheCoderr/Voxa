@@ -6,6 +6,7 @@
  *   ELEVENLABS_MODEL   — optional (default eleven_multilingual_v2)
  *   ELEVENLABS_DEFAULT_VOICE_ID — optional (default Rachel premade voice)
  *   FREE_TTS_REQUEST_LIMIT / FREE_TTS_CHAR_LIMIT — optional, for good for each account
+ *   FREE_DAILY_PRACTICE_ENABLED — the same switch as ai-chat-coach; free plays then restart daily
  *   PLUS_TTS_DAILY_REQUEST_LIMIT / PLUS_TTS_DAILY_CHAR_LIMIT — optional, per UTC day
  *                             Defaults are in quota.ts.
  *   FRENCH_ENABLED / ARABIC_ENABLED and their _DIALECTS — the same switches as ai-chat-coach
@@ -55,13 +56,15 @@ async function reserveTtsQuota(userId: string, chars: number) {
     if (error) console.warn(JSON.stringify({ event: "elevenlabs_tts_refund_failed", code: error.code ?? null }));
   };
 
-  const free = await consume(FREE_USAGE_DATE, limitsFromEnv("FREE_TTS", FREE_TTS));
-  if (free !== "limited") return { decision: free, refund: refundOn(FREE_USAGE_DATE) };
+  const today = new Date().toISOString().slice(0, 10);
+  // With the daily free practice on, the free plays start again each day too.
+  const freeDate = Deno.env.get("FREE_DAILY_PRACTICE_ENABLED")?.trim().toLowerCase() === "true" ? today : FREE_USAGE_DATE;
+  const free = await consume(freeDate, limitsFromEnv("FREE_TTS", FREE_TTS));
+  if (free !== "limited") return { decision: free, refund: refundOn(freeDate) };
 
   const plus = await lookupPlus(userId, Deno.env.get("REVENUECAT_SECRET_KEY"));
   if (plus === "unknown") return { decision: "plan_check_failed" as const };
   if (plus === "inactive") return { decision: "free_used" as const };
-  const today = new Date().toISOString().slice(0, 10);
   return {
     decision: await consume(today, limitsFromEnv("PLUS_TTS_DAILY", PLUS_TTS_DAILY)),
     refund: refundOn(today),

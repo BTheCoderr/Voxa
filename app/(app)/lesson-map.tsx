@@ -66,6 +66,9 @@ export default function LessonMapScreen() {
         <VoxaText variant="body">
           {launchLanguageLabel(language)} · {practiceLevelLabel(level)} · {lessons.length} lessons
         </VoxaText>
+        {language === 'arabic' ? (
+          <VoxaText variant="caption">These lessons use Modern Standard Arabic, not a dialect.</VoxaText>
+        ) : null}
 
         <View style={styles.path}>
           {lessons.map((lesson) => (
