@@ -10,10 +10,11 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.baheemferrell.voxa",
-      "buildNumber": "10",
+      "buildNumber": "11",
       "usesAppleSignIn": true,
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Voxa listens while you say a line, so you can practice by speaking. Your phone turns it into text, and the recording is never saved.",
+        "NSPhotoLibraryUsageDescription": "Voxa doesn’t open your photos. Apple asks for this note because the tool that saves Voxa’s files on your phone can also copy photos.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },

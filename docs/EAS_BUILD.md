@@ -188,6 +188,8 @@ Optional:
 | **Android versionCode** | `app.json` → `expo.android.versionCode` | Integer; increment every Play upload. |
 | **Source** | `eas.json` → `cli.appVersionSource: local` | The numbers in `app.json` are the ones that get built. |
 
+Before each upload, run **`npm run check:app -- path/to/Voxa.ipa`** on the finished build. It fails when code in the app needs a permission text that is missing, which is what Apple refuses as ITMS-90683.
+
 Bump **`buildNumber`** / **`versionCode`** manually in **app.json** before each store upload.
 
 ---

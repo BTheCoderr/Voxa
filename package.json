@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "check:config": "node scripts/check-mobile-config.mjs",
+    "check:app": "node scripts/ios-permissions.mjs",
     "test": "node --experimental-strip-types --test 'tests/**/*.test.mjs'",
     "review:languages": "node --experimental-strip-types scripts/language-review-sheet.mjs",
     "test:languages": "node --experimental-strip-types scripts/smoke-languages.mjs",

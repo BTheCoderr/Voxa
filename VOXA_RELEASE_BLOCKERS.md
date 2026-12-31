@@ -15,7 +15,7 @@ Checked 2026-12-31. The code is ready for review. Everything below needs an iPho
 
 | # | What | Who |
 |---|---|---|
-| 4 | Say yes to build 10, then do the [iPhone test](VOXA_DEVICE_TEST_PLAN.md). 1.0.1 (8) has none of these changes, and 1.1.0 (9) misses the last ones | Baheem |
+| 4 | Say yes to build 11, then do the [iPhone test](VOXA_DEVICE_TEST_PLAN.md). Apple flagged 1.1.0 (10) for a missing photo permission text, which is fixed. Run `npm run check:app -- Voxa.ipa` on the finished build before it is uploaded | Baheem |
 | 5 | Make a new Groq key and delete the old one, which was pasted in a chat. Enter it only in Supabase | Baheem |
 | 6 | Turn on Groq billing with a spending limit, Google billing for the Gemini backup, and a limit at ElevenLabs | Baheem |
 | 7 | A real purchase test with a sandbox account | Baheem |

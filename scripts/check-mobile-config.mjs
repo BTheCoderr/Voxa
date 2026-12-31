@@ -1,5 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+import { missingTexts, usesInLibraries } from './ios-permissions.mjs';
 
 const app = JSON.parse(fs.readFileSync(new URL('../app.json', import.meta.url), 'utf8'));
 const expo = app.expo ?? {};
@@ -94,6 +97,13 @@ if (!process.env.EXPO_PUBLIC_INTERFACE_LANGUAGES) {
 }
 const generatedIos = generated._internal?.modResults?.ios?.infoPlist;
 requireValue(Boolean(generatedIos), 'Could not read the generated iOS settings.');
+// Build 1.1.0 (10) was flagged by Apple because a storage library can also read photos.
+const libraries = usesInLibraries(fileURLToPath(new URL('..', import.meta.url)));
+requireValue(
+  libraries.uses.some(({ name }) => name === 'SFSpeechRecognizer'),
+  'The permission check found no speech recognition, so it is not reading the libraries.',
+);
+errors.push(...missingTexts(libraries.uses, (text) => Boolean(generatedIos?.[text]?.trim())));
 requireValue(
   !(generatedIos?.UIBackgroundModes ?? []).includes('audio'),
   'iOS background audio must stay off. Check the expo-audio plugin options and ios.infoPlist.',

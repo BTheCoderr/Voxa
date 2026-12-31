@@ -1,6 +1,6 @@
 # Voxa 1.1.0 iPhone test plan
 
-For a person with an iPhone and the 1.1.0 TestFlight build. In TestFlight, check that it says **1.1.0 (10)** or higher before you install. About 60 minutes. Write down the iPhone model, the iOS version and the build number, and take a screenshot of anything that looks wrong.
+For a person with an iPhone and the 1.1.0 TestFlight build. In TestFlight, check that it says **1.1.0 (11)** or higher before you install. About 60 minutes. Write down the iPhone model, the iOS version and the build number, and take a screenshot of anything that looks wrong.
 
 **What the server does today.** This build talks to the server that today's App Store version uses, and the new server functions aren't on it. So:
 

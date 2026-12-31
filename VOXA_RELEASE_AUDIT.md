@@ -25,7 +25,7 @@ The full list of branches is in [BRANCH_CONSOLIDATION.md](docs/strategy/BRANCH_C
 | Unit tests | 204 of 204 pass |
 | What reaches PostHog, read in a browser | Nothing private |
 | TypeScript and lint | No errors or warnings |
-| App settings check | Pass: 1.1.0, iOS build number 10 |
+| App settings check | Pass: 1.1.0, iOS build number 11. Every protected iPhone feature in the app’s libraries has its permission text (Apple flagged build 10 for a missing one) |
 | Real server code with a made-up AI, voice, database and RevenueCat: today's version, 1.1.0, limits, failures, private logs | Pass |
 | 1.1.0 requests against the server code that is live today | Practice and voice work. Breakdowns, French and Arabic are refused, with a clear message |
 | Buying and restoring with a made-up store, also offline and between accounts | Pass |
