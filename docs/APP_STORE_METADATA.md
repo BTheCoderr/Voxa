@@ -59,6 +59,8 @@ Tracking: **No**. Voxa has no advertising SDK and shares nothing for ads.
 | Purchase History | Yes | App Functionality, Analytics | RevenueCat |
 | Product Interaction | Yes | App Functionality, Analytics | Progress in Supabase, Plus screen visits in RevenueCat, app use in PostHog |
 | Crash Data | No | App Functionality, Analytics | PostHog, which is never given the account ID |
+| Performance Data | No | App Functionality, Analytics | How long startup, screens, replies and voice take, in PostHog. Add this before the version with [performance monitoring](./PERFORMANCE_MONITORING.md) goes out |
+| Other Diagnostic Data | No | App Functionality, Analytics | Connection failures in PostHog, without addresses |
 
 - **Name** stays on the label because of Google sign-in. Apple sign-in asks only for the email address.
 - **Audio Data** is not collected while live voice is off. Location is not collected: PostHog's IP lookup is off by default in its React Native SDK.

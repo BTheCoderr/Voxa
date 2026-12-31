@@ -7,4 +7,4 @@ export const APP_STORE_URL = 'https://apps.apple.com/app/voxa-ai-speaking-practi
 export const SUPPORT_EMAIL: string | null = 'bferrell514@gmail.com';
 
 /** Change this whenever the terms or privacy policy change. */
-export const LEGAL_UPDATED = 'December 29, 2026';
+export const LEGAL_UPDATED = 'December 31, 2026';

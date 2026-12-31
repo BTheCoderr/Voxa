@@ -21,6 +21,7 @@ Checked 2026-12-31. The code is ready for review. Everything below needs an iPho
 | 8 | A real iPhone screenshot of the Plus screen for the three plans' review images | Baheem, after the build |
 | 9 | Three Apple secrets in Supabase, so deleting an account also disconnects Apple. Steps: [SOCIAL_SIGN_IN.md](docs/SOCIAL_SIGN_IN.md) | Baheem |
 | 10 | Google sign-in's audience set to "In production" | Baheem |
+| 11a | Add Performance Data and Other Diagnostic Data to the App Store privacy answers. [What to tick](docs/PERFORMANCE_MONITORING.md) | Baheem |
 | 11 | A login for Apple's reviewer, typed only into App Store Connect | Baheem |
 | 12 | Read 10 to 20 real coach replies with the new instructions. It costs a few cents and needs a yes | Baheem, Claude |
 | 13 | A fluent read of the new Spanish and Mandarin lines, which Claude wrote | A fluent person |

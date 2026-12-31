@@ -75,6 +75,7 @@ if (process.argv.includes('--settings')) {
     run('Navigation', 'npm', ['run', '-s', 'test:navigation']),
   ]);
   await run('French and Arabic', 'npm', ['run', '-s', 'test:languages']);
+  await run('Measurements', 'npm', ['run', '-s', 'test:performance']);
   fs.rmSync(bundle, { recursive: true, force: true });
 }
 

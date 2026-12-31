@@ -19,6 +19,7 @@ import { getPreferredLanguage } from '@/lib/preferences/storage';
 import { practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import type { UserLevel } from '@/lib/realtime/types';
 import { t } from '@/lib/i18n/core';
+import { useScreenReady } from '@/lib/perf/perf';
 
 type LessonPath = {
   language: LaunchLanguage;
@@ -46,6 +47,8 @@ export default function LessonMapScreen() {
       };
     }, []),
   );
+
+  useScreenReady('lesson_map', path !== null);
 
   if (!path) {
     return <ScreenLoading message={t('Loading your path…')} />;

@@ -14,6 +14,7 @@
     "test": "node --experimental-strip-types --test 'tests/**/*.test.mjs'",
     "review:languages": "node --experimental-strip-types scripts/language-review-sheet.mjs",
     "test:languages": "node --experimental-strip-types scripts/smoke-languages.mjs",
+    "test:performance": "node --experimental-strip-types scripts/smoke-performance.mjs",
     "test:navigation": "node --experimental-strip-types scripts/smoke-navigation.mjs",
     "release:check": "node scripts/release-check.mjs"
   },

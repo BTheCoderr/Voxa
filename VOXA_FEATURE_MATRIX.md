@@ -60,4 +60,5 @@
 | Came back after 1, 7 and 30 days | `retention_day_1`, `retention_day_7`, `retention_day_30`: the app was opened on exactly that day |
 | Saw Plus, bought or restored | `paywall_viewed`, `plan_purchase`, `plan_restore` |
 | Events | `event_viewed`, `event_step_started`, `event_step_completed` |
+| Speed, failures and interruptions, and how they relate to results | [Performance monitoring](docs/PERFORMANCE_MONITORING.md) |
 | Starting up | `startup_ready`, `startup_unfinished`, `startup_problem` |

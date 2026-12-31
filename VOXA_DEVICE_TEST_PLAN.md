@@ -72,6 +72,15 @@ Needs a build with the `language-review` profile and a test server with both lan
 8. Switch the language you are learning and back. Each keeps its own progress, phrases and mistakes.
 9. Repeat step 1 with the largest text size.
 
+## 9. Measurements (5 minutes)
+
+After the other sections, open PostHog and look at the events from this phone.
+
+1. `perf_timing` exists for `startup` with `measured_from: runtime`, `ai_reply`, `voice_playback`, `dictation_start` and `dictation_finish`. Half of the openings send only startup, so reopen Voxa if the others are missing.
+2. The numbers feel like what you saw.
+3. Open a password reset link with Voxa closed. The `Application Opened` event has no `url`.
+4. No event contains anything you said or typed.
+
 ## Pass
 
 Everything in sections 1, 2, 3 and 5 has to work before the App Store. A crash, a lost practice, a wrong price or a purchase that doesn't turn on Plus stops the release. Section 8 only decides whether French and Arabic can open.

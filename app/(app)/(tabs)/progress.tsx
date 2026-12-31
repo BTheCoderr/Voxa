@@ -66,6 +66,7 @@ import { buildWeekSummary } from '@/lib/progress/weekSummary';
 import { useProgress } from '@/lib/progress/useProgress';
 import type { UserLevel } from '@/lib/realtime/types';
 import { t, tn } from '@/lib/i18n/core';
+import { useScreenReady } from '@/lib/perf/perf';
 
 export default function ProgressScreen() {
   const insets = useSafeAreaInsets();
@@ -201,6 +202,8 @@ export default function ProgressScreen() {
       };
     }, [userId]),
   );
+
+  useScreenReady('progress', progressHydrated);
 
   if (!progressHydrated) {
     return <ScreenLoading message={t('Loading progress…')} />;

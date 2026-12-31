@@ -22,7 +22,8 @@ The full list of branches is in [BRANCH_CONSOLIDATION.md](docs/strategy/BRANCH_C
 
 | Check | Result |
 |---|---|
-| Unit tests | 164 of 164 pass |
+| Unit tests | 178 of 178 pass |
+| What reaches PostHog, read in a browser | Nothing private |
 | TypeScript and lint | No errors or warnings |
 | App settings check | Pass: 1.1.0, iOS build number 9 |
 | Server type check (Deno), four functions | Pass |

@@ -33,7 +33,7 @@ export default function PrivacyPage() {
             },
             {
               name: 'App use and crashes',
-              body: 'screens opened, actions such as finishing a session, error reports, and basic device details such as model and system version. These reports don’t include your email or your Voxa account ID.',
+              body: 'screens opened, actions such as finishing a session, how fast the app responds, connection problems, error reports, and basic device details such as model and system version. These reports don’t include your email or your Voxa account ID.',
             },
           ]}
         />
@@ -81,7 +81,7 @@ export default function PrivacyPage() {
               name: 'RevenueCat',
               body: 'receives your Voxa account ID, purchase history and visits to the Voxa Plus screen.',
             },
-            { name: 'PostHog', body: 'receives app use and crash reports.' },
+            { name: 'PostHog', body: 'receives app use, speed measurements and crash reports.' },
             {
               name: 'Netlify',
               body: 'hosts this website. If you joined the earlier TestFlight waitlist, it also stored the email you entered.',

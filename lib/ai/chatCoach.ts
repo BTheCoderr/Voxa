@@ -11,6 +11,7 @@ import type {
   SessionCoachReview,
 } from '@/lib/ai/providers/types';
 import { t } from '../i18n/core.ts';
+import { perf, startTimer } from '@/lib/perf/perf';
 
 /** Longer than the server needs to try both AI providers. */
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -40,6 +41,11 @@ function readBreakdown(value: unknown, translation: string): PhraseBreakdown | u
     : undefined;
 }
 
+/** A daily limit or an expired login isn't a fault in the connection or the service. */
+function isServiceFailure(reason: string): boolean {
+  return /^(timeout|network|provider_error|ai_capacity|empty_response|invalid_response|http_5\d\d)$/.test(reason);
+}
+
 type ErrorBody = { error?: string; code?: string };
 
 /**
@@ -49,6 +55,21 @@ export async function fetchChatCoachReply(
   input: ChatCoachRequest,
   authToken: string,
 ): Promise<ChatCoachResponse> {
+  const timer = startTimer('ai_reply', { kind: input.mode ?? 'practice', learning_path: input.learningPath });
+  try {
+    const result = await requestReply(input, authToken);
+    timer.end(true, { used_fallback: result.usedFallback });
+    return result;
+  } catch (e) {
+    if (e instanceof AiConsentRequiredError) throw e;
+    const reason = e instanceof CoachRequestError ? e.reason : 'unknown';
+    timer.end(false, {}, reason);
+    if (isServiceFailure(reason)) perf.count('network_failure', { service: 'coach', reason });
+    throw e;
+  }
+}
+
+async function requestReply(input: ChatCoachRequest, authToken: string): Promise<ChatCoachResponse> {
   if (!env.aiChatCoachUrl) {
     throw new Error(
       t('Missing EXPO_PUBLIC_AI_CHAT_COACH_URL. Deploy ai-chat-coach and set the function URL.'),

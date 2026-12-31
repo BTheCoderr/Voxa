@@ -13,6 +13,7 @@ import { isVoicePracticeMode } from '@/lib/ai/mode';
 import { trackEvent } from '@/lib/analytics/track';
 import { setOnboardingComplete } from '@/lib/onboarding/storage';
 import { t } from '@/lib/i18n/core';
+import { perf } from '@/lib/perf/perf';
 
 /** This step describes how practice works in this build, so it never promises a feature that is off. */
 const COPY = isVoicePracticeMode()
@@ -59,7 +60,7 @@ export default function MicrophoneScreen() {
           title={t('Enter Voxa')}
           onPress={async () => {
             await setOnboardingComplete(true);
-            trackEvent('onboarding_completed');
+            trackEvent('onboarding_completed', perf.summary());
             router.replace('/(app)/(tabs)');
           }}
         />

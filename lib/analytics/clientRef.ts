@@ -1,7 +1,10 @@
 import PostHog from 'posthog-react-native';
 
-import { redactErrors } from '@/lib/analytics/redact';
+import { dropPrivate, limitEvents, redactErrors } from '@/lib/analytics/redact';
 import { env } from '@/lib/env';
+
+/** Far more than a busy hour of practice needs. */
+const MOST_EVENTS_PER_HOUR = 300;
 
 let client: PostHog | null = null;
 let failed = false;
@@ -16,7 +19,7 @@ export function getAnalyticsPosthog(): PostHog | null {
   try {
     client ??= new PostHog(env.posthogKey, {
       host: env.posthogHost,
-      before_send: redactErrors,
+      before_send: [redactErrors, dropPrivate, limitEvents(MOST_EVENTS_PER_HOUR)],
       errorTracking: { autocapture: { uncaughtExceptions: true, unhandledRejections: true } },
     });
   } catch {

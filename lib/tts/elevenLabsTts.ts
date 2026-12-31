@@ -7,6 +7,7 @@ import type { ApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
 import { resolveVoiceId, textForTts, VOXA_VOICE_TEST_SENTENCE } from '@/lib/tts/voices';
 import { t } from '../i18n/core.ts';
+import { perf } from '@/lib/perf/perf';
 
 export type TtsResponse = {
   audioBase64: string;
@@ -163,6 +164,7 @@ export async function fetchTtsAudio(
     throw new Error('Please sign in again.');
   }
 
+  const failed = (reason: string) => perf.count('network_failure', { service: 'voice', reason });
   await assertAiConsent();
   const res = await fetch(env.elevenLabsTtsUrl, {
     method: 'POST',
@@ -174,6 +176,9 @@ export async function fetchTtsAudio(
       learningPath: input.learningPath,
       dialect: input.dialect,
     }),
+  }).catch((e: unknown) => {
+    failed('network');
+    throw e;
   });
 
   const raw = await res.text();
@@ -185,6 +190,7 @@ export async function fetchTtsAudio(
   }
 
   if (!res.ok) {
+    if (res.status >= 500) failed(`http_${res.status}`);
     throwTtsHttpError(res, json, raw);
   }
 
@@ -226,7 +232,12 @@ function releasePlayer(player: AudioPlayer): void {
 }
 
 /** Play base64 MP3; stops any prior playback. */
-export async function playBase64Audio(audioBase64: string, contentType = 'audio/mpeg', rate = 1): Promise<void> {
+export async function playBase64Audio(
+  audioBase64: string,
+  contentType = 'audio/mpeg',
+  rate = 1,
+  onSound?: () => void,
+): Promise<void> {
   await stopTtsPlayback();
 
   await setAudioModeAsync({
@@ -238,6 +249,7 @@ export async function playBase64Audio(audioBase64: string, contentType = 'audio/
   const player = createAudioPlayer({ uri: `data:${contentType};base64,${audioBase64}` });
   activePlayer = player;
   player.addListener('playbackStatusUpdate', (status) => {
+    if (status.playing || status.didJustFinish) onSound?.();
     if (status.didJustFinish) releasePlayer(player);
   });
   player.shouldCorrectPitch = true;

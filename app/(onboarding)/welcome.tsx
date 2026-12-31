@@ -17,10 +17,12 @@ import { INTERFACE_LANGUAGE_NAMES } from '@/lib/i18n/choose';
 import { INTERFACE_LANGUAGES } from '@/lib/i18n/setup';
 import { InterfaceLanguageSheet } from '@/components/settings/InterfaceLanguageSheet';
 import { TextLink } from '@/components/ui/TextLink';
+import { useScreenReady } from '@/lib/perf/perf';
 
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const [choosing, setChoosing] = useState(false);
+  useScreenReady('welcome', true);
   useEffect(() => {
     trackEvent('onboarding_started');
   }, []);

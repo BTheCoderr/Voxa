@@ -20,6 +20,7 @@ import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, spacing } from '@/constants/theme';
 import { t } from '@/lib/i18n/core';
+import { noteFirstScreen, startPerf } from '@/lib/perf/perf';
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
@@ -71,6 +72,7 @@ export default function RootLayout() {
     runStartupTasks(
       [
         { name: 'diagnostics', run: noteOpening },
+        { name: 'performance', run: startPerf },
         { name: 'purchases', run: configureRevenueCat },
         { name: 'reminders', run: () => void (stopReminders = startReminders()) },
         { name: 'retention', run: trackRetention },
@@ -121,6 +123,7 @@ function RootStack() {
   useEffect(() => {
     if (!initialized) return;
     void SplashScreen.hideAsync().catch(() => undefined);
+    noteFirstScreen();
     noteReady(user ? 'signed_in' : reconnecting ? 'reconnecting' : 'signed_out');
   }, [initialized, reconnecting, user]);
 

@@ -86,6 +86,7 @@ import { supabase } from '@/lib/supabase/client';
 import { directionStyle } from '@/lib/text/direction';
 import { usePhrasePlayback } from '@/lib/tts/usePhrasePlayback';
 import { t } from '@/lib/i18n/core';
+import { perf, usePracticeInterruptions, useScreenReady } from '@/lib/perf/perf';
 
 const XP_FOR_SESSION = 20;
 
@@ -372,6 +373,7 @@ function TextSessionActive({
     setLatestAssistantText(opener);
     void persistMessage('assistant', opener, openerId);
 
+    perf.startPractice();
     setSessionActive(true);
     setStartedAt(Date.now());
     void recordVisit(recentKey);
@@ -409,6 +411,7 @@ function TextSessionActive({
     sessionCorrectionsRef.current = unfinished.corrections;
     sessionEndedRef.current = false;
     lastAiMetaRef.current = {};
+    perf.startPractice();
     setSituation(unfinished.situation);
     setMessages(unfinished.messages);
     setDraft(unfinished.unsent ?? '');
@@ -634,7 +637,7 @@ function TextSessionActive({
 
     if (hadMessages) {
       void recordFinished(recentKey, messages.filter((m) => m.role === 'assistant').map((m) => m.text));
-      void trackOnce('first_practice_completed', { scenario_id: scenario.id, learning_path: learningPath });
+      void trackOnce('first_practice_completed', { scenario_id: scenario.id, learning_path: learningPath, ...perf.summary() });
       if (guest) await markGuestPracticed();
       if (step) await recordStep(step, learningPath).catch((e: unknown) => console.warn('recordStep', e));
       try {
@@ -670,19 +673,28 @@ function TextSessionActive({
       message_count: messages.length,
       xp_earned: xpEarned,
       coach_review: Boolean(review),
+      ...perf.summary(),
     });
     setReviewing(false);
   }, [accessToken, addXpFromSession, coachRequest, guest, hasUserMessages, learningPath, messages, paywall, plus, recentKey, scenario, startedAt, step, userId, userLevel]);
 
   // Leaving a practice before its recap. Only the number of lines is counted, never what they said.
   const openLines = useRef<number | null>(null);
+  const waitingForCoach = useRef(false);
   useEffect(() => {
     openLines.current = sessionActive ? messages.filter((m) => m.role === 'user').length : null;
-  }, [messages, sessionActive]);
+    waitingForCoach.current = busy;
+  }, [busy, messages, sessionActive]);
+  usePracticeInterruptions(sessionActive, busy);
   useEffect(
     () => () => {
       if (openLines.current === null || sessionEndedRef.current) return;
-      trackEvent('practice_abandoned', { scenario_id: scenario.id, user_line_count: openLines.current });
+      trackEvent('practice_abandoned', {
+        scenario_id: scenario.id,
+        user_line_count: openLines.current,
+        waiting_for_coach: waitingForCoach.current,
+        ...perf.summary(),
+      });
     },
     [scenario.id],
   );
@@ -1008,6 +1020,8 @@ export default function TextPracticeScreen() {
       setUserLevel(await getPreferredLevel(fromApiLearningPath(resolvedPath)));
     })();
   }, [params.path]);
+
+  useScreenReady('practice', Boolean(learningPath && userLevel));
 
   // Read once on arrival, so finishing the free practice doesn't replace its recap.
   const [guestDone, setGuestDone] = useState(false);

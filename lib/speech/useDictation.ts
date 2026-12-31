@@ -7,6 +7,7 @@ import { trackEvent } from '@/lib/analytics/track';
 import { joinTranscript, pickSpeechLocale } from '@/lib/speech/transcript';
 import { stopTtsPlayback } from '@/lib/tts/elevenLabsTts';
 import { t } from '../i18n/core.ts';
+import { startTimer, type Timer } from '@/lib/perf/perf';
 
 /** Time to begin speaking before Voxa stops by itself. */
 const FIRST_WORD_MS = 10_000;
@@ -72,7 +73,7 @@ export function useDictation({
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const session = useRef<{ finals: string; text: string; cleanUp: () => void } | null>(null);
+  const session = useRef<{ finals: string; text: string; stopping?: Timer; stop: () => void; cleanUp: () => void } | null>(null);
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
@@ -84,6 +85,7 @@ export function useDictation({
     session.current = null;
     stopOther = null;
     ended.cleanUp();
+    if (keep) ended.stopping?.end(true);
     setListening(false);
     if (keep && ended.text) done.current(ended.text);
   }, []);
@@ -109,13 +111,21 @@ export function useDictation({
         return;
       }
 
+      const opening = startTimer('dictation_start', { locale: lang });
+      // How long the phone takes to finish the words after the microphone is told to stop.
+      const stop = () => {
+        const current = session.current;
+        if (current) current.stopping ??= startTimer('dictation_finish', { locale: lang });
+        speech.stop();
+      };
       let silence: ReturnType<typeof setTimeout> | undefined;
       const waitFor = (ms: number | null) => {
         clearTimeout(silence);
-        if (ms !== null) silence = setTimeout(() => speech.stop(), ms);
+        if (ms !== null) silence = setTimeout(stop, ms);
       };
-      const longest = setTimeout(() => speech.stop(), LONGEST_MS);
+      const longest = setTimeout(stop, LONGEST_MS);
       const listeners = [
+        speech.addListener('start', () => opening.end(true)),
         speech.addListener('result', ({ isFinal, results }) => {
           const current = session.current;
           if (!current) return;
@@ -127,6 +137,8 @@ export function useDictation({
         speech.addListener('error', ({ error }) => {
           // Permission was just given, so this is how iPhones say they can't do this language offline.
           const code = error === 'not-allowed' ? 'language-not-supported' : error;
+          opening.end(false, {}, code.replaceAll('-', '_'));
+          session.current?.stopping?.end(false, {}, code.replaceAll('-', '_'));
           const nothingHeard = !session.current?.text;
           if (nothingHeard && code !== 'aborted') {
             setError(PROBLEMS[code] ?? `${t('Speech to text stopped. Try again.')} ${KEYBOARD_HINT}`);
@@ -139,6 +151,7 @@ export function useDictation({
       session.current = {
         finals: '',
         text: '',
+        stop,
         cleanUp: () => {
           clearTimeout(silence);
           clearTimeout(longest);
@@ -166,9 +179,15 @@ export function useDictation({
   }, [close, locale, pauseSeconds, speech]);
 
   const finish = useCallback(() => {
-    speech?.stop();
+    if (session.current) session.current.stop();
+    else speech?.stop();
     // The phone confirms with an `end` event. If it doesn't, what was heard is still kept.
-    setTimeout(() => close(true), 1_500);
+    const asked = session.current;
+    setTimeout(() => {
+      if (!asked || session.current !== asked) return;
+      asked.stopping?.end(false, {}, 'no_answer');
+      close(true);
+    }, 1_500);
   }, [close, speech]);
 
   const cancel = useCallback(() => {

@@ -52,8 +52,8 @@ export default function PrivacyScreen() {
           App use and purchases
         </VoxaText>
         <VoxaText variant="body" style={styles.p}>
-          PostHog receives which screens and features are used, crash reports and basic device
-          details, without your email or Voxa account ID. If you buy Voxa Plus, the store
+          PostHog receives which screens and features are used, how fast they respond, connection
+          problems, crash reports and basic device details, without your email or Voxa account ID. If you buy Voxa Plus, the store
           handles your payment. RevenueCat receives your Voxa account ID, purchase history and
           visits to the Voxa Plus screen so your plan works and Voxa can compare versions of
           that screen. Voxa never sees your card details, and it doesn’t show ads.

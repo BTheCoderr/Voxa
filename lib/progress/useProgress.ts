@@ -90,7 +90,6 @@ export function useProgress(): {
         trackEvent('xp_earned', {
           amount: xp,
           source: opts?.source ?? 'voice_session',
-          conversation_id: opts?.conversationId ?? null,
           sync: 'supabase',
         });
         return;
@@ -101,7 +100,6 @@ export function useProgress(): {
       trackEvent('xp_earned', {
         amount: xp,
         source: opts?.source ?? 'voice_session',
-        conversation_id: opts?.conversationId ?? null,
         sync: 'local',
       });
     },

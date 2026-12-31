@@ -24,6 +24,8 @@ PostHog holds app events. RevenueCat is the only correct source for trials turni
 
 **Privacy rule:** events never carry what someone typed, what they are preparing for, or a correction's text. `own_situation` is only yes or no.
 
+Speed, failures and their link to these steps: [PERFORMANCE_MONITORING.md](../PERFORMANCE_MONITORING.md).
+
 ## Set up in PostHog
 
 Not created yet. These use the events above and need no code.

@@ -6,6 +6,7 @@ import { getCoachingPreferences } from '@/lib/preferences/coaching';
 import type { ApiLearningPath } from '@/lib/realtime/learningPath';
 import { fetchTtsAudio, getTtsUserErrorMessage, playBase64Audio, type TtsResponse } from '@/lib/tts/elevenLabsTts';
 import { useTtsAvailability } from '@/lib/tts/useTtsAvailability';
+import { startTimer, type Timer } from '@/lib/perf/perf';
 
 /** Hearing a line again uses the audio that was already fetched, so it doesn't count as another play. */
 const cached = new Map<string, TtsResponse>();
@@ -45,13 +46,17 @@ export function usePhrasePlayback(args: {
       setError(null);
       setBusyText(text);
       trackEvent('tts_play_tapped', { scenario_id: scenarioId, mode: 'text' });
+      let timer: Timer | undefined;
       try {
         if (!(await requestAiConsent())) return;
         const key = `${learningPath}:${dialect ?? ''}:${text}`;
+        const wait = startTimer('voice_playback', { cached: cached.has(key), learning_path: learningPath });
+        timer = wait;
         const audio = cached.get(key) ?? (await fetchTtsAudio({ text, scenarioId, learningPath, dialect }, accessToken));
         keep(key, audio);
-        await playBase64Audio(audio.audioBase64, audio.contentType, getCoachingPreferences().playbackRate);
+        await playBase64Audio(audio.audioBase64, audio.contentType, getCoachingPreferences().playbackRate, () => wait.end(true));
       } catch (e) {
+        timer?.end(false);
         setError(getTtsUserErrorMessage(e));
       } finally {
         setBusyText(null);

@@ -27,6 +27,7 @@ import {
 import { planTrialReminder } from '@/lib/reminders/plan';
 import { hasTrialReminder, remindersSupported, setTrialReminder } from '@/lib/reminders/reminders';
 import { t, tn } from '@/lib/i18n/core';
+import { perf, startTimer } from '@/lib/perf/perf';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -66,12 +67,29 @@ export default function PlusScreen() {
     plans.find((plan) => plan.pkg.packageType === paywall?.config.defaultPlan) ??
     plans[0];
 
+  const [loading] = useState(() => startTimer('paywall', { placement }));
+  useEffect(() => {
+    if (plus || paywall === undefined) return;
+    loading.end(paywall !== null, {}, 'no_plans');
+  }, [loading, paywall, plus]);
+  // Closing the screen while it still loads. For a member there is nothing to load.
+  const stillLoading = useRef(true);
+  useEffect(() => {
+    stillLoading.current = !plus && paywall === undefined;
+  }, [paywall, plus]);
+  useEffect(
+    () => () => {
+      if (stillLoading.current) loading.end(false, {}, 'left');
+    },
+    [loading],
+  );
+
   const viewed = useRef(false);
   useEffect(() => {
     if (!paywall || plus || viewed.current) return;
     viewed.current = true;
     trackPaywallViewed(paywall.offering, placement);
-    trackEvent('paywall_viewed', { placement, offering: paywall.offering.identifier });
+    trackEvent('paywall_viewed', { placement, offering: paywall.offering.identifier, ...perf.summary() });
   }, [paywall, placement, plus]);
 
   const run = async (action: 'buy' | 'restore', store: () => Promise<StoreOutcome>, plan?: string, trial = false) => {
@@ -85,6 +103,7 @@ export default function PlusScreen() {
       plan: plan ?? null,
       trial,
       offering: paywall?.offering.identifier ?? null,
+      ...perf.summary(),
     });
     setNotice(NOTICES[action][outcome] ?? null);
     setBusy(null);

@@ -160,7 +160,6 @@ export function useVoxaVoiceSession(params: UseVoxaVoiceSessionParams) {
         const msg = err?.message ?? 'Realtime error';
         recordRealtimeError(msg);
         trackEvent('voice_session_failed', {
-          message: msg,
           reason: 'realtime_server',
           scenario_id: params.scenarioId,
         });
@@ -303,7 +302,7 @@ export function useVoxaVoiceSession(params: UseVoxaVoiceSessionParams) {
     if (Platform.OS === 'web') {
       const msg = 'Voice sessions require iOS or Android (native audio).';
       recordRealtimeError(msg);
-      trackEvent('voice_session_failed', { message: msg, reason: 'unsupported_platform', scenario_id: params.scenarioId });
+      trackEvent('voice_session_failed', { reason: 'unsupported_platform', scenario_id: params.scenarioId });
       setErrorMessage(msg);
       setPhase('error');
       return;
@@ -315,7 +314,6 @@ export function useVoxaVoiceSession(params: UseVoxaVoiceSessionParams) {
         'Voice needs a development build with native audio (Expo Go does not include it). Run: npx expo run:ios or build with EAS.';
       recordRealtimeError(msg);
       trackEvent('voice_session_failed', {
-        message: msg,
         reason: 'expo_go_audio_module',
         scenario_id: params.scenarioId,
       });
@@ -334,7 +332,7 @@ export function useVoxaVoiceSession(params: UseVoxaVoiceSessionParams) {
     if (!granted) {
       const msg = 'Microphone permission is required to practice speaking.';
       recordRealtimeError(msg);
-      trackEvent('voice_session_failed', { message: msg, reason: 'microphone_denied', scenario_id: params.scenarioId });
+      trackEvent('voice_session_failed', { reason: 'microphone_denied', scenario_id: params.scenarioId });
       setErrorMessage(msg);
       setPhase('error');
       return;
@@ -361,7 +359,7 @@ export function useVoxaVoiceSession(params: UseVoxaVoiceSessionParams) {
             ? e.message
             : 'Could not start session';
       recordRealtimeError(msg);
-      trackEvent('voice_session_failed', { message: msg, reason: 'mint_session', scenario_id: params.scenarioId });
+      trackEvent('voice_session_failed', { reason: 'mint_session', scenario_id: params.scenarioId });
       setErrorMessage(msg);
       setPhase('error');
       return;
@@ -392,7 +390,7 @@ export function useVoxaVoiceSession(params: UseVoxaVoiceSessionParams) {
       if (intentionalEndRef.current) return;
       const msg = 'Connection closed.';
       recordRealtimeError(msg);
-      trackEvent('voice_session_failed', { message: msg, reason: 'websocket_closed', scenario_id: params.scenarioId });
+      trackEvent('voice_session_failed', { reason: 'websocket_closed', scenario_id: params.scenarioId });
       setPhase((p) =>
         p === 'connecting' || p === 'connected' || p === 'listening' || p === 'ai_speaking' ? 'error' : p,
       );
@@ -435,7 +433,7 @@ export function useVoxaVoiceSession(params: UseVoxaVoiceSessionParams) {
     } catch {
       const msg = 'Could not connect to voice service.';
       recordRealtimeError(msg);
-      trackEvent('voice_session_failed', { message: msg, reason: 'websocket_open', scenario_id: params.scenarioId });
+      trackEvent('voice_session_failed', { reason: 'websocket_open', scenario_id: params.scenarioId });
       setErrorMessage(msg);
       setPhase('error');
       await cleanupTransport();
@@ -445,7 +443,6 @@ export function useVoxaVoiceSession(params: UseVoxaVoiceSessionParams) {
     pipelineErrSubRef.current = Pipeline.onError((err) => {
       recordRealtimeError(err.message);
       trackEvent('voice_session_failed', {
-        message: err.message,
         reason: 'playback_pipeline',
         scenario_id: params.scenarioId,
       });
@@ -464,7 +461,7 @@ export function useVoxaVoiceSession(params: UseVoxaVoiceSessionParams) {
     } catch {
       const msg = 'Audio output pipeline failed to start.';
       recordRealtimeError(msg);
-      trackEvent('voice_session_failed', { message: msg, reason: 'pipeline_connect', scenario_id: params.scenarioId });
+      trackEvent('voice_session_failed', { reason: 'pipeline_connect', scenario_id: params.scenarioId });
       setErrorMessage(msg);
       setPhase('error');
       await cleanupTransport();
@@ -493,7 +490,7 @@ export function useVoxaVoiceSession(params: UseVoxaVoiceSessionParams) {
     } catch {
       const msg = 'Microphone streaming failed to start.';
       recordRealtimeError(msg);
-      trackEvent('voice_session_failed', { message: msg, reason: 'microphone_stream', scenario_id: params.scenarioId });
+      trackEvent('voice_session_failed', { reason: 'microphone_stream', scenario_id: params.scenarioId });
       setErrorMessage(msg);
       setPhase('error');
       await cleanupTransport();

@@ -21,6 +21,7 @@ import { coachSkillLabel } from '@/lib/progress/coachSkills';
 import { fromApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
 import { dateLocale, t, tn } from '@/lib/i18n/core';
+import { useScreenReady } from '@/lib/perf/perf';
 
 function formatSessionWhen(iso: string): string {
   try {
@@ -97,7 +98,6 @@ export default function CoachingJournalEntryScreen() {
     if (!entry || !recommendedScenario || !learningPath) return;
 
     trackEvent('coaching_journal_replay', {
-      conversation_id: entry.id,
       source_scenario_id: entry.scenario_id,
       replay_scenario_id: recommendedScenario.id,
       has_structured_review: Boolean(review),
@@ -108,6 +108,8 @@ export default function CoachingJournalEntryScreen() {
       mission: review?.nextMission,
     });
   }, [entry, learningPath, recommendedScenario, review]);
+
+  useScreenReady('history', initialized && !loading);
 
   if (!initialized || loading) {
     return (

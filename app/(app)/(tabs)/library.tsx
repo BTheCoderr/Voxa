@@ -30,6 +30,7 @@ import { getPreferredLanguage, setPreferredLanguage } from '@/lib/preferences/st
 import { isScreenshotMode } from '@/lib/presentation/screenshotMode';
 import type { UserLevel } from '@/lib/realtime/types';
 import { t } from '@/lib/i18n/core';
+import { useScreenReady } from '@/lib/perf/perf';
 
 type LibraryState = {
   language: LaunchLanguage;
@@ -71,6 +72,8 @@ export default function LibraryScreen() {
       ),
     [topic],
   );
+
+  useScreenReady('library', Boolean(library));
 
   if (!library) {
     return <ScreenLoading message={t('Loading conversations…')} />;

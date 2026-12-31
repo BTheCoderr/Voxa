@@ -66,6 +66,7 @@ import { supabase } from '@/lib/supabase/client';
 import type { UserLevel } from '@/lib/realtime/types';
 import { t, tn } from '@/lib/i18n/core';
 import { pointingIcon } from '@/lib/text/direction';
+import { useScreenReady } from '@/lib/perf/perf';
 
 export default function PracticeHomeScreen() {
   const insets = useSafeAreaInsets();
@@ -221,7 +222,10 @@ export default function PracticeHomeScreen() {
     [effectiveLanguage],
   );
 
-  if (language === undefined || !progressHydrated) {
+  const ready = language !== undefined && progressHydrated;
+  useScreenReady('home', ready);
+
+  if (!ready) {
     return <ScreenLoading message={t('Preparing your practice…')} />;
   }
 

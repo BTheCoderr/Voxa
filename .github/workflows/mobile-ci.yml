@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [navigation, languages]
+        test: [navigation, languages, performance]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
