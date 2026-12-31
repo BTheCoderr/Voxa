@@ -25,7 +25,7 @@ A browser preview shows layout and logic. It proves nothing about sound, dictati
 
 | # | Step | Why |
 |---|---|---|
-| 1 | Turn off "Deploy to production" in Supabase (Project Settings, Integrations, GitHub) | A merge would otherwise push the new limits live early and cut off people using the current version |
+| 1 | Turn off "Deploy to production" in Supabase (Project Settings, Integrations, GitHub) | A merge would otherwise update the live server by itself. People on the current version keep their daily limits either way |
 | 2 | Test build 8 on the phone: sign in with Apple and Google, buy a plan with a sandbox account, capture the Plus screen | Apple needs that picture for each plan |
 | 3 | Approve build 9 with today's fixes | Build 8 doesn't have them |
 | 4 | Replace the Groq key that was pasted in chat, and turn on Groq billing with a limit | The free plan is about 100 requests a day for everyone together |

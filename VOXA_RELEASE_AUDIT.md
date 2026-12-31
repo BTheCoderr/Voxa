@@ -22,17 +22,22 @@ The full list of branches is in [BRANCH_CONSOLIDATION.md](docs/strategy/BRANCH_C
 
 | Check | Result |
 |---|---|
-| Unit tests | 182 of 182 pass |
+| Unit tests | 204 of 204 pass |
 | What reaches PostHog, read in a browser | Nothing private |
 | TypeScript and lint | No errors or warnings |
-| App settings check | Pass: 1.1.0, iOS build number 9 |
+| App settings check | Pass: 1.1.0, iOS build number 10 |
+| Real server code with a made-up AI, voice, database and RevenueCat: today's version, 1.1.0, limits, failures, private logs | Pass |
+| 1.1.0 requests against the server code that is live today | Practice and voice work. Breakdowns, French and Arabic are refused, with a clear message |
+| Buying and restoring with a made-up store, also offline and between accounts | Pass |
+| iPhone build 1.1.0 (9), from commit `6bc02fa` | Compiles and passes its file checks. Not uploaded, and never opened on a phone |
+| Known security problems in packages | App: 3 moderate, all in Expo's build tools. Website: the rest needs a new major version of Next.js, and the site is plain files without a Next.js server |
 | Server type check (Deno), four functions | Pass |
 | Database migrations on two scratch databases | Pass |
 | iOS bundle export | Pass. This is the JavaScript only, not a native build |
 | Web export and website build | Pass |
 | Navigation, new and returning person, every screen | Pass |
 | French and Arabic, 19 screens each plus practice | Pass in a browser. [Report](VOXA_FRENCH_ARABIC_REPORT.md) |
-| Ten event links, cold and while open | Pass in a browser |
+| Ten event links, cold and while open, a practice from each, and one event played to its end | Pass in a browser |
 | Large text, accessibility rules | Pass in a browser |
 | Offline phrases, coach down, all services down | Pass |
 | Subscription states (free, trial, active, cancelled, payment problem, expired, store down, buying, restoring) | Pass with a stand-in store in a throwaway copy. Prices came from the store, in euros, to prove none is hardcoded |

@@ -1,10 +1,10 @@
 # Voxa 1.1.0 iPhone test plan
 
-For a person with an iPhone and the 1.1.0 TestFlight build. In TestFlight, check that the version says **1.1.0** before you install. About 60 minutes. Write down the iPhone model, the iOS version and the build number, and take a screenshot of anything that looks wrong.
+For a person with an iPhone and the 1.1.0 TestFlight build. In TestFlight, check that it says **1.1.0 (10)** or higher before you install. About 60 minutes. Write down the iPhone model, the iOS version and the build number, and take a screenshot of anything that looks wrong.
 
 **What the server does today.** This build talks to the server that today's App Store version uses, and the new server functions aren't on it. So:
 
-- Skip steps marked **S**. They fail until the server is updated, and that is expected.
+- Skip steps marked **S**. They fail until the server is updated, and that is expected. Do them right after the update.
 - Everyone gets 20 coach replies a day, also with Plus. The Plus screen says 60. That is expected too.
 - Practices are real: they use Groq and ElevenLabs. One pass of this plan is about four practices, or roughly 25 cents of voice and replies by our estimate.
 
@@ -53,6 +53,8 @@ For a person with an iPhone and the 1.1.0 TestFlight build. In TestFlight, check
 5. Cancel, and let it run out. Plus turns off on the right day.
 6. Start the yearly trial with a new sandbox account. The date shown is right.
 7. Cancel the payment sheet. Nothing changes, and there is no error.
+8. Turn on Airplane Mode, open Voxa fresh and try to buy or restore. Voxa asks you to check your connection, and nothing is charged.
+9. **S** After the server update, open the version from the App Store on another phone or account. It still gives practices, and never mentions Plus.
 
 ## 6. The ten event links (5 minutes)
 

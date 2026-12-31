@@ -41,7 +41,9 @@ The 64 example exchanges are written samples of good coaching. They aren't repli
 
 | Check | Result |
 |---|---|
-| Unit tests | 164 of 164 |
+| Unit tests | All pass |
+| Every Arabic line against its Latin-letter reading: 60 lesson lines, 24 examples and the coach's first lines | Each reading fits its own line |
+| Spelling, about 1,750 French and 1,820 Arabic texts against dictionaries | No misspelling found. This doesn't judge grammar or style |
 | TypeScript, lint, app settings, server type check | Pass |
 | French and Arabic in a browser: 19 screens each, onboarding, lessons, practice, switching languages | Pass, 73 captures looked over |
 | Normal app in a browser: 30 screens, 10 event links, large text, no server, a server that never answers | Pass |

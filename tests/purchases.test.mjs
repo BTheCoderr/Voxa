@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { code, useAppModules } from './helpers/app-modules.mjs';
+import { code, loadAppModules } from './helpers/app-modules.mjs';
 
 const store = {};
 globalThis.__store = store;
-useAppModules({
+loadAppModules({
   react: code('export const useEffect = () => {}; export const useState = (v) => [v, () => {}]; export const useSyncExternalStore = (_s, read) => read();'),
   'react-native': code("export const Platform = { OS: 'ios' };"),
   'react-native-purchases': code(`

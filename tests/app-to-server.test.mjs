@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { code, useAppModules } from './helpers/app-modules.mjs';
+import { code, loadAppModules } from './helpers/app-modules.mjs';
 import { json, NO_PLUS, SOUND, startFunction } from './helpers/edge-function.mjs';
 
 const PERF = '{ count() {}, summary: () => ({}) }';
-useAppModules({
+loadAppModules({
   '@/lib/env': code("export const env = { aiChatCoachUrl: 'https://app.test/coach', elevenLabsTtsUrl: 'https://app.test/voice', supabaseAnonKey: 'anon' };"),
   '@/lib/ai/consent': code("export class AiConsentRequiredError extends Error {} export const AI_CONSENT_NEEDED_MESSAGE = ''; export const assertAiConsent = async () => {};"),
   '@/lib/perf/perf': code(`export const perf = ${PERF}; export const startTimer = () => ({ end() {} });`),

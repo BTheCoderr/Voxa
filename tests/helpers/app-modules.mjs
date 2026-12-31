@@ -4,7 +4,7 @@ import { registerHooks } from 'node:module';
 
 export const code = (source) => `data:text/javascript,${encodeURIComponent(source)}`;
 
-export function useAppModules(standIns) {
+export function loadAppModules(standIns) {
   registerHooks({
     resolve(specifier, context, next) {
       if (standIns[specifier]) return { url: standIns[specifier], shortCircuit: true };

@@ -6,15 +6,16 @@ Checked 2026-12-31. The code is ready for review. Everything below needs an iPho
 
 | # | What | Who |
 |---|---|---|
-| 1 | **Turn off "Deploy to production" in Supabase** (Project Settings, Integrations, GitHub). While it is on, a merge updates the live server and ends free daily practice for people on today's version, who can't buy Plus | Baheem |
+| 1 | **Turn off "Deploy to production" in Supabase** (Project Settings, Integrations, GitHub). While it is on, a merge updates the live server by itself. People on today's version keep their daily limits now, but a server update should happen when you choose | Baheem |
 | 2 | Know that merging also publishes the website | Baheem |
 | 3 | Review the pull request | Baheem |
+| 3a | On the red GitGuardian check, press **Skip: false positive**. Both findings are made-up test tokens in old commits, and the files no longer hold them. The check reads every commit in the pull request, so new code can't turn it green | Baheem |
 
 ## Before the App Store
 
 | # | What | Who |
 |---|---|---|
-| 4 | Say yes to one build, then do the [iPhone test](VOXA_DEVICE_TEST_PLAN.md). 1.0.1 (8) has none of these changes | Baheem |
+| 4 | Say yes to build 10, then do the [iPhone test](VOXA_DEVICE_TEST_PLAN.md). 1.0.1 (8) has none of these changes, and 1.1.0 (9) misses the last ones | Baheem |
 | 5 | Make a new Groq key and delete the old one, which was pasted in a chat. Enter it only in Supabase | Baheem |
 | 6 | Turn on Groq billing with a spending limit, Google billing for the Gemini backup, and a limit at ElevenLabs | Baheem |
 | 7 | A real purchase test with a sandbox account | Baheem |
@@ -40,14 +41,23 @@ Built and switched off. Baheem made both a goal of 1.1.0, so either these are do
 
 Details: [VOXA_FRENCH_ARABIC_REPORT.md](VOXA_FRENCH_ARABIC_REPORT.md).
 
-## On release day, in this order
+## The server update, before Apple's review
 
-1. Apply migration `20261231130000_refund_tts_quota.sql`.
-2. Wait until 1.1.0 is **live** in the App Store.
+The new server now works for both versions, so it no longer has to wait for 1.1.0 to be live. Update it **before** the review: until then, a phone with 1.1.0 can't show a breakdown, and Plus doesn't raise the limits, so Apple's reviewer would see features that don't work.
+
+1. Save the live functions, so they can be put back.
+2. Apply migration `20261231130000_refund_tts_quota.sql`. It only adds a function.
 3. Deploy `ai-chat-coach`, `elevenlabs-tts` and `delete-account`, with Baheem's yes.
-4. Do one practice and one purchase check on a phone.
+4. Do one practice with today's App Store version and one with 1.1.0.
+5. Do the steps marked **S** in the iPhone test.
 
-Between steps 2 and 3, new situations, translations and coach styles won't work fully, because the old server doesn't know them. Keep that gap short. To go back, redeploy the saved earlier functions.
+To go back, redeploy the saved functions. The migration can stay.
+
+**How the server tells the versions apart.** 1.1.0 sends `plusReady` with each request. A request without it gets what today's version has: 20 replies, 5 practices and 60 voice plays a day, and messages that don't mention Plus. A person who knows how to write such requests by hand could get those limits too, which is no more than everyone has today. When hardly anyone uses an older version, set `OLD_APPS_DAILY_LIMITS=false` in Supabase.
+
+## Updates over the air
+
+Every 1.1.0 install checks the production channel when it opens. An update published there reaches all of them, App Store users included. Publish only with Baheem's yes, and with `--environment production`, so test settings can't slip in.
 
 ## Can wait
 
