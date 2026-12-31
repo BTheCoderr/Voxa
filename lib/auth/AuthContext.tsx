@@ -6,6 +6,7 @@ import { restoreSession } from '@/lib/auth/restoreSession';
 import { env } from '@/lib/env';
 import { syncLessons } from '@/lib/lessons/sync';
 import { clearRecent } from '@/lib/practice/recentStorage';
+import { setEventDay } from '@/lib/reminders/reminders';
 import { clearUnfinished } from '@/lib/practice/unfinishedStorage';
 import { logInRevenueCat, logOutRevenueCat } from '@/lib/purchases/revenuecat';
 import { supabase } from '@/lib/supabase/client';
@@ -78,6 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           await setAiConsent(false);
           await clearUnfinished();
           await clearRecent();
+          await setEventDay(null);
         }
       },
     }),

@@ -68,6 +68,7 @@ import { getPreferredLanguage, getPreferredLevel, setPreferredLevel } from '@/li
 import { savePersonalizedMission } from '@/lib/practice/coachPlan';
 import type { RecentPractice } from '@/lib/practice/recentPractice';
 import { loadRecent, recordFinished, recordVisit } from '@/lib/practice/recentStorage';
+import { recordStep } from '@/lib/practice/steps';
 import { getScenarioStarter } from '@/lib/practice/scenarioStarter';
 import { useCoachNotes } from '@/lib/practice/useCoachNotes';
 import type { UnfinishedPractice } from '@/lib/practice/unfinishedPractice';
@@ -124,6 +125,9 @@ type TextSessionActiveProps = {
   coachingMission?: string;
   /** Guided lesson to complete when this session is finished. */
   lessonId?: string;
+  initialSituation?: string;
+  /** Step of a preparation or an event to mark as done. */
+  step?: string;
 };
 
 function TextSessionActive({
@@ -138,11 +142,13 @@ function TextSessionActive({
   coachingFocus,
   coachingMission,
   lessonId,
+  initialSituation = '',
+  step,
 }: TextSessionActiveProps) {
   const insets = useSafeAreaInsets();
   const { addXpFromSession } = useProgress();
   const listRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [situation, setSituation] = useState('');
+  const [situation, setSituation] = useState(initialSituation.slice(0, SITUATION_CHARS));
   const sessionGoal = buildSessionGoal(situation, coachingMission?.trim() || coachingFocus);
   const [levelSheet, setLevelSheet] = useState(false);
   const [unfinished, setUnfinished] = useState<UnfinishedPractice | null>(null);
@@ -615,6 +621,7 @@ function TextSessionActive({
       void recordFinished(recentKey, messages.filter((m) => m.role === 'assistant').map((m) => m.text));
       void trackOnce('first_practice_completed', { scenario_id: scenario.id, learning_path: learningPath });
       if (guest) await markGuestPracticed();
+      if (step) await recordStep(step).catch((e: unknown) => console.warn('recordStep', e));
       try {
         await addXpFromSession(xpEarned, { conversationId: cid ?? undefined, source: 'text_session' });
       } catch (e) {
@@ -650,7 +657,7 @@ function TextSessionActive({
       coach_review: Boolean(review),
     });
     setReviewing(false);
-  }, [accessToken, addXpFromSession, coachRequest, guest, hasUserMessages, learningPath, messages, paywall, plus, recentKey, scenario, startedAt, userId, userLevel]);
+  }, [accessToken, addXpFromSession, coachRequest, guest, hasUserMessages, learningPath, messages, paywall, plus, recentKey, scenario, startedAt, step, userId, userLevel]);
 
   // Leaving a practice before its recap. Only the number of lines is counted, never what they said.
   const openLines = useRef<number | null>(null);
@@ -980,6 +987,8 @@ export default function TextPracticeScreen() {
     focus?: string;
     mission?: string;
     lessonId?: string;
+    situation?: string;
+    step?: string;
   }>();
   const scenario = useMemo(() => getScenario(params.scenarioId as ScenarioId), [params.scenarioId]);
   const { reconnecting, session, user } = useAuth();
@@ -1062,6 +1071,8 @@ export default function TextPracticeScreen() {
       coachingFocus={typeof params.focus === 'string' ? params.focus : undefined}
       coachingMission={typeof params.mission === 'string' ? params.mission : undefined}
       lessonId={typeof params.lessonId === 'string' ? params.lessonId : undefined}
+      initialSituation={typeof params.situation === 'string' ? params.situation : undefined}
+      step={typeof params.step === 'string' ? params.step : undefined}
     />
   );
 }

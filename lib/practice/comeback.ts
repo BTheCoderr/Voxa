@@ -111,7 +111,7 @@ export function buildComebackNudge({
     return nudgeFromItem('one_rep_left', weeklyPlan, remaining[0]!, {
       eyebrow: 'One rep left',
       title: 'Finish your weekly plan with one conversation.',
-      body: `${remaining[0]!.scenarioTitle} is the last planned rep standing between you and a complete week.`,
+      body: `${remaining[0]!.scenarioTitle} is the last practice in this week’s plan.`,
       actionLabel: 'Finish the week',
     });
   }
@@ -132,10 +132,10 @@ export function buildComebackNudge({
     inactiveDays === 1
   ) {
     return nudgeFromItem('streak_at_risk', weeklyPlan, remaining[0]!, {
-      eyebrow: 'Protect the habit',
-      title: `Your ${streak}-day rhythm needs one rep today.`,
-      body: 'A short planned session is enough. You do not need a marathon practice day to keep momentum moving.',
-      actionLabel: 'Protect my streak',
+      eyebrow: 'Keep your rhythm',
+      title: `You’re ${streak} ${streak === 1 ? 'day' : 'days'} in. Got a few minutes today?`,
+      body: 'A short planned session is enough. If today is full, one missed day doesn’t end your streak.',
+      actionLabel: 'Practice a little',
     });
   }
 
@@ -148,9 +148,9 @@ export function buildComebackNudge({
   ) {
     return nudgeFromItem('streak_recovery', weeklyPlan, remaining[0]!, {
       eyebrow: 'Restart the rhythm',
-      title: 'The old streak is gone. The next one can start with one rep.',
-      body: 'No make-up work and no penalty. Complete one planned conversation today and rebuild from there.',
-      actionLabel: 'Start a new streak',
+      title: 'Pick up where you left off.',
+      body: 'Everything you learned is still yours. One planned conversation is enough to get going again.',
+      actionLabel: 'Practice a little',
     });
   }
 
@@ -158,7 +158,7 @@ export function buildComebackNudge({
     return nudgeFromItem('quiet_comeback', weeklyPlan, remaining[0]!, {
       eyebrow: 'Easy comeback',
       title: 'No catch-up session required.',
-      body: `It has been ${inactiveDays} days since your last completed practice. Start with one planned rep and call that a win.`,
+      body: 'Start with one planned conversation. That’s enough for today.',
       actionLabel: 'Ease back in',
     });
   }
@@ -179,7 +179,7 @@ export function buildComebackNudge({
       kind: 'quiet_comeback',
       eyebrow: 'Easy comeback',
       title: 'Start with one conversation.',
-      body: `It has been ${inactiveDays} days since your last practice. One short rep is enough to restart the habit.`,
+      body: 'One short practice is enough for today.',
       actionLabel: 'Practice now',
       scenarioId: fallbackScenarioId,
       weekKey,

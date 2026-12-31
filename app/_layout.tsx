@@ -101,6 +101,7 @@ function RootStack() {
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(app)" />
           <Stack.Screen name="legal" />
+          <Stack.Screen name="event/[slug]" />
         </Stack>
       </ThemeProvider>
     ),

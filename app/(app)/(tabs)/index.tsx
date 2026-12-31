@@ -42,7 +42,15 @@ import {
   isComebackNudgeDismissedToday,
   type ComebackNudge,
 } from '@/lib/practice/comeback';
+import { getSituation } from '@/constants/situations';
+import { duePhrases } from '@/lib/phrases/phrasebook';
+import { usePhrasebook } from '@/lib/phrases/usePhrasebook';
 import { getDailyMission, wasActiveToday } from '@/lib/practice/dailyMission';
+import { rotateScenarios, type RecentPractice } from '@/lib/practice/recentPractice';
+import { loadRecent } from '@/lib/practice/recentStorage';
+import { nextStep, planSteps, whenLabel, type PrepPlan } from '@/lib/prepare/plan';
+import { usePrepPlan } from '@/lib/prepare/usePrepPlan';
+import { localDayKey } from '@/lib/progress/streak';
 import { loadUnfinished } from '@/lib/practice/unfinishedStorage';
 import { buildLearnerCoachMemory } from '@/lib/progress/coachMemory';
 import { practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
@@ -69,6 +77,9 @@ export default function PracticeHomeScreen() {
   const [lastSession, setLastSession] = useState<{ id: string; title: string } | null>(null);
   const [unfinished, setUnfinished] = useState<{ scenarioId: ScenarioId; title: string } | null>(null);
   const [lessonPath, setLessonPath] = useState<{ level: UserLevel; completedIds: string[] } | null>(null);
+  const [recent, setRecent] = useState<RecentPractice>({});
+  const plan = usePrepPlan();
+  const { phrases } = usePhrasebook();
   const { user } = useAuth();
   const { progress, progressHydrated, refresh } = useProgress();
 
@@ -84,6 +95,7 @@ export default function PracticeHomeScreen() {
         const selectedLevel = await getPreferredLevel(selectedLanguage);
         let resolvedPlan = localPlan;
 
+        setRecent(await loadRecent());
         const saved = user && getAiPracticeMode() === 'text' ? await loadUnfinished(user.id) : null;
         const savedScenario = saved ? getScenario(saved.scenarioId as ScenarioId) : undefined;
         setUnfinished(
@@ -170,7 +182,11 @@ export default function PracticeHomeScreen() {
 
   const effectiveLanguage = language ?? DEFAULT_LAUNCH_LANGUAGE;
 
-  const dailyMission = getDailyMission(SCENARIOS);
+  // The five practiced longest ago, so the same scenario doesn't keep coming back.
+  const dailyMission = getDailyMission(
+    rotateScenarios(SCENARIOS, recent, toApiLearningPath(effectiveLanguage)).slice(0, 5),
+  );
+  const due = duePhrases(phrases, toApiLearningPath(effectiveLanguage)).length;
   const personalizedScenario = useMemo(() => {
     if (!personalizedMission) return null;
     return getScenario(personalizedMission.scenarioId as ScenarioId) ?? null;
@@ -250,23 +266,29 @@ export default function PracticeHomeScreen() {
 
         <LanguagePathPicker value={effectiveLanguage} onChange={(lang) => void onLanguageChange(lang)} />
 
+        <HomeRow
+          caption={plan ? prepCaption(plan) : 'An interview, a trip, a hard talk'}
+          title={plan ? getSituation(plan.situation)!.label : 'Prepare for something real'}
+          action={plan ? 'Open' : 'Start'}
+          onPress={() => router.push('/(app)/prepare')}
+        />
+
         {unfinished ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Continue your unfinished practice, ${unfinished.title}`}
+          <HomeRow
+            caption="Unfinished practice"
+            title={unfinished.title}
+            action="Continue"
             onPress={() => openScenarioPractice(unfinished.scenarioId, effectiveLanguage)}
-            style={({ pressed }) => [styles.lastSession, pressed && styles.pressed]}>
-            <View style={styles.lastSessionCopy}>
-              <VoxaText variant="caption">Unfinished practice</VoxaText>
-              <VoxaText variant="lead" style={styles.metricValue}>
-                {unfinished.title}
-              </VoxaText>
-            </View>
-            <VoxaText variant="body" style={styles.review}>
-              Continue
-            </VoxaText>
-            <Ionicons name="chevron-forward" size={20} color={palette.textPrimary} />
-          </Pressable>
+          />
+        ) : null}
+
+        {due > 0 ? (
+          <HomeRow
+            caption="Saved phrases"
+            title={due === 1 ? '1 phrase to review' : `${due} phrases to review`}
+            action="Review"
+            onPress={() => router.push('/(app)/phrases')}
+          />
         ) : null}
 
         {visibleComebackNudge ? (
@@ -317,27 +339,17 @@ export default function PracticeHomeScreen() {
         ) : null}
 
         {lastSession ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Review your last session, ${lastSession.title}`}
+          <HomeRow
+            caption="Last time"
+            title={lastSession.title}
+            action="Review session"
             onPress={() =>
               router.push({
                 pathname: '/(app)/history/[conversationId]',
                 params: { conversationId: lastSession.id },
               })
             }
-            style={({ pressed }) => [styles.lastSession, pressed && styles.pressed]}>
-            <View style={styles.lastSessionCopy}>
-              <VoxaText variant="caption">Last time</VoxaText>
-              <VoxaText variant="lead" style={styles.metricValue}>
-                {lastSession.title}
-              </VoxaText>
-            </View>
-            <VoxaText variant="body" style={styles.review}>
-              Review session
-            </VoxaText>
-            <Ionicons name="chevron-forward" size={20} color={palette.textPrimary} />
-          </Pressable>
+          />
         ) : null}
 
         <Pressable
@@ -405,6 +417,44 @@ export default function PracticeHomeScreen() {
         <BetaDisclaimer compact />
       </ScrollView>
     </GradientBackground>
+  );
+}
+
+function prepCaption(plan: PrepPlan): string {
+  const when = plan.date ? whenLabel(plan.date, localDayKey()) : 'Coming up';
+  const next = nextStep(plan);
+  if (!plan.experience) return 'Finish your answers';
+  return next === null ? `${when} · All practices done` : `${when} · Next: ${planSteps(plan)[next]!.title}`;
+}
+
+function HomeRow({
+  caption,
+  title,
+  action,
+  onPress,
+}: {
+  caption: string;
+  title: string;
+  action: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${caption}. ${action}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.lastSession, pressed && styles.pressed]}>
+      <View style={styles.lastSessionCopy}>
+        <VoxaText variant="caption">{caption}</VoxaText>
+        <VoxaText variant="lead" style={styles.metricValue}>
+          {title}
+        </VoxaText>
+      </View>
+      <VoxaText variant="body" style={styles.review}>
+        {action}
+      </VoxaText>
+      <Ionicons name="chevron-forward" size={20} color={palette.textPrimary} />
+    </Pressable>
   );
 }
 

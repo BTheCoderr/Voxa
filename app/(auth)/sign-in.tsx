@@ -33,7 +33,9 @@ type AuthMode = 'sign_in' | 'sign_up';
 
 export default function SignInScreen() {
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ mode?: string }>();
+  const params = useLocalSearchParams<{ mode?: string; next?: string }>();
+  // Only our own event pages, because anyone can write a link that opens this screen.
+  const home = /^\/event\/[a-z0-9-]+$/.test(params.next ?? '') ? (params.next as `/event/${string}`) : '/';
   const { user } = useAuth();
   const [mode, setMode] = useState<AuthMode>(params.mode === 'sign_up' ? 'sign_up' : 'sign_in');
   const [email, setEmail] = useState('');
@@ -43,7 +45,7 @@ export default function SignInScreen() {
   const [showAltSignIn, setShowAltSignIn] = useState(false);
 
   const isSignIn = mode === 'sign_in';
-  const handleSocialDone = useCallback(() => router.replace('/'), []);
+  const handleSocialDone = useCallback(() => router.replace(home), [home]);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
@@ -85,7 +87,7 @@ export default function SignInScreen() {
           return;
         }
         trackEvent('sign_in_completed', { method: 'password' });
-        router.replace('/');
+        router.replace(home);
         return;
       }
 
@@ -105,7 +107,7 @@ export default function SignInScreen() {
         trackEvent('sign_up_completed', { method: 'password', confirmed, guest });
         if (confirmed) {
           await supabase.auth.refreshSession();
-          router.replace('/');
+          router.replace(home);
         } else {
           Alert.alert('Check your email', 'Open the confirmation link on this phone to finish your account.');
         }
@@ -123,7 +125,7 @@ export default function SignInScreen() {
 
       if (data.session) {
         trackEvent('sign_up_completed', { method: 'password', confirmed: true });
-        router.replace('/');
+        router.replace(home);
         return;
       }
 

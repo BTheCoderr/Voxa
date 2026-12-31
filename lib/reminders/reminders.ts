@@ -5,9 +5,10 @@ import { Platform } from 'react-native';
 import { trackEvent } from '@/lib/analytics/track';
 import { loadLocalProgress } from '@/lib/progress/storage';
 import { localDayKey } from '@/lib/progress/streak';
-import { planReminders, planTrialReminder, type PlannedReminder } from '@/lib/reminders/plan';
+import { planEventReminder, planReminders, planTrialReminder, type PlannedReminder } from '@/lib/reminders/plan';
 
 const ENABLED_KEY = '@voxa/reminders/v1/enabled';
+const EVENT_DAY_KEY = '@voxa/reminders/v1/event_day';
 const TRIAL_END_KEY = '@voxa/reminders/v1/trial_end';
 const CHANNEL = 'practice-reminders';
 const PLAN_CHANNEL = 'plan-reminders';
@@ -51,6 +52,19 @@ export async function clearTrialReminder(): Promise<void> {
   await refreshReminders();
 }
 
+/** The day of what someone is preparing for. Null clears it, also when they sign out. */
+export async function setEventDay(day: string | null): Promise<void> {
+  if (!remindersSupported) return;
+  try {
+    if ((await AsyncStorage.getItem(EVENT_DAY_KEY)) === day) return;
+    if (day) await AsyncStorage.setItem(EVENT_DAY_KEY, day);
+    else await AsyncStorage.removeItem(EVENT_DAY_KEY);
+    await refreshReminders();
+  } catch (e) {
+    console.warn('setEventDay', e);
+  }
+}
+
 /** The fixed id means that two refreshes at once can't leave the same reminder twice. */
 async function schedule(id: string, channelId: string, { date, title, body }: PlannedReminder): Promise<void> {
   await Notifications.scheduleNotificationAsync({
@@ -64,7 +78,7 @@ async function schedule(id: string, channelId: string, { date, title, body }: Pl
 export async function refreshReminders(): Promise<void> {
   if (!remindersSupported) return;
   try {
-    // Practice and trial reminders are the only notifications Voxa schedules.
+    // Practice, event and trial reminders are the only notifications Voxa schedules.
     await Notifications.cancelAllScheduledNotificationsAsync();
     const trialEnd = await AsyncStorage.getItem(TRIAL_END_KEY);
     const trialReminder = trialEnd ? planTrialReminder(trialEnd) : null;
@@ -85,7 +99,12 @@ export async function refreshReminders(): Promise<void> {
       });
     }
     const { lastDay } = await loadLocalProgress();
+    const eventDay = await AsyncStorage.getItem(EVENT_DAY_KEY);
+    const eventReminder = eventDay ? planEventReminder(eventDay) : null;
+    if (eventReminder) await schedule('event', CHANNEL, eventReminder);
     for (const [index, reminder] of planReminders(lastDay === localDayKey()).entries()) {
+      // One notification an evening is enough.
+      if (eventReminder && localDayKey(reminder.date) === localDayKey(eventReminder.date)) continue;
       await schedule(`practice-${index}`, CHANNEL, reminder);
     }
   } catch (e) {

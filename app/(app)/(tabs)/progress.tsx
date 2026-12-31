@@ -7,6 +7,7 @@ import { AdaptiveDifficultyCard } from '@/components/progress/AdaptiveDifficulty
 import { CoachMemoryCard } from '@/components/progress/CoachMemoryCard';
 import { CorrectionMasterySnapshot } from '@/components/progress/CorrectionMasterySnapshot';
 import { PracticeWeekCard } from '@/components/progress/PracticeWeekCard';
+import { WeeklyGoalCard } from '@/components/progress/WeeklyGoalCard';
 import { ProgressTrendsSnapshot } from '@/components/progress/ProgressTrendsSnapshot';
 import { WeeklyCoachPlanCard } from '@/components/progress/WeeklyCoachPlanCard';
 import { scenarioIcon } from '@/components/scenario/scenarioIcons';
@@ -61,6 +62,7 @@ import {
 } from '@/lib/progress/weeklyCoachPlan';
 import { toApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
+import { buildWeekSummary } from '@/lib/progress/weekSummary';
 import { useProgress } from '@/lib/progress/useProgress';
 import type { UserLevel } from '@/lib/realtime/types';
 
@@ -80,6 +82,7 @@ export default function ProgressScreen() {
   const [memoryLanguage, setMemoryLanguage] = useState<LaunchLanguage>(DEFAULT_LAUNCH_LANGUAGE);
 
   const [practiceWeek, setPracticeWeek] = useState<PracticeWeek | null>(null);
+  const [lastWeek, setLastWeek] = useState<PracticeWeek | null>(null);
   const [recentSessions, setRecentSessions] = useState<ConversationHistoryItem[]>([]);
 
   useFocusEffect(
@@ -94,12 +97,16 @@ export default function ProgressScreen() {
       void (async () => {
         try {
           const { start, end } = getLocalWeekBounds();
-          const [times, history] = await Promise.all([
+          const lastStart = new Date(start);
+          lastStart.setDate(lastStart.getDate() - 7);
+          const [times, lastTimes, history] = await Promise.all([
             getCompletedSessionTimes(supabase, user.id, start.toISOString(), end.toISOString()),
+            getCompletedSessionTimes(supabase, user.id, lastStart.toISOString(), start.toISOString()),
             getConversationHistory(supabase, user.id, 12),
           ]);
           if (!active) return;
           setPracticeWeek(buildPracticeWeek(times, start));
+          setLastWeek(buildPracticeWeek(lastTimes, lastStart));
           setRecentSessions(history.filter((item) => item.status === 'completed').slice(0, 3));
         } catch (error) {
           console.warn('loadPracticeWeek', error);
@@ -222,6 +229,12 @@ export default function ProgressScreen() {
               This week
             </VoxaText>
             <PracticeWeekCard week={practiceWeek} />
+            <View style={styles.goal}>
+              <WeeklyGoalCard
+                week={practiceWeek}
+                summary={buildWeekSummary(practiceWeek, lastWeek, correctionMastery?.patterns ?? [])}
+              />
+            </View>
           </>
         ) : null}
 
@@ -400,7 +413,7 @@ export default function ProgressScreen() {
           <ProgressPrinciple
             number="01"
             title="Consistency"
-            body={streak > 0 ? `You’re on a ${streak}-day run. Protect the habit before chasing longer sessions.` : 'Start with one short session. A repeatable habit beats one marathon practice day.'}
+            body={streak > 0 ? `You’re on a ${streak}-day run. One missed day doesn’t end it.` : 'Start with one short session. A repeatable habit beats one marathon practice day.'}
           />
           <View style={styles.divider} />
           <ProgressPrinciple
@@ -450,6 +463,9 @@ function ProgressPrinciple({ number, title, body }: { number: string; title: str
 }
 
 const styles = StyleSheet.create({
+  goal: {
+    marginTop: spacing.md,
+  },
   container: {
     paddingHorizontal: spacing.lg,
   },

@@ -1,8 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { trackEvent } from '@/lib/analytics/track';
-import { useAuth } from '@/lib/auth/AuthContext';
 import {
   addPhrase,
   phraseId,
@@ -12,69 +10,28 @@ import {
   type NewPhrase,
   type SavedPhrase,
 } from '@/lib/phrases/phrasebook';
+import { createOwnedStore } from '@/lib/storage/ownedStore';
 
-/** Each account has its own list on this phone. Deleting the account clears every key like this. */
-const keyFor = (owner: string) => `@voxa/phrases/v1/${owner}`;
+export const phraseStore = createOwnedStore<SavedPhrase[]>('phrases', [], readPhrases);
 
-const EMPTY: SavedPhrase[] = [];
-let owner: string | null = null;
-let phrases = EMPTY;
-let loaded: Promise<void> = Promise.resolve();
-const listeners = new Set<() => void>();
-
-function publish(next: SavedPhrase[]) {
-  phrases = next;
-  listeners.forEach((listener) => listener());
+async function toggle(phrase: NewPhrase): Promise<void> {
+  const id = phraseId(phrase.path, phrase.text);
+  const saving = !phraseStore.current().some((saved) => saved.id === id);
+  trackEvent('phrase_saved_changed', { saved: saving, kind: phrase.kind, learning_path: phrase.path });
+  await phraseStore.update((list) => (saving ? addPhrase(list, phrase) : removePhrase(list, id)));
 }
 
-function load(nextOwner: string): Promise<void> {
-  if (owner === nextOwner) return loaded;
-  owner = nextOwner;
-  publish(EMPTY);
-  loaded = AsyncStorage.getItem(keyFor(nextOwner))
-    .then((raw) => {
-      if (owner === nextOwner) publish(readPhrases(raw));
-    })
-    .catch((e: unknown) => console.warn('loadPhrases', e));
-  return loaded;
+async function review(id: string, remembered: boolean): Promise<void> {
+  trackEvent('phrase_reviewed', { remembered });
+  await phraseStore.update((list) => reviewPhrase(list, id, remembered));
 }
 
-async function change(update: (current: SavedPhrase[]) => SavedPhrase[]): Promise<void> {
-  await loaded;
-  const savedFor = owner;
-  if (!savedFor) return;
-  publish(update(phrases));
-  await AsyncStorage.setItem(keyFor(savedFor), JSON.stringify(phrases));
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+const remove = (id: string) => phraseStore.update((list) => removePhrase(list, id));
 
 /** Works without a connection. The phrases stay on this phone. */
 export function usePhrasebook() {
-  const { user } = useAuth();
-  const nextOwner = user?.id ?? 'this-phone';
-  useEffect(() => {
-    void load(nextOwner);
-  }, [nextOwner]);
-
-  const list = useSyncExternalStore(subscribe, () => phrases, () => EMPTY);
-  const ids = useMemo(() => new Set(list.map(({ id }) => id)), [list]);
-
+  const phrases = phraseStore.use();
+  const ids = useMemo(() => new Set(phrases.map(({ id }) => id)), [phrases]);
   const isSaved = useCallback((path: string, text: string) => ids.has(phraseId(path, text)), [ids]);
-  const toggle = useCallback(async (phrase: NewPhrase) => {
-    const id = phraseId(phrase.path, phrase.text);
-    const saving = !phrases.some((saved) => saved.id === id);
-    trackEvent('phrase_saved_changed', { saved: saving, kind: phrase.kind, learning_path: phrase.path });
-    await change((current) => (saving ? addPhrase(current, phrase) : removePhrase(current, id)));
-  }, []);
-  const review = useCallback(async (id: string, remembered: boolean) => {
-    trackEvent('phrase_reviewed', { remembered });
-    await change((current) => reviewPhrase(current, id, remembered));
-  }, []);
-  const remove = useCallback((id: string) => change((current) => removePhrase(current, id)), []);
-
-  return { phrases: list, isSaved, toggle, review, remove };
+  return { phrases, isSaved, toggle, review, remove };
 }

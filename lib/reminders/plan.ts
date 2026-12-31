@@ -35,6 +35,19 @@ export function planTrialReminder(endsAt: string, now = new Date()): PlannedRemi
   };
 }
 
+/** The evening before something they are preparing for. The text names no details: others can see a lock screen. */
+export function planEventReminder(day: string, now = new Date()): PlannedReminder | null {
+  const [year, month, date] = day.split('-').map(Number);
+  if (!year || !month || !date) return null;
+  const evening = new Date(year, month - 1, date - 1, HOUR, MINUTE);
+  if (evening <= now) return null;
+  return {
+    date: evening,
+    title: 'Tomorrow is the day',
+    body: 'If it helps, run through it once tonight.',
+  };
+}
+
 /** Early evening where the person is, starting tomorrow when today is already done or too late. */
 export function planReminders(practicedToday: boolean, now = new Date()): PlannedReminder[] {
   const first = new Date(now);

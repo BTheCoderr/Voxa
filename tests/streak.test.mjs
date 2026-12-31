@@ -9,9 +9,10 @@ test('practicing on consecutive local evenings builds the streak', () => {
   assert.equal(nextStreak(3, '2026-01-05', '2026-01-06'), 4);
 });
 
-test('same day keeps the streak, a missed day restarts it', () => {
+test('same day keeps the streak, one missed day is forgiven, two restart it', () => {
   assert.equal(nextStreak(3, '2026-01-06', '2026-01-06'), 3);
-  assert.equal(nextStreak(3, '2026-01-04', '2026-01-06'), 1);
+  assert.equal(nextStreak(3, '2026-01-04', '2026-01-06'), 4);
+  assert.equal(nextStreak(3, '2026-01-03', '2026-01-06'), 1);
   assert.equal(nextStreak(0, null, '2026-01-06'), 1);
 });
 
@@ -19,8 +20,9 @@ test('a last day ahead of today does not cost the streak', () => {
   assert.equal(nextStreak(3, '2026-01-07', '2026-01-06'), 3);
 });
 
-test('a streak shows until a whole day is missed', () => {
+test('a streak shows until two whole days are missed', () => {
   assert.equal(currentStreak(3, '2026-01-05', '2026-01-06'), 3);
-  assert.equal(currentStreak(3, '2026-01-04', '2026-01-06'), 0);
+  assert.equal(currentStreak(3, '2026-01-04', '2026-01-06'), 3);
+  assert.equal(currentStreak(3, '2026-01-03', '2026-01-06'), 0);
   assert.equal(currentStreak(0, null, '2026-01-06'), 0);
 });
