@@ -4,6 +4,8 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { setAiConsent } from '@/lib/ai/consent';
 import { restoreSession } from '@/lib/auth/restoreSession';
 import { env } from '@/lib/env';
+import { setLanguageTester } from '@/lib/i18n/setup';
+import { isLanguageTester } from '@/lib/languages/testers';
 import { syncLessons } from '@/lib/lessons/sync';
 import { clearRecent } from '@/lib/practice/recentStorage';
 import { setEventDay } from '@/lib/reminders/reminders';
@@ -65,6 +67,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [initialized, reconnecting, session?.user?.id]);
 
+  const signedInUser = session?.user;
+  useEffect(() => {
+    if (signedInUser) void setLanguageTester(isLanguageTester(signedInUser));
+  }, [signedInUser]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       initialized,
@@ -80,6 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           await clearUnfinished();
           await clearRecent();
           await setEventDay(null);
+          await setLanguageTester(false);
         }
       },
     }),

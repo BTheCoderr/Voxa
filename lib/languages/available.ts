@@ -8,6 +8,7 @@ import {
   type LanguageTrack,
 } from '@/constants/languages';
 import type { LaunchLanguage } from '@/constants/scenarios';
+import { withTesterSwitches } from '@/lib/languages/testers';
 
 /** Expo only fills in settings that are written out in full like this. Everything is off when unset. */
 const SWITCHES: Record<string, string | undefined> = {
@@ -17,7 +18,7 @@ const SWITCHES: Record<string, string | undefined> = {
   ARABIC_DIALECTS: process.env.EXPO_PUBLIC_ARABIC_DIALECTS,
   COACHING_LANGUAGES: process.env.EXPO_PUBLIC_COACHING_LANGUAGES,
 };
-const read = (name: string) => SWITCHES[name];
+const read = (name: string) => withTesterSwitches(name, SWITCHES[name]);
 
 /** The learning paths this build offers. The server has its own switches and refuses the others. */
 export const AVAILABLE_LANGUAGES = LANGUAGE_TRACKS.filter((track) => isTrackEnabled(track, read)).map(

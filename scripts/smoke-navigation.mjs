@@ -321,6 +321,31 @@ async function silentServices() {
   await context.close();
 }
 
+/** French and Arabic open only for an account that the server marked. Signing out closes them again. */
+async function languageTesters() {
+  const { context, page, problems } = await open('new');
+  await page.goto(`${BASE}/language`);
+  await check('languages for everyone', page, problems, /Spanish/);
+  if (/French|Arabic/.test(await page.innerText('body'))) fail('French or Arabic is offered to everyone.');
+
+  const tester = { ...session, user: { ...session.user, app_metadata: { voxa_language_tester: true } } };
+  await page.evaluate((saved) => localStorage.setItem('sb-localhost-auth-token', saved), JSON.stringify(tester));
+  await page.goto(`${BASE}/language`);
+  await page.waitForFunction(() => localStorage.getItem('voxa.language-tester.v1') === 'true');
+  await page.waitForTimeout(1_500);
+  await page.goto(`${BASE}/language`);
+  await check('languages for a tester', page, problems, /French[^]*Arabic/);
+
+  await page.evaluate((saved) => localStorage.setItem('sb-localhost-auth-token', saved), JSON.stringify(session));
+  await page.goto(`${BASE}/language`);
+  await page.waitForFunction(() => localStorage.getItem('voxa.language-tester.v1') === 'false');
+  await page.waitForTimeout(1_500);
+  await page.goto(`${BASE}/language`);
+  await check('languages after tester access ended', page, problems, /Spanish/);
+  if (/French|Arabic/.test(await page.innerText('body'))) fail('French or Arabic stayed open after tester access ended.');
+  await context.close();
+}
+
 const journey = (name, run) => run().catch((error) => fail(`${name}: ${error.message.split('\n').slice(0, 3).join(' ')}`));
 await Promise.all([
   journey('returning person, every screen', () => visitAll('returning')),
@@ -333,6 +358,7 @@ await Promise.all([
   journey('practice', practice),
   journey('no services', noServices),
   journey('silent services', silentServices),
+  journey('language testers', languageTesters),
 ]);
 
 await browser.close();

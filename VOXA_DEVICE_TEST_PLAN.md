@@ -1,8 +1,14 @@
 # Voxa 1.1.0 iPhone test plan
 
-For a person with an iPhone and a 1.1.0 build. **No build exists yet**, and none will be made without Baheem's yes. About 45 minutes. Write down the iPhone model, the iOS version and the build number, and take a screenshot of anything that looks wrong.
+For a person with an iPhone and the 1.1.0 TestFlight build. In TestFlight, check that the version says **1.1.0** before you install. About 60 minutes. Write down the iPhone model, the iOS version and the build number, and take a screenshot of anything that looks wrong.
 
-The new server functions aren't deployed, so steps marked **S** can only be finished after that.
+**What the server does today.** This build talks to the server that today's App Store version uses, and the new server functions aren't on it. So:
+
+- Skip steps marked **S**. They fail until the server is updated, and that is expected.
+- Everyone gets 20 coach replies a day, also with Plus. The Plus screen says 60. That is expected too.
+- Practices are real: they use Groq and ElevenLabs. One pass of this plan is about four practices, or roughly 25 cents of voice and replies by our estimate.
+
+**Voice.** Voxa has no live voice call in this version. "Voice" here means speaking your line, then hearing the coach's reply.
 
 ## 1. Opening (5 minutes)
 
@@ -41,15 +47,16 @@ The new server functions aren't deployed, so steps marked **S** can only be fini
 
 1. **S** Use the free practice. The next one offers Plus.
 2. Check that prices match App Store Connect, in your currency.
-3. Buy monthly. Plus turns on, and **S** the coach answers again.
-4. Restore on a second install.
+3. Buy monthly. No real money is taken in TestFlight. Profile shows Plus and when it renews, and **S** the coach answers again.
+4. Delete Voxa, install it again, sign in to the same account and tap Restore. Plus is back.
+   Then sign in to a different Voxa account. It must not show Plus until you tap Restore.
 5. Cancel, and let it run out. Plus turns off on the right day.
 6. Start the yearly trial with a new sandbox account. The date shown is right.
 7. Cancel the payment sheet. Nothing changes, and there is no error.
 
 ## 6. The ten event links (5 minutes)
 
-Needs a test build with event previews on. Put the links in Notes and tap each one twice: with Voxa closed, then with Voxa open. The right event opens every time. Repeat one while signed out: after signing in, you return to the event. The links are in [VOXA_EVENT_REGISTRY.md](VOXA_EVENT_REGISTRY.md).
+Skip this for now: it needs a test build with event previews on. Put the links in Notes and tap each one twice: with Voxa closed, then with Voxa open. The right event opens every time. Repeat one while signed out: after signing in, you return to the event. The links are in [VOXA_EVENT_REGISTRY.md](VOXA_EVENT_REGISTRY.md).
 
 ## 7. Reading and access (5 minutes)
 
@@ -60,7 +67,19 @@ Needs a test build with event previews on. Put the links in Notes and tap each o
 
 ## 8. French and Arabic (15 minutes)
 
-Needs a build with the `language-review` profile and a test server with both languages on. Do it once with the iPhone in French and once in Arabic.
+They are hidden for everyone except accounts you mark as testers. To mark one, open the SQL editor in Supabase, put the tester's email in, and run:
+
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"voxa_language_tester": true}'::jsonb
+where email = 'TESTER EMAIL';
+```
+
+It must say that one row changed. The tester signs out of Voxa and in again, and the app restarts once with both languages. To end it, run the same with `raw_app_meta_data - 'voxa_language_tester'` after `set raw_app_meta_data =`, and sign out.
+
+**First check that they are hidden:** with an ordinary account, neither language appears in the setup, Profile or Coach settings, even with the iPhone in French or Arabic.
+
+Lessons, the app's own text and the right-to-left layout work with today's server. Steps marked **S** need the updated server with both languages on. Do it once with the iPhone in French and once in Arabic.
 
 1. Open Voxa. The app is in that language. In Arabic everything runs from right to left, including the back arrow and the swipe to go back.
 2. Type with that language's keyboard: accents, « », vowel marks, numbers and a name in Latin letters inside an Arabic line. The cursor moves the right way.

@@ -32,6 +32,7 @@ Built and switched off. Baheem made both a goal of 1.1.0, so either these are do
 
 | # | What | Who |
 |---|---|---|
+| 13a | Mark the testers' accounts, so they can see both languages in the same TestFlight build. [How](VOXA_DEVICE_TEST_PLAN.md) | Baheem |
 | 14 | Fluent French and Arabic readers go through the review sheets | Baheem finds them |
 | 15 | Real coach replies and voice clips from a test server, checked by the same people. It costs a few cents and needs a yes | Baheem, Claude |
 | 16 | Section 8 of the iPhone test | Baheem |

@@ -9,13 +9,12 @@ import { I18nManager, Platform } from 'react-native';
 
 import { setInterfaceLanguage, type InterfaceLanguage } from '@/lib/i18n/core';
 import { availableInterfaceLanguages, pickInterfaceLanguage } from '@/lib/i18n/choose';
+import { setTesterForThisOpening, TESTER_LANGUAGES } from '@/lib/languages/testers';
 import { setLayoutMirrored } from '@/lib/text/direction';
 
 const KEY = 'voxa.interface-language.v1';
 const TRIED_KEY = 'voxa.layout-direction-tried.v1';
-
-/** English only when unset. `VOXA_LANGUAGE_MATRIX.md` says when a language may go to the App Store. */
-export const INTERFACE_LANGUAGES = availableInterfaceLanguages(process.env.EXPO_PUBLIC_INTERFACE_LANGUAGES);
+const TESTER_KEY = 'voxa.language-tester.v1';
 
 const onServer = Platform.OS === 'web' && typeof window === 'undefined';
 
@@ -35,6 +34,14 @@ function remember(key: string, value: string) {
     // The app still changes now, and follows the phone's language the next time.
   }
 }
+
+const tester = !onServer && recall(TESTER_KEY) === 'true';
+setTesterForThisOpening(tester);
+
+/** English only when unset. `VOXA_LANGUAGE_MATRIX.md` says when a language may go to the App Store. */
+export const INTERFACE_LANGUAGES = availableInterfaceLanguages(
+  process.env.EXPO_PUBLIC_INTERFACE_LANGUAGES || (tester ? TESTER_LANGUAGES : undefined),
+);
 
 /** The phone keeps the layout direction between openings, so a change needs one more start. */
 function applyDirection(rtl: boolean) {
@@ -75,6 +82,16 @@ export async function changeInterfaceLanguage(language: InterfaceLanguage): Prom
   I18nManager.allowRTL(language === 'ar');
   I18nManager.forceRTL(language === 'ar');
   await reloadAppAsync('Language changed');
+}
+
+/** Which languages exist is decided once per opening, so a change restarts the app. */
+export async function setLanguageTester(value: boolean): Promise<void> {
+  if (value === tester) return;
+  remember(TESTER_KEY, String(value));
+  // Without a saved answer, restarting would lead straight back here.
+  if ((recall(TESTER_KEY) === 'true') !== value) return;
+  if (Platform.OS === 'web') window.location.reload();
+  else await reloadAppAsync('Languages for testers changed');
 }
 
 start();
