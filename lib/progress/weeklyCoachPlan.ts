@@ -19,6 +19,7 @@ import {
   type CorrectionMasterySummary,
 } from '@/lib/progress/correctionMastery';
 import type { ApiLearningPath } from '@/lib/realtime/learningPath';
+import { t, tn } from '../i18n/core.ts';
 
 export type WeeklyCoachPlanSource = 'coach_memory' | 'correction_mastery' | 'range' | 'foundation';
 
@@ -197,7 +198,7 @@ export function buildWeeklyCoachPlan(args: {
   if (primaryScenarioId) {
     const primaryLabel = memory.primaryFocus
       ? coachSkillLabel(memory.primaryFocus)
-      : scenarioOrFallback(primaryScenarioId).focus;
+      : t(scenarioOrFallback(primaryScenarioId).focus);
 
     addItem(
       memory.primaryFocus ? 'coach_memory' : 'foundation',
@@ -205,10 +206,10 @@ export function buildWeeklyCoachPlan(args: {
       primaryLabel,
       memory.latestReview?.suggestedScenarioId === primaryScenarioId
         ? memory.latestReview.nextMission
-        : `Use this session to make ${primaryLabel.toLowerCase()} feel more automatic.`,
+        : t('Use this session to make this feel more automatic: {skill}.', { skill: primaryLabel.toLowerCase() }),
       memory.primaryFocus
-        ? `${primaryLabel} was the strongest repeated coaching focus before this week began.`
-        : 'Voxa needs more coached history, so this week starts with a balanced foundation session.',
+        ? t('{skill} was the strongest repeated coaching focus before this week began.', { skill: primaryLabel })
+        : t('Voxa needs more coached history, so this week starts with a balanced foundation session.'),
     );
   }
 
@@ -220,10 +221,10 @@ export function buildWeeklyCoachPlan(args: {
       correction.focus,
       correction.mission,
       correction.status === 'recurring'
-        ? `“${correction.targetPhrase}” had resurfaced across multiple sessions before this week.`
+        ? t('“{phrase}” had resurfaced across multiple sessions before this week.', { phrase: correction.targetPhrase })
         : correction.status === 'improving'
-          ? `“${correction.targetPhrase}” was getting quieter, so this is a reinforcement rep.`
-          : `“${correction.targetPhrase}” was a recent correction worth practicing before it becomes a pattern.`,
+          ? t('“{phrase}” was getting quieter, so this is a reinforcement rep.', { phrase: correction.targetPhrase })
+          : t('“{phrase}” was a recent correction worth practicing before it becomes a pattern.', { phrase: correction.targetPhrase }),
     );
   }
 
@@ -238,18 +239,18 @@ export function buildWeeklyCoachPlan(args: {
       ? coachSkillLabel(memory.secondaryFocus)
       : memory.strongestSkill
         ? coachSkillLabel(memory.strongestSkill)
-        : scenarioOrFallback(secondaryScenarioId).focus;
+        : t(scenarioOrFallback(secondaryScenarioId).focus);
 
     addItem(
       memory.secondaryFocus || memory.strongestSkill ? 'range' : 'foundation',
       secondaryScenarioId,
       secondaryLabel,
-      `Practice ${secondaryLabel.toLowerCase()} in a different situation so the skill transfers beyond one scenario.`,
+      t('Practice this in a different situation, so the skill carries over: {skill}.', { skill: secondaryLabel.toLowerCase() }),
       memory.secondaryFocus
-        ? `${secondaryLabel} was the next-most repeated focus before this week.`
+        ? t('{skill} was the next-most repeated focus before this week.', { skill: secondaryLabel })
         : memory.strongestSkill
-          ? `${secondaryLabel} was a repeated strength worth protecting while you build range.`
-          : 'A second situation keeps practice from becoming too narrow.',
+          ? t('{skill} was a repeated strength worth protecting while you build range.', { skill: secondaryLabel })
+          : t('A second situation keeps practice from becoming too narrow.'),
     );
   }
 
@@ -263,9 +264,9 @@ export function buildWeeklyCoachPlan(args: {
     addItem(
       'foundation',
       scenario.id,
-      scenario.focus,
-      scenario.mission,
-      'This foundation rep gives the week useful variety while Voxa gathers stronger personal patterns.',
+      t(scenario.focus),
+      t(scenario.mission),
+      t('This foundation rep gives the week useful variety while Voxa gathers stronger personal patterns.'),
     );
   }
 
@@ -273,15 +274,22 @@ export function buildWeeklyCoachPlan(args: {
   const completedCount = completedItems.filter((item) => item.completed).length;
   const totalCount = completedItems.length;
 
-  let headline = 'Your week is ready';
-  let summary = `${totalCount} focused sessions, built from what Voxa knew before this week started.`;
+  let headline = t('Your week is ready');
+  let summary = tn(
+    totalCount,
+    '{count} focused session, built from what Voxa knew before this week started.',
+    '{count} focused sessions, built from what Voxa knew before this week started.',
+  );
 
   if (completedCount === totalCount && totalCount > 0) {
-    headline = 'Weekly plan complete';
-    summary = 'You finished every planned rep. Keep practicing freely or reinforce something from Correction Mastery.';
+    headline = t('Weekly plan complete');
+    summary = t('You finished every planned rep. Keep practicing freely or reinforce something from Correction Mastery.');
   } else if (completedCount > 0) {
-    headline = `${totalCount - completedCount} ${totalCount - completedCount === 1 ? 'session' : 'sessions'} left this week`;
-    summary = `${completedCount} of ${totalCount} planned sessions complete. The remaining reps stay fixed until next Monday.`;
+    headline = tn(totalCount - completedCount, '{count} session left this week', '{count} sessions left this week');
+    summary = t('{done} of {total} planned sessions complete. The remaining reps stay fixed until next Monday.', {
+      done: completedCount,
+      total: totalCount,
+    });
   }
 
   return {

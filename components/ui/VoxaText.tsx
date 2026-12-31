@@ -1,3 +1,4 @@
+import { Children, type ReactNode } from 'react';
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
 import { useSurfaceColors } from '@/components/ui/surfaceTone';
@@ -19,16 +20,25 @@ const VARIANT_COLOR = {
   caption: 'textMuted',
 } as const;
 
+/** The words inside one `VoxaText`, leaving out nested elements, which have their own. */
+const plainText = (children: ReactNode): string =>
+  Children.toArray(children)
+    .filter((child) => typeof child === 'string' || typeof child === 'number')
+    .join('');
+
 export function VoxaText({ variant = 'body', style, children, ...rest }: Props) {
   const colors = useSurfaceColors();
+  const direction = directionStyle(plainText(children));
 
   return (
     <Text
       style={[
         styles[variant],
         { color: colors[VARIANT_COLOR[variant]] },
-        typeof children === 'string' && directionStyle(children),
+        direction,
         style,
+        // Last, because a label's own spacing would pull Arabic letters apart.
+        direction?.letterSpacing === 0 && styles.joined,
       ]}
       {...rest}>
       {children}
@@ -37,6 +47,9 @@ export function VoxaText({ variant = 'body', style, children, ...rest }: Props) 
 }
 
 const styles = StyleSheet.create({
+  joined: {
+    letterSpacing: 0,
+  },
   hero: {
     fontSize: typography.sizes.hero,
     fontWeight: '800',

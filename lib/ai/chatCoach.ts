@@ -10,6 +10,7 @@ import type {
   PhraseBreakdown,
   SessionCoachReview,
 } from '@/lib/ai/providers/types';
+import { t } from '../i18n/core.ts';
 
 /** Longer than the server needs to try both AI providers. */
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -50,12 +51,12 @@ export async function fetchChatCoachReply(
 ): Promise<ChatCoachResponse> {
   if (!env.aiChatCoachUrl) {
     throw new Error(
-      'Missing EXPO_PUBLIC_AI_CHAT_COACH_URL. Deploy ai-chat-coach and set the function URL.',
+      t('Missing EXPO_PUBLIC_AI_CHAT_COACH_URL. Deploy ai-chat-coach and set the function URL.'),
     );
   }
 
   if (!authToken?.trim()) {
-    throw new Error('Sign in is required to use the AI coach.');
+    throw new Error(t('Sign in is required to use the AI coach.'));
   }
 
   const headers: Record<string, string> = {
@@ -87,10 +88,10 @@ export async function fetchChatCoachReply(
   } catch (e) {
     if (e instanceof AiConsentRequiredError) throw e;
     if (controller.signal.aborted) {
-      throw new CoachRequestError('The AI coach took too long to answer. Try again.', 'timeout');
+      throw new CoachRequestError(t('The AI coach took too long to answer. Try again.'), 'timeout');
     }
     throw new CoachRequestError(
-      'Could not reach the AI coach. Check your connection and try again.',
+      t('Could not reach the AI coach. Check your connection and try again.'),
       'network',
     );
   } finally {
@@ -111,29 +112,29 @@ export async function fetchChatCoachReply(
     const reason = code ?? `http_${res.status}`;
 
     if (res.status === 401 || res.status === 403) {
-      throw new CoachRequestError('Please sign in again.', reason);
+      throw new CoachRequestError(t('Please sign in again.'), reason);
     }
     if (code === 'language_unavailable' && typeof err?.error === 'string') {
-      throw new CoachRequestError(err.error, reason);
+      throw new CoachRequestError(t(err.error), reason);
     }
     if (code === 'invalid_payload' || code === 'invalid_body') {
-      throw new CoachRequestError('Could not send your message. Try again.', reason);
+      throw new CoachRequestError(t('Could not send your message. Try again.'), reason);
     }
     if (code === 'provider_error' || res.status === 502 || res.status === 503 || res.status === 504) {
-      throw new CoachRequestError('The AI coach is temporarily unavailable. Try again in a moment.', reason);
+      throw new CoachRequestError(t('The AI coach is temporarily unavailable. Try again in a moment.'), reason);
     }
     if (res.status === 429) {
       if ((code === 'ai_daily_limit' || code === 'ai_capacity') && typeof err?.error === 'string') {
-        throw new CoachRequestError(err.error, reason);
+        throw new CoachRequestError(t(err.error), reason);
       }
-      throw new CoachRequestError('The AI coach is busy. Wait a few seconds and try again.', reason);
+      throw new CoachRequestError(t('The AI coach is busy. Wait a few seconds and try again.'), reason);
     }
 
-    throw new CoachRequestError('Could not reach the AI coach. Check your connection and try again.', reason);
+    throw new CoachRequestError(t('Could not reach the AI coach. Check your connection and try again.'), reason);
   }
 
   if (!json) {
-    throw new CoachRequestError('Empty response from ai-chat-coach function.', 'empty_response');
+    throw new CoachRequestError(t('Empty response from ai-chat-coach function.'), 'empty_response');
   }
 
   const reply = json.reply;
@@ -145,7 +146,7 @@ export async function fetchChatCoachReply(
       : null;
 
   if (typeof reply !== 'string' || !reply) {
-    throw new CoachRequestError('Response missing `reply`.', 'invalid_response');
+    throw new CoachRequestError(t('Response missing `reply`.'), 'invalid_response');
   }
 
   const parsedCorrections = Array.isArray(corrections)
@@ -223,7 +224,7 @@ export async function fetchSessionCoachReview(
   );
 
   if (!result.review) {
-    throw new Error('Coach review was not available for this session.');
+    throw new Error(t('Coach review was not available for this session.'));
   }
 
   return { ...result, review: result.review };
@@ -239,6 +240,6 @@ export async function fetchPhraseBreakdown(
     { ...input, mode: 'explain', messages: [{ role: 'user', content: phrase }] },
     authToken,
   );
-  if (!breakdown) throw new CoachRequestError('Voxa can’t break this line down right now.', 'no_breakdown');
+  if (!breakdown) throw new CoachRequestError(t('Voxa can’t break this line down right now.'), 'no_breakdown');
   return breakdown;
 }

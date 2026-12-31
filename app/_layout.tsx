@@ -19,6 +19,7 @@ import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, spacing } from '@/constants/theme';
+import { t } from '@/lib/i18n/core';
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
@@ -28,15 +29,13 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <GradientBackground>
       <SafeAreaView style={styles.errSafe}>
-        <VoxaText variant="caption" style={styles.errBeta}>
-          Voxa
-        </VoxaText>
-        <VoxaText variant="title">Something went wrong</VoxaText>
+        <VoxaText variant="caption" style={styles.errBeta}>{t('Voxa')}</VoxaText>
+        <VoxaText variant="title">{t('Something went wrong')}</VoxaText>
         <VoxaText variant="body" style={styles.errMsg}>
-          {__DEV__ ? error.message : 'Voxa hit an unexpected problem. Your saved progress is safe — try again.'}
+          {__DEV__ ? error.message : t('Voxa hit an unexpected problem. Your saved progress is safe — try again.')}
         </VoxaText>
         <BetaDisclaimer compact />
-        <VoxaButton title="Try again" onPress={() => void retry()} containerStyle={styles.errBtn} />
+        <VoxaButton title={t('Try again')} onPress={() => void retry()} containerStyle={styles.errBtn} />
       </SafeAreaView>
     </GradientBackground>
   );

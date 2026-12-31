@@ -13,7 +13,6 @@ import {
 
 const KEY = '@voxa/preferences/v1/coaching';
 
-let current = DEFAULT_COACHING;
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
@@ -33,6 +32,8 @@ function usable(preferences: CoachingPreferences): CoachingPreferences {
   };
 }
 
+let current = usable(DEFAULT_COACHING);
+
 export function loadCoachingPreferences(): Promise<void> {
   loading ??= AsyncStorage.getItem(KEY)
     .then((raw) => publish(usable(readCoachingPreferences(raw))))
@@ -49,7 +50,7 @@ export async function setCoachingPreferences(change: Partial<CoachingPreferences
 /** After an account is deleted, so the next person starts with the defaults. */
 export function forgetCoachingPreferences(): void {
   loading = null;
-  publish(DEFAULT_COACHING);
+  publish(usable(DEFAULT_COACHING));
 }
 
 function subscribe(listener: () => void) {

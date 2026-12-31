@@ -8,6 +8,7 @@ import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, spacing } from '@/constants/theme';
 import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers/types';
 import type { PhrasePlayback } from '@/lib/tts/usePhrasePlayback';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   review: SessionCoachReview;
@@ -39,25 +40,23 @@ export function CoachRecap({
       <VoxaText variant="hero" accessibilityRole="header">
         {review.headline}
       </VoxaText>
-      <VoxaText variant="body">
-        {durationLabel} · {languageLabel} · +{xpEarned} XP
-      </VoxaText>
+      <VoxaText variant="body">{t('{durationLabel} · {languageLabel} · +{xpEarned} XP', { durationLabel, languageLabel, xpEarned })}</VoxaText>
       <VoiceWave style={styles.wave} />
 
       {correction?.improved ? (
         <View style={styles.section}>
-          <VoxaText variant="title">One phrase to keep</VoxaText>
+          <VoxaText variant="title">{t('One phrase to keep')}</VoxaText>
           <PhraseCard correction={correction} playback={playback} tools={tools} />
         </View>
       ) : null}
 
-      <RecapPoint title="What worked" body={review.strength} />
-      <RecapPoint title="Work on next" body={review.focus} />
-      <RecapPoint title="Next time" body={review.nextMission} />
+      <RecapPoint title={t('What worked')} body={review.strength} />
+      <RecapPoint title={t('Work on next')} body={review.focus} />
+      <RecapPoint title={t('Next time')} body={review.nextMission} />
 
-      <VoxaButton title="Practice this next" onPress={onPracticeNext} containerStyle={styles.primary} />
-      <VoxaButton title="See past sessions" variant="plain" onPress={onHistory} />
-      <VoxaButton title="Done" variant="plain" onPress={onDone} />
+      <VoxaButton title={t('Practice this next')} onPress={onPracticeNext} containerStyle={styles.primary} />
+      <VoxaButton title={t('See past sessions')} variant="plain" onPress={onHistory} />
+      <VoxaButton title={t('Done')} variant="plain" onPress={onDone} />
     </View>
   );
 }

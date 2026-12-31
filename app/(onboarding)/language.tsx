@@ -16,6 +16,7 @@ import { palette, radii, spacing } from '@/constants/theme';
 import { AVAILABLE_COACHING_LANGUAGES, AVAILABLE_LANGUAGES } from '@/lib/languages/available';
 import { setCoachingPreferences, useCoachingPreferences } from '@/lib/preferences/coaching';
 import { setPreferredLanguage } from '@/lib/preferences/storage';
+import { t } from '@/lib/i18n/core';
 
 export default function LanguageScreen() {
   const insets = useSafeAreaInsets();
@@ -27,11 +28,9 @@ export default function LanguageScreen() {
     <GradientBackground>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <VoxaText variant="caption" style={styles.overline}>
-            Step 1 of 4
-          </VoxaText>
-          <VoxaText variant="title">Choose your focus language</VoxaText>
-          <VoxaText variant="body">We will tune scenarios, prompts, and feedback for this track.</VoxaText>
+          <VoxaText variant="caption" style={styles.overline}>{t('Step 1 of 4')}</VoxaText>
+          <VoxaText variant="title">{t('Choose your focus language')}</VoxaText>
+          <VoxaText variant="body">{t('We will tune scenarios, prompts, and feedback for this track.')}</VoxaText>
         </View>
 
         <View style={styles.list}>
@@ -50,9 +49,9 @@ export default function LanguageScreen() {
                     active && styles.cardActive,
                   ]}>
                   <VoxaText variant="title" style={styles.langTitle}>
-                    {lang.label}
+                    {t(lang.label)}
                   </VoxaText>
-                  <VoxaText variant="muted">{lang.hint}</VoxaText>
+                  <VoxaText variant="muted">{t(lang.hint)}</VoxaText>
                 </GlassPanel>
               </Pressable>
             );
@@ -63,14 +62,14 @@ export default function LanguageScreen() {
           <>
             <SettingRow
               icon="language-outline"
-              label="Explain things in"
-              value={AVAILABLE_COACHING_LANGUAGES.find(({ code }) => code === coachingLanguage)?.label}
+              label={t('Explain things in')}
+              value={AVAILABLE_COACHING_LANGUAGES.find(({ code }) => code === coachingLanguage)?.nativeName}
               onPress={() => setOpen(true)}
             />
             <ChoiceSheet<LanguageCode>
               visible={open}
-              title="Your strongest language"
-              choices={AVAILABLE_COACHING_LANGUAGES.map(({ code, label }) => ({ id: code, label }))}
+              title={t('Your strongest language')}
+              choices={AVAILABLE_COACHING_LANGUAGES.map(({ code, label, nativeName }) => ({ id: code, label: nativeName, hint: t(label) }))}
               value={coachingLanguage}
               onSelect={(code) => void setCoachingPreferences({ coachingLanguage: code })}
               onClose={() => setOpen(false)}
@@ -79,7 +78,7 @@ export default function LanguageScreen() {
         ) : null}
 
         <VoxaButton
-          title="Continue"
+          title={t('Continue')}
           disabled={!selected}
           onPress={async () => {
             if (!selected) return;

@@ -64,6 +64,8 @@ import { useProgress } from '@/lib/progress/useProgress';
 import { toApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
 import type { UserLevel } from '@/lib/realtime/types';
+import { t, tn } from '@/lib/i18n/core';
+import { pointingIcon } from '@/lib/text/direction';
 
 export default function PracticeHomeScreen() {
   const insets = useSafeAreaInsets();
@@ -247,7 +249,7 @@ export default function PracticeHomeScreen() {
   );
 
   if (language === undefined || !progressHydrated) {
-    return <ScreenLoading message="Preparing your practice…" />;
+    return <ScreenLoading message={t('Preparing your practice…')} />;
   }
 
   return (
@@ -260,33 +262,31 @@ export default function PracticeHomeScreen() {
         showsVerticalScrollIndicator={false}>
         <BrandHeader onProfile={() => router.push('/(app)/(tabs)/profile')} />
 
-        <VoxaText variant="hero" style={styles.headline}>
-          What’s coming up?
-        </VoxaText>
+        <VoxaText variant="hero" style={styles.headline}>{t('What’s coming up?')}</VoxaText>
 
         <LanguagePathPicker value={effectiveLanguage} onChange={(lang) => void onLanguageChange(lang)} />
 
         <HomeRow
-          caption={plan ? prepCaption(plan) : 'An interview, a trip, a hard talk'}
-          title={plan ? getSituation(plan.situation)!.label : 'Prepare for something real'}
-          action={plan ? 'Open' : 'Start'}
+          caption={plan ? prepCaption(plan) : t('An interview, a trip, a hard talk')}
+          title={plan ? t(getSituation(plan.situation)!.label) : t('Prepare for something real')}
+          action={plan ? t('Open') : t('Start')}
           onPress={() => router.push('/(app)/prepare')}
         />
 
         {unfinished ? (
           <HomeRow
-            caption="Unfinished practice"
-            title={unfinished.title}
-            action="Continue"
+            caption={t('Unfinished practice')}
+            title={t(unfinished.title)}
+            action={t('Continue')}
             onPress={() => openScenarioPractice(unfinished.scenarioId, effectiveLanguage)}
           />
         ) : null}
 
         {due > 0 ? (
           <HomeRow
-            caption="Saved phrases"
-            title={due === 1 ? '1 phrase to review' : `${due} phrases to review`}
-            action="Review"
+            caption={t('Saved phrases')}
+            title={tn(due, '{count} phrase to review', '{count} phrases to review')}
+            action={t('Review')}
             onPress={() => router.push('/(app)/phrases')}
           />
         ) : null}
@@ -340,9 +340,9 @@ export default function PracticeHomeScreen() {
 
         {lastSession ? (
           <HomeRow
-            caption="Last time"
-            title={lastSession.title}
-            action="Review session"
+            caption={t('Last time')}
+            title={t(lastSession.title)}
+            action={t('Review session')}
             onPress={() =>
               router.push({
                 pathname: '/(app)/history/[conversationId]',
@@ -354,26 +354,26 @@ export default function PracticeHomeScreen() {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open progress"
+          accessibilityLabel={t('Open progress')}
           onPress={() => router.push('/(app)/(tabs)/progress')}>
           <GlassPanel style={styles.momentumStrip}>
             <View style={styles.momentumRow}>
               <View style={styles.momentumStage}>
-                <VoxaText variant="caption">Coach stage</VoxaText>
+                <VoxaText variant="caption">{t('Coach stage')}</VoxaText>
                 <VoxaText variant="lead" style={styles.metricValue}>
                   {level.current.name}
                 </VoxaText>
               </View>
               <View style={styles.momentumDivider} />
               <View style={styles.momentumMetric}>
-                <VoxaText variant="caption">Streak</VoxaText>
+                <VoxaText variant="caption">{t('Streak')}</VoxaText>
                 <VoxaText variant="lead" style={styles.metricValue}>
                   {progress?.streak ?? 0}d
                 </VoxaText>
               </View>
               <View style={styles.momentumDivider} />
               <View style={styles.momentumMetric}>
-                <VoxaText variant="caption">XP</VoxaText>
+                <VoxaText variant="caption">{t('XP')}</VoxaText>
                 <VoxaText variant="lead" style={styles.metricValue}>
                   {progress?.xp ?? 0}
                 </VoxaText>
@@ -421,10 +421,10 @@ export default function PracticeHomeScreen() {
 }
 
 function prepCaption(plan: PrepPlan): string {
-  const when = plan.date ? whenLabel(plan.date, localDayKey()) : 'Coming up';
+  const when = plan.date ? whenLabel(plan.date, localDayKey()) : t('Coming up');
   const next = nextStep(plan);
-  if (!plan.experience) return 'Finish your answers';
-  return next === null ? `${when} · All practices done` : `${when} · Next: ${planSteps(plan)[next]!.title}`;
+  if (!plan.experience) return t('Finish your answers');
+  return next === null ? t('{when} · All practices done', { when }) : t('{when} · Next: {title}', { when, title: t(planSteps(plan)[next]!.title) });
 }
 
 function HomeRow({
@@ -453,7 +453,7 @@ function HomeRow({
       <VoxaText variant="body" style={styles.review}>
         {action}
       </VoxaText>
-      <Ionicons name="chevron-forward" size={20} color={palette.textPrimary} />
+      <Ionicons name={pointingIcon('chevron-forward')} size={20} color={palette.textPrimary} />
     </Pressable>
   );
 }

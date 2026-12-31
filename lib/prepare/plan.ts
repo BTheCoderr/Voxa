@@ -7,6 +7,7 @@ import {
   type PracticeStep,
   type SituationId,
 } from '../../constants/situations.ts';
+import { t, tn } from '../i18n/core.ts';
 
 export type PlanOutcome = 'well' | 'mixed' | 'hard';
 
@@ -95,8 +96,8 @@ export function addDays(day: string, days: number): string {
 
 export function whenLabel(date: string, today: string): string {
   const days = daysUntil(date, today);
-  if (days < 0) return 'It has passed';
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Tomorrow';
-  return `In ${days} days`;
+  if (days < 0) return t('It has passed');
+  if (days === 0) return t('Today');
+  if (days === 1) return t('Tomorrow');
+  return tn(days, 'In {count} day', 'In {count} days');
 }

@@ -5,6 +5,8 @@ import { SurfaceToneContext } from '@/components/ui/surfaceTone';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
 import type { LessonNode } from '@/lib/lessons/types';
+import { t } from '@/lib/i18n/core';
+import { pointingIcon } from '@/lib/text/direction';
 
 type Props = {
   lesson: LessonNode;
@@ -14,13 +16,13 @@ type Props = {
 };
 
 export function LessonNodeCard({ lesson, locked, completed, onPress }: Props) {
-  const status = locked ? 'Locked' : completed ? 'Completed' : 'Ready';
+  const status = locked ? t('Locked') : completed ? t('Completed') : t('Ready');
   const current = !locked && !completed;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Lesson ${lesson.order}, ${lesson.title}, ${status}`}
+      accessibilityLabel={t('Lesson {order}, {title}, {status}', { order: lesson.order, title: lesson.title, status })}
       accessibilityState={{ disabled: locked }}
       disabled={locked}
       onPress={onPress}
@@ -42,10 +44,10 @@ export function LessonNodeCard({ lesson, locked, completed, onPress }: Props) {
             {lesson.title}
           </VoxaText>
           <VoxaText variant="caption">
-            {locked ? 'Finish the lesson before this one to unlock it.' : lesson.subtitle}
+            {locked ? t('Finish the lesson before this one to unlock it.') : lesson.subtitle}
           </VoxaText>
         </View>
-        {locked ? null : <Ionicons name="chevron-forward" size={20} color={current ? palette.onSelected : palette.textPrimary} />}
+        {locked ? null : <Ionicons name={pointingIcon('chevron-forward')} size={20} color={current ? palette.onSelected : palette.textPrimary} />}
       </SurfaceToneContext.Provider>
     </Pressable>
   );

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { ScenarioId } from '@/constants/scenarios';
 import type { WeeklyCoachPlan, WeeklyCoachPlanItem } from '@/lib/progress/weeklyCoachPlan';
+import { t, tn } from '../i18n/core.ts';
 
 const DISMISS_KEY = '@voxa/retention/v1/dismissed';
 const ENABLED_KEY = '@voxa/retention/v1/enabled';
@@ -109,19 +110,19 @@ export function buildComebackNudge({
 
   if (weeklyPlan && remaining.length === 1) {
     return nudgeFromItem('one_rep_left', weeklyPlan, remaining[0]!, {
-      eyebrow: 'One rep left',
-      title: 'Finish your weekly plan with one conversation.',
-      body: `${remaining[0]!.scenarioTitle} is the last practice in this week’s plan.`,
-      actionLabel: 'Finish the week',
+      eyebrow: t('One rep left'),
+      title: t('Finish your weekly plan with one conversation.'),
+      body: t('“{scenario}” is the last practice in this week’s plan.', { scenario: t(remaining[0]!.scenarioTitle) }),
+      actionLabel: t('Finish the week'),
     });
   }
 
   if (weeklyPlan && remaining.length >= 2 && isFridayOrLater) {
     return nudgeFromItem('week_at_risk', weeklyPlan, remaining[0]!, {
-      eyebrow: 'Weekly plan',
-      title: `${remaining.length} reps are still open this week.`,
-      body: 'Start one now. Voxa will keep the rest of the plan exactly where it is instead of reshuffling it.',
-      actionLabel: 'Do one rep now',
+      eyebrow: t('Weekly plan'),
+      title: tn(remaining.length, '{count} rep is still open this week.', '{count} reps are still open this week.'),
+      body: t('Start one now. Voxa will keep the rest of the plan exactly where it is instead of reshuffling it.'),
+      actionLabel: t('Do one rep now'),
     });
   }
 
@@ -132,10 +133,10 @@ export function buildComebackNudge({
     inactiveDays === 1
   ) {
     return nudgeFromItem('streak_at_risk', weeklyPlan, remaining[0]!, {
-      eyebrow: 'Keep your rhythm',
-      title: `You’re ${streak} ${streak === 1 ? 'day' : 'days'} in. Got a few minutes today?`,
-      body: 'A short planned session is enough. If today is full, one missed day doesn’t end your streak.',
-      actionLabel: 'Practice a little',
+      eyebrow: t('Keep your rhythm'),
+      title: tn(streak, 'You’re {count} day in. Got a few minutes today?', 'You’re {count} days in. Got a few minutes today?'),
+      body: t('A short planned session is enough. If today is full, one missed day doesn’t end your streak.'),
+      actionLabel: t('Practice a little'),
     });
   }
 
@@ -147,28 +148,28 @@ export function buildComebackNudge({
     inactiveDays >= 2
   ) {
     return nudgeFromItem('streak_recovery', weeklyPlan, remaining[0]!, {
-      eyebrow: 'Restart the rhythm',
-      title: 'Pick up where you left off.',
-      body: 'Everything you learned is still yours. One planned conversation is enough to get going again.',
-      actionLabel: 'Practice a little',
+      eyebrow: t('Restart the rhythm'),
+      title: t('Pick up where you left off.'),
+      body: t('Everything you learned is still yours. One planned conversation is enough to get going again.'),
+      actionLabel: t('Practice a little'),
     });
   }
 
   if (weeklyPlan && remaining.length > 0 && inactiveDays !== null && inactiveDays >= 3) {
     return nudgeFromItem('quiet_comeback', weeklyPlan, remaining[0]!, {
-      eyebrow: 'Easy comeback',
-      title: 'No catch-up session required.',
-      body: 'Start with one planned conversation. That’s enough for today.',
-      actionLabel: 'Ease back in',
+      eyebrow: t('Easy comeback'),
+      title: t('No catch-up session required.'),
+      body: t('Start with one planned conversation. That’s enough for today.'),
+      actionLabel: t('Ease back in'),
     });
   }
 
   if (weeklyPlan && remaining.length > 0 && weeklyPlan.completedCount === 0 && isMondayOrTuesday) {
     return nudgeFromItem('start_week', weeklyPlan, remaining[0]!, {
-      eyebrow: 'Start the week',
-      title: 'One early rep makes the rest of the week easier.',
-      body: 'Your plan is already built. Start with the first focused conversation and leave room for the other reps later.',
-      actionLabel: 'Start rep 1',
+      eyebrow: t('Start the week'),
+      title: t('One early rep makes the rest of the week easier.'),
+      body: t('Your plan is already built. Start with the first focused conversation and leave room for the other reps later.'),
+      actionLabel: t('Start rep 1'),
     });
   }
 
@@ -177,10 +178,10 @@ export function buildComebackNudge({
     return {
       id: `${weekKey}:quiet_comeback:${fallbackScenarioId}`,
       kind: 'quiet_comeback',
-      eyebrow: 'Easy comeback',
-      title: 'Start with one conversation.',
-      body: 'One short practice is enough for today.',
-      actionLabel: 'Practice now',
+      eyebrow: t('Easy comeback'),
+      title: t('Start with one conversation.'),
+      body: t('One short practice is enough for today.'),
+      actionLabel: t('Practice now'),
       scenarioId: fallbackScenarioId,
       weekKey,
     };

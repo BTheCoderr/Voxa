@@ -16,6 +16,7 @@ import {
   setPreferredLevel,
 } from '@/lib/preferences/storage';
 import type { UserLevel } from '@/lib/realtime/types';
+import { t } from '@/lib/i18n/core';
 
 export default function LevelScreen() {
   const insets = useSafeAreaInsets();
@@ -33,13 +34,9 @@ export default function LevelScreen() {
     <GradientBackground>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <VoxaText variant="caption" style={styles.overline}>
-            Step 3 of 4
-          </VoxaText>
-          <VoxaText variant="title">How much challenge feels right?</VoxaText>
-          <VoxaText variant="body">
-            Pick a starting point. Voxa can suggest a change later, but it will never switch your level without you.
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.overline}>{t('Step 3 of 4')}</VoxaText>
+          <VoxaText variant="title">{t('How much challenge feels right?')}</VoxaText>
+          <VoxaText variant="body">{t('Pick a starting point. Voxa can suggest a change later, but it will never switch your level without you.')}</VoxaText>
         </View>
 
         <GlassPanel style={styles.card}>
@@ -47,7 +44,7 @@ export default function LevelScreen() {
         </GlassPanel>
 
         <VoxaButton
-          title="Continue"
+          title={t('Continue')}
           disabled={!ready}
           onPress={async () => {
             const language = await getPreferredLanguage();

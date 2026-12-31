@@ -10,6 +10,7 @@ import { usePhrasebook } from '@/lib/phrases/usePhrasebook';
 import { compareRepeat } from '@/lib/speech/transcript';
 import { useDictation } from '@/lib/speech/useDictation';
 import { directionStyle } from '@/lib/text/direction';
+import { t } from '@/lib/i18n/core';
 
 export type PhraseTools = {
   path: string;
@@ -43,23 +44,23 @@ export function PhraseActions({ correction, tools }: Props) {
       <View style={styles.row}>
         <TextLink
           icon={saved ? 'bookmark' : 'bookmark-outline'}
-          label={saved ? 'Saved' : 'Save phrase'}
+          label={saved ? t('Saved') : t('Save phrase')}
           selected={saved}
-          accessibilityLabel={`${saved ? 'Remove from saved phrases' : 'Save phrase'}: ${improved}`}
+          accessibilityLabel={`${saved ? t('Remove from saved phrases') : t('Save phrase')}: ${improved}`}
           onPress={() => void toggle({ kind: 'correction', path, text: improved, meaning, note: explanation, original })}
         />
         {dictation.available ? (
           <TextLink
             icon={dictation.listening ? 'stop-circle-outline' : 'mic-outline'}
-            label={dictation.listening ? 'Done' : heard ? 'Say it again' : 'Say it aloud'}
+            label={dictation.listening ? t('Done') : heard ? t('Say it again') : t('Say it aloud')}
             onPress={dictation.listening ? dictation.finish : () => void dictation.start()}
           />
         ) : null}
-        {onRetry ? <TextLink icon="refresh-outline" label="Try my line again" onPress={() => onRetry(correction)} /> : null}
+        {onRetry ? <TextLink icon="refresh-outline" label={t('Try my line again')} onPress={() => onRetry(correction)} /> : null}
       </View>
       {dictation.listening ? (
         <VoxaText variant="body" accessibilityLiveRegion="polite">
-          {dictation.heard || 'Listening…'}
+          {dictation.heard || t('Listening…')}
         </VoxaText>
       ) : heard ? (
         <RepeatResult target={improved} heard={heard} />
@@ -74,14 +75,14 @@ function RepeatResult({ target, heard }: { target: string; heard: string }) {
   const missed = compareRepeat(target, heard).filter((word) => !word.heard);
   return (
     <View style={styles.result} accessibilityLiveRegion="polite">
-      <VoxaText variant="caption">Your phone heard</VoxaText>
+      <VoxaText variant="caption">{t('Your phone heard')}</VoxaText>
       <VoxaText variant="lead" style={directionStyle(heard)}>
         {heard}
       </VoxaText>
       <VoxaText variant="caption">
         {missed.length === 0
-          ? 'It caught every word.'
-          : `It didn’t catch: ${missed.map(({ text }) => text).join(', ')}. Phones mishear accents and noise, so this isn’t a pronunciation score.`}
+          ? t('It caught every word.')
+          : t('It didn’t catch: {words}. Phones mishear accents and noise, so this isn’t a pronunciation score.', { words: missed.map(({ text }) => text).join(t(', ')) })}
       </VoxaText>
     </View>
   );

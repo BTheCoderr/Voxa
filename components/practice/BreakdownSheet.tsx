@@ -9,6 +9,7 @@ import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
 import type { PhraseBreakdown } from '@/lib/ai/providers/types';
 import { usePhrasebook } from '@/lib/phrases/usePhrasebook';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   /** The line to explain, or null when closed. */
@@ -38,7 +39,7 @@ export function BreakdownSheet({ text, path, load, onClose }: Props) {
     try {
       setBreakdown(await load(line));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Voxa can’t break this line down right now.');
+      setError(e instanceof Error ? e.message : t('Voxa can’t break this line down right now.'));
     } finally {
       setBusy(false);
     }
@@ -50,14 +51,12 @@ export function BreakdownSheet({ text, path, load, onClose }: Props) {
         <View style={styles.wrap}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel={t('Close')}
             onPress={onClose}
             style={[StyleSheet.absoluteFill, styles.backdrop]}
           />
           <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
-            <VoxaText variant="title" accessibilityRole="header">
-              Break it down
-            </VoxaText>
+            <VoxaText variant="title" accessibilityRole="header">{t('Break it down')}</VoxaText>
             <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
               <VoxaText variant="lead">{text ?? ''}</VoxaText>
               {breakdown ? (
@@ -76,9 +75,9 @@ export function BreakdownSheet({ text, path, load, onClose }: Props) {
                         </View>
                         <TextLink
                           icon={saved ? 'bookmark' : 'bookmark-outline'}
-                          label={saved ? 'Saved' : 'Save'}
+                          label={saved ? t('Saved') : t('Save')}
                           selected={saved}
-                          accessibilityLabel={`${saved ? 'Remove from saved phrases' : 'Save'}: ${part.text}`}
+                          accessibilityLabel={`${saved ? t('Remove from saved phrases') : t('Save')}: ${part.text}`}
                           onPress={() => void toggle({ kind: 'word', path, text: part.text, meaning: part.meaning })}
                         />
                       </View>
@@ -90,20 +89,20 @@ export function BreakdownSheet({ text, path, load, onClose }: Props) {
                 <ActivityIndicator color={palette.accent} />
               ) : (
                 <>
-                  <VoxaText variant="body">See what each part means and how the sentence works.</VoxaText>
-                  <VoxaText variant="caption">This uses one coach reply.</VoxaText>
+                  <VoxaText variant="body">{t('See what each part means and how the sentence works.')}</VoxaText>
+                  <VoxaText variant="caption">{t('This uses one coach reply.')}</VoxaText>
                   {error ? (
                     <VoxaText variant="body" style={styles.error}>
                       {error}
                     </VoxaText>
                   ) : null}
-                  <VoxaButton title={error ? 'Try again' : 'Explain this line'} onPress={() => text && void explain(text)} />
+                  <VoxaButton title={error ? t('Try again') : t('Explain this line')} onPress={() => text && void explain(text)} />
                 </>
               )}
               {text ? (
                 <TextLink
                   icon={isSaved(path, text) ? 'bookmark' : 'bookmark-outline'}
-                  label={isSaved(path, text) ? 'Line saved' : 'Save this line'}
+                  label={isSaved(path, text) ? t('Line saved') : t('Save this line')}
                   selected={isSaved(path, text)}
                   onPress={() =>
                     void toggle({ kind: 'phrase', path, text, meaning: breakdown?.translation, note: breakdown?.grammar })
@@ -111,7 +110,7 @@ export function BreakdownSheet({ text, path, load, onClose }: Props) {
                 />
               ) : null}
             </ScrollView>
-            <VoxaButton title="Close" variant="plain" onPress={onClose} />
+            <VoxaButton title={t('Close')} variant="plain" onPress={onClose} />
           </View>
         </View>
       </SurfaceToneContext.Provider>

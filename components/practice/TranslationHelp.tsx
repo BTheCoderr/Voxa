@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, spacing } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics/track';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   translation?: string;
@@ -14,10 +15,10 @@ type Props = {
 };
 
 /** Hidden until someone asks, so they can try to understand the line first. */
-export function TranslationHelp({ translation, language = 'English', romanized }: Props) {
+export function TranslationHelp({ translation, language = t('English'), romanized }: Props) {
   const [open, setOpen] = useState(false);
   if (!translation && !romanized) return null;
-  const what = translation ? `in ${language}` : 'in Latin letters';
+  const show = translation ? t('Show in {language}', { language }) : t('Show in Latin letters');
 
   return (
     <View>
@@ -30,7 +31,7 @@ export function TranslationHelp({ translation, language = 'English', romanized }
         }}
         style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}>
         <VoxaText variant="caption" style={styles.label}>
-          {open ? `Hide ${translation ? language : 'Latin letters'}` : `Show ${what}`}
+          {open ? t('Hide help') : show}
         </VoxaText>
       </Pressable>
       {open ? (

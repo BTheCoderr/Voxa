@@ -1,14 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { t } from '../i18n/core.ts';
+import { AI_CONSENT_NEEDED_MESSAGE } from './consentMessage.ts';
+
+export { AI_CONSENT_NEEDED_MESSAGE };
 
 /** Bump the version when a new AI company or a new kind of data is added, or live voice is turned on, so everyone is asked again. */
 const AI_CONSENT_KEY = '@voxa/ai-consent/v1/granted';
 
-export const AI_CONSENT_NEEDED_MESSAGE =
-  'Voxa needs your permission to share practice with its AI services. You can allow it whenever you’re ready.';
-
 export class AiConsentRequiredError extends Error {
   constructor() {
-    super(AI_CONSENT_NEEDED_MESSAGE);
+    super(t(AI_CONSENT_NEEDED_MESSAGE));
     this.name = 'AiConsentRequiredError';
   }
 }

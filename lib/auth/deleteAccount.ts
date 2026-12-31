@@ -7,6 +7,7 @@ import { getAppleRevocationCode } from '@/lib/auth/socialSignIn';
 import { env } from '@/lib/env';
 import { forgetCoachingPreferences } from '@/lib/preferences/coaching';
 import { supabase } from '@/lib/supabase/client';
+import { t } from '../i18n/core.ts';
 
 /**
  * Permanently deletes the signed-in Voxa account through the protected
@@ -19,7 +20,7 @@ import { supabase } from '@/lib/supabase/client';
  */
 export async function deleteCurrentAccount(): Promise<{ appleStillLinked: boolean }> {
   if (!env.supabaseConfigured || !env.deleteAccountUrl) {
-    throw new Error('Account deletion is not configured for this build.');
+    throw new Error(t('Account deletion is not configured for this build.'));
   }
 
   const {
@@ -29,7 +30,7 @@ export async function deleteCurrentAccount(): Promise<{ appleStillLinked: boolea
 
   if (sessionError) throw sessionError;
   if (!session?.access_token) {
-    throw new Error('You need to be signed in to delete your account.');
+    throw new Error(t('You need to be signed in to delete your account.'));
   }
 
   const appleUser = appleUserId(session.user);
@@ -50,11 +51,11 @@ export async function deleteCurrentAccount(): Promise<{ appleStillLinked: boolea
       }),
     });
   } catch {
-    throw new Error('Could not reach Voxa. Check your connection and try again.');
+    throw new Error(t('Could not reach Voxa. Check your connection and try again.'));
   }
 
   if (!response.ok) {
-    let message = 'We could not delete your account. Please try again.';
+    let message = t('We could not delete your account. Please try again.');
     try {
       const payload = (await response.json()) as { error?: string; message?: string };
       message = payload.error ?? payload.message ?? message;

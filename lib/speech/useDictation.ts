@@ -6,18 +6,19 @@ import { Platform } from 'react-native';
 import { trackEvent } from '@/lib/analytics/track';
 import { joinTranscript } from '@/lib/speech/transcript';
 import { stopTtsPlayback } from '@/lib/tts/elevenLabsTts';
+import { t } from '../i18n/core.ts';
 
 /** Time to begin speaking before Voxa stops by itself. */
 const FIRST_WORD_MS = 10_000;
 const LONGEST_MS = 3 * 60_000;
 
-const KEYBOARD_HINT = 'You can still use the microphone key on your keyboard.';
+const KEYBOARD_HINT = t('You can still use the microphone key on your keyboard.');
 const PROBLEMS: Record<string, string> = {
-  'not-allowed': `Allow the microphone and speech recognition for Voxa in your phone’s Settings. ${KEYBOARD_HINT}`,
-  'language-not-supported': `Your phone can’t write down this language on its own yet. ${KEYBOARD_HINT}`,
-  'service-not-allowed': `Your phone can’t write down this language on its own yet. ${KEYBOARD_HINT}`,
-  'no-speech': 'No words came through. Try again, a little closer to the phone.',
-  'speech-timeout': 'No words came through. Try again, a little closer to the phone.',
+  'not-allowed': `${t('Allow the microphone and speech recognition for Voxa in your phone’s Settings.')} ${KEYBOARD_HINT}`,
+  'language-not-supported': `${t('Your phone can’t write down this language on its own yet.')} ${KEYBOARD_HINT}`,
+  'service-not-allowed': `${t('Your phone can’t write down this language on its own yet.')} ${KEYBOARD_HINT}`,
+  'no-speech': t('No words came through. Try again, a little closer to the phone.'),
+  'speech-timeout': t('No words came through. Try again, a little closer to the phone.'),
 };
 
 let speechModule: ExpoSpeechRecognitionModuleType | null | undefined;
@@ -117,7 +118,7 @@ export function useDictation({
         speech.addListener('error', ({ error: code }) => {
           const nothingHeard = !session.current?.text;
           if (nothingHeard && code !== 'aborted') {
-            setError(PROBLEMS[code] ?? `Speech to text stopped. Try again. ${KEYBOARD_HINT}`);
+            setError(PROBLEMS[code] ?? `${t('Speech to text stopped. Try again.')} ${KEYBOARD_HINT}`);
           }
           trackEvent('dictation_failed', { reason: code, locale });
           close(true);
@@ -149,7 +150,7 @@ export function useDictation({
       trackEvent('dictation_started', { locale });
     } catch {
       close(false);
-      setError(`Speech to text didn’t start. Try again. ${KEYBOARD_HINT}`);
+      setError(`${t('Speech to text didn’t start. Try again.')} ${KEYBOARD_HINT}`);
     }
   }, [close, locale, pauseSeconds, speech]);
 

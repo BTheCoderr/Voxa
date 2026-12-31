@@ -12,20 +12,21 @@ import { palette, spacing } from '@/constants/theme';
 import { isVoicePracticeMode } from '@/lib/ai/mode';
 import { trackEvent } from '@/lib/analytics/track';
 import { setOnboardingComplete } from '@/lib/onboarding/storage';
+import { t } from '@/lib/i18n/core';
 
 /** This step describes how practice works in this build, so it never promises a feature that is off. */
 const COPY = isVoicePracticeMode()
   ? {
       icon: 'mic-outline',
-      title: 'Your voice is the practice space',
-      body: 'Voxa uses your microphone for realtime speaking. We will ask for permission when you start your first conversation.',
-      note: 'Audio is used to power your session and improve feedback. Treat this like a rehearsal studio: calm, focused, and yours.',
+      title: t('Your voice is the practice space'),
+      body: t('Voxa uses your microphone for realtime speaking. We will ask for permission when you start your first conversation.'),
+      note: t('Audio is used to power your session and improve feedback. Treat this like a rehearsal studio: calm, focused, and yours.'),
     } as const
   : {
       icon: 'chatbubbles-outline',
-      title: 'How practice works',
-      body: 'Type or dictate your side of the conversation. Your coach replies, shows you a better way to say it, and can read it aloud.',
-      note: 'Voxa asks before it shares your practice with an AI company, and it never keeps a recording of your voice.',
+      title: t('How practice works'),
+      body: t('Type or dictate your side of the conversation. Your coach replies, shows you a better way to say it, and can read it aloud.'),
+      note: t('Voxa asks before it shares your practice with an AI company, and it never keeps a recording of your voice.'),
     } as const;
 
 export default function MicrophoneScreen() {
@@ -34,9 +35,7 @@ export default function MicrophoneScreen() {
     <GradientBackground>
       <View style={[styles.container, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl }]}>
         <View style={styles.header}>
-          <VoxaText variant="caption" style={styles.overline}>
-            Step 4 of 4
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.overline}>{t('Step 4 of 4')}</VoxaText>
           <VoxaText variant="title">{COPY.title}</VoxaText>
           <VoxaText variant="body">
             {COPY.body}
@@ -48,7 +47,7 @@ export default function MicrophoneScreen() {
         </View>
 
         <GlassPanel>
-          <VoxaText variant="lead">A note on privacy</VoxaText>
+          <VoxaText variant="lead">{t('A note on privacy')}</VoxaText>
           <VoxaText variant="body" style={styles.note}>
             {COPY.note}
           </VoxaText>
@@ -57,7 +56,7 @@ export default function MicrophoneScreen() {
         <BetaDisclaimer compact />
 
         <VoxaButton
-          title="Enter Voxa"
+          title={t('Enter Voxa')}
           onPress={async () => {
             await setOnboardingComplete(true);
             trackEvent('onboarding_completed');

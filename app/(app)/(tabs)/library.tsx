@@ -29,6 +29,7 @@ import { getCompletedLessonIds } from '@/lib/lessons/progress';
 import { getPreferredLanguage, setPreferredLanguage } from '@/lib/preferences/storage';
 import { isScreenshotMode } from '@/lib/presentation/screenshotMode';
 import type { UserLevel } from '@/lib/realtime/types';
+import { t } from '@/lib/i18n/core';
 
 type LibraryState = {
   language: LaunchLanguage;
@@ -72,7 +73,7 @@ export default function LibraryScreen() {
   );
 
   if (!library) {
-    return <ScreenLoading message="Loading conversations…" />;
+    return <ScreenLoading message={t('Loading conversations…')} />;
   }
 
   const selectLanguage = async (next: LaunchLanguage) => {
@@ -99,16 +100,16 @@ export default function LibraryScreen() {
           { paddingTop: insets.top + spacing.lg, paddingBottom: spacing.xxl },
         ]}
         showsVerticalScrollIndicator={false}>
-        <VoxaText variant="hero">Conversations</VoxaText>
+        <VoxaText variant="hero">{t('Conversations')}</VoxaText>
 
         <LanguagePathPicker value={library.language} onChange={(next) => void selectLanguage(next)} />
 
         <View style={styles.topics}>
-          <TopicChip label="All" active={topic === 'all'} onPress={() => setTopic('all')} />
+          <TopicChip label={t('All')} active={topic === 'all'} onPress={() => setTopic('all')} />
           {SCENARIO_TOPICS.map((option) => (
             <TopicChip
               key={option.id}
-              label={option.label}
+              label={t(option.label)}
               active={topic === option.id}
               onPress={() => setTopic(option.id)}
             />

@@ -1,5 +1,6 @@
 import type { UserLevel } from '@/lib/realtime/types';
 import type { AdaptiveDifficultyData } from '@/lib/db/conversations';
+import { t } from '../i18n/core.ts';
 
 export type DifficultyRecommendationKind = 'more_challenge' | 'more_support' | 'keep_level' | 'need_more_data';
 
@@ -18,24 +19,24 @@ export type DifficultyRecommendation = {
 export function practiceLevelLabel(level: UserLevel): string {
   switch (level) {
     case 'beginner':
-      return 'Beginner';
+      return t('Beginner');
     case 'advanced':
-      return 'Advanced';
+      return t('Advanced');
     case 'intermediate':
     default:
-      return 'Intermediate';
+      return t('Intermediate');
   }
 }
 
 export function practiceLevelDescription(level: UserLevel): string {
   switch (level) {
     case 'beginner':
-      return 'Shorter turns, simpler vocabulary, more scaffolding, and fewer corrections at once.';
+      return t('Shorter turns, simpler vocabulary, more scaffolding, and fewer corrections at once.');
     case 'advanced':
-      return 'Natural pace, more nuance and idioms, less scaffolding, and subtler corrections.';
+      return t('Natural pace, more nuance and idioms, less scaffolding, and subtler corrections.');
     case 'intermediate':
     default:
-      return 'Natural conversation with richer vocabulary and compact coaching when it helps.';
+      return t('Natural conversation with richer vocabulary and compact coaching when it helps.');
   }
 }
 
@@ -96,9 +97,9 @@ export function buildDifficultyRecommendation(
       userTurnsAnalyzed,
       correctionsAnalyzed,
       correctionRate,
-      headline: `Stay at ${practiceLevelLabel(currentLevel)} for now`,
+      headline: t('Stay at {level} for now', { level: practiceLevelLabel(currentLevel) }),
       summary:
-        'Voxa needs at least four completed sessions and enough real conversation turns at this level before suggesting a change.',
+        t('Voxa needs at least four completed sessions and enough real conversation turns at this level before suggesting a change.'),
     };
   }
 
@@ -119,9 +120,9 @@ export function buildDifficultyRecommendation(
       userTurnsAnalyzed,
       correctionsAnalyzed,
       correctionRate,
-      headline: `You may be ready for ${practiceLevelLabel(harderLevel)}`,
+      headline: t('You may be ready for {level}', { level: practiceLevelLabel(harderLevel) }),
       summary:
-        'Recent sessions at this level have needed relatively few saved corrections across real conversation turns. Voxa can add more challenge if you want it.',
+        t('Recent sessions at this level have needed relatively few saved corrections across real conversation turns. Voxa can add more challenge if you want it.'),
     };
   }
 
@@ -135,9 +136,9 @@ export function buildDifficultyRecommendation(
       userTurnsAnalyzed,
       correctionsAnalyzed,
       correctionRate,
-      headline: `${practiceLevelLabel(easierLevel)} may feel better right now`,
+      headline: t('{level} may feel better right now', { level: practiceLevelLabel(easierLevel) }),
       summary:
-        'Corrections are showing up very frequently across recent sessions. A little more scaffolding may make practice more useful, but the choice stays yours.',
+        t('Corrections are showing up very frequently across recent sessions. A little more scaffolding may make practice more useful, but the choice stays yours.'),
     };
   }
 
@@ -149,8 +150,8 @@ export function buildDifficultyRecommendation(
     userTurnsAnalyzed,
     correctionsAnalyzed,
     correctionRate,
-    headline: `${practiceLevelLabel(currentLevel)} looks like a good fit`,
+    headline: t('{level} looks like a good fit', { level: practiceLevelLabel(currentLevel) }),
     summary:
-      'Recent practice does not show a strong reason to change difficulty yet. Keep building consistency and Voxa will keep watching the pattern.',
+      t('Recent practice does not show a strong reason to change difficulty yet. Keep building consistency and Voxa will keep watching the pattern.'),
   };
 }

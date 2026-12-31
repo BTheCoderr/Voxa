@@ -5,6 +5,7 @@ import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
 import type { WeeklyCoachPlan, WeeklyCoachPlanItem } from '@/lib/progress/weeklyCoachPlan';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   plan: WeeklyCoachPlan;
@@ -16,14 +17,14 @@ type Props = {
 function sourceLabel(item: WeeklyCoachPlanItem): string {
   switch (item.source) {
     case 'correction_mastery':
-      return 'Correction drill';
+      return t('Correction drill');
     case 'coach_memory':
-      return 'Main focus';
+      return t('Main focus');
     case 'range':
-      return 'Build range';
+      return t('Build range');
     case 'foundation':
     default:
-      return 'Foundation';
+      return t('Foundation');
   }
 }
 
@@ -39,9 +40,7 @@ export function WeeklyCoachPlanCard({ plan, languageLabel, levelLabel, onStart }
     <GlassPanel style={styles.card}>
       <View style={styles.header}>
         <View style={styles.headerCopy}>
-          <VoxaText variant="caption" style={styles.overline}>
-            This week · {languageLabel} · {levelLabel}
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.overline}>{t('This week · {languageLabel} · {levelLabel}', { languageLabel, levelLabel })}</VoxaText>
           <VoxaText variant="title">{plan.headline}</VoxaText>
           <VoxaText variant="body" style={styles.summary}>
             {plan.summary}
@@ -73,7 +72,7 @@ export function WeeklyCoachPlanCard({ plan, languageLabel, levelLabel, onStart }
                   {sourceLabel(item)}
                 </VoxaText>
                 <VoxaText variant="lead" style={styles.title}>
-                  {item.scenarioTitle}
+                  {t(item.scenarioTitle)}
                 </VoxaText>
               </View>
             </View>
@@ -84,19 +83,15 @@ export function WeeklyCoachPlanCard({ plan, languageLabel, levelLabel, onStart }
             <VoxaText variant="muted">{item.reason}</VoxaText>
 
             <View style={styles.mission}>
-              <VoxaText variant="caption" style={styles.missionLabel}>
-                Mission
-              </VoxaText>
+              <VoxaText variant="caption" style={styles.missionLabel}>{t('Mission')}</VoxaText>
               <VoxaText variant="body">{item.mission}</VoxaText>
             </View>
 
             {item.completed ? (
-              <VoxaText variant="caption" style={styles.completeLabel}>
-                Completed this week
-              </VoxaText>
+              <VoxaText variant="caption" style={styles.completeLabel}>{t('Completed this week')}</VoxaText>
             ) : (
               <VoxaButton
-                title="Start this rep"
+                title={t('Start this rep')}
                 onPress={() => onStart(item)}
                 containerStyle={styles.button}
               />
@@ -105,9 +100,7 @@ export function WeeklyCoachPlanCard({ plan, languageLabel, levelLabel, onStart }
         ))}
       </View>
 
-      <VoxaText variant="caption" style={styles.footnote}>
-        Plan evidence is frozen at the start of the week, so completing a session will not reshuffle your remaining reps.
-      </VoxaText>
+      <VoxaText variant="caption" style={styles.footnote}>{t('Plan evidence is frozen at the start of the week, so completing a session will not reshuffle your remaining reps.')}</VoxaText>
     </GlassPanel>
   );
 }

@@ -1,10 +1,12 @@
+import { t } from '../i18n/core.ts';
+
 export type PlannedReminder = { date: Date; title: string; body: string };
 
 const HOUR = 18;
 const MINUTE = 30;
 
 /** Days after the last visit. Then Voxa goes quiet instead of nagging someone who left. */
-const SCHEDULE = [
+export const REMINDER_SCHEDULE = [
   {
     day: 0,
     title: 'One short conversation',
@@ -30,8 +32,8 @@ export function planTrialReminder(endsAt: string, now = new Date()): PlannedRemi
   if (!(date > now)) return null;
   return {
     date,
-    title: 'Your free trial ends in 2 days',
-    body: 'Keep Voxa Plus, or cancel in your store account by tomorrow so you aren’t charged.',
+    title: t('Your free trial ends in 2 days'),
+    body: t('Keep Voxa Plus, or cancel in your store account by tomorrow so you aren’t charged.'),
   };
 }
 
@@ -43,8 +45,8 @@ export function planEventReminder(day: string, now = new Date()): PlannedReminde
   if (evening <= now) return null;
   return {
     date: evening,
-    title: 'Tomorrow is the day',
-    body: 'If it helps, run through it once tonight.',
+    title: t('Tomorrow is the day'),
+    body: t('If it helps, run through it once tonight.'),
   };
 }
 
@@ -54,9 +56,9 @@ export function planReminders(practicedToday: boolean, now = new Date()): Planne
   first.setHours(HOUR, MINUTE, 0, 0);
   if (practicedToday || first <= now) first.setDate(first.getDate() + 1);
 
-  return SCHEDULE.map(({ day, title, body }) => {
+  return REMINDER_SCHEDULE.map(({ day, title, body }) => {
     const date = new Date(first);
     date.setDate(date.getDate() + day);
-    return { date, title, body };
+    return { date, title: t(title), body: t(body) };
   });
 }

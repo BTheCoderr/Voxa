@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SurfaceToneContext } from '@/components/ui/surfaceTone';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
+import { t } from '@/lib/i18n/core';
 
 export type Choice<T extends string> = { id: T; label: string; hint?: string };
 
@@ -34,7 +35,7 @@ export function ChoiceSheet<T extends string>({
         <View style={styles.wrap}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel={t('Close')}
             onPress={onClose}
             style={[StyleSheet.absoluteFill, styles.backdrop]}
           />

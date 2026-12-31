@@ -10,6 +10,7 @@ import { trackEvent } from '@/lib/analytics/track';
 import { openLessonDetail, openLessonMap } from '@/lib/lessons/openLesson';
 import { findContinueLesson, isLessonCompleted } from '@/lib/lessons/progress';
 import type { UserLevel } from '@/lib/realtime/types';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   language: LaunchLanguage;
@@ -24,18 +25,16 @@ export function GuidedLessonsCard({ language, level, completedIds }: Props) {
 
   return (
     <GlassPanel style={styles.card}>
-      <VoxaText variant="title">Guided lessons</VoxaText>
+      <VoxaText variant="title">{t('Guided lessons')}</VoxaText>
       <VoxaText variant="body">
         {nextLesson
-          ? 'Learn a few useful phrases, then practice them in a conversation.'
-          : 'You’ve finished this path. Review any lesson on the map.'}
+          ? t('Learn a few useful phrases, then practice them in a conversation.')
+          : t('You’ve finished this path. Review any lesson on the map.')}
       </VoxaText>
-      <VoxaText variant="caption">
-        {completedCount} of {lessons.length} lessons complete
-      </VoxaText>
+      <VoxaText variant="caption">{t('{completedCount} of {count} lessons complete', { completedCount, count: lessons.length })}</VoxaText>
       {nextLesson ? (
         <VoxaButton
-          title={`${completedCount > 0 ? 'Continue' : 'Start'}: ${nextLesson.title}`}
+          title={`${completedCount > 0 ? t('Continue') : t('Start')}: ${nextLesson.title}`}
           onPress={() => {
             trackEvent('guided_lessons_continue', { lesson_id: nextLesson.id });
             openLessonDetail(nextLesson.id);
@@ -44,7 +43,7 @@ export function GuidedLessonsCard({ language, level, completedIds }: Props) {
         />
       ) : null}
       <VoxaButton
-        title="Open lesson map"
+        title={t('Open lesson map')}
         variant="ghost"
         onPress={() => {
           trackEvent('guided_lessons_opened', { learning_path: language });

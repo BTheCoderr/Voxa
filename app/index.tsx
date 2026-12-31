@@ -10,6 +10,7 @@ import { useAuth } from '@/lib/auth/AuthContext';
 import { getOnboardingComplete } from '@/lib/onboarding/storage';
 import { reportStartupProblem } from '@/lib/startup/diagnostics';
 import { withFallback } from '@/lib/startup/tasks';
+import { t } from '@/lib/i18n/core';
 
 const ONBOARDING_TIMEOUT_MS = 3_000;
 
@@ -31,7 +32,7 @@ export default function Index() {
         <View style={styles.boot}>
           <ActivityIndicator size="large" color={palette.accent} />
           <VoxaText variant="body" style={styles.bootText}>
-            Starting Voxa…
+            {t('Starting Voxa…')}
           </VoxaText>
           <BetaDisclaimer compact />
         </View>

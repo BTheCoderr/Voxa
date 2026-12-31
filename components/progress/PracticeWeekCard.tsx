@@ -6,6 +6,7 @@ import { GlassPanel } from '@/components/ui/GlassPanel';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
 import type { PracticeWeek } from '@/lib/progress/practiceWeek';
+import { dateLocale, t, tn } from '@/lib/i18n/core';
 
 /** Sessions, minutes and practiced days since Monday. Days without practice stay neutral. */
 export function PracticeWeekCard({ week }: { week: PracticeWeek }) {
@@ -14,11 +15,11 @@ export function PracticeWeekCard({ week }: { week: PracticeWeek }) {
       <View style={styles.stats}>
         <Stat
           icon="chatbubbles-outline"
-          text={`${week.sessions} ${week.sessions === 1 ? 'session' : 'sessions'}`}
+          text={tn(week.sessions, '{count} session', '{count} sessions')}
         />
         <Stat
           icon="time-outline"
-          text={`${week.minutes} ${week.minutes === 1 ? 'minute' : 'minutes'} practiced`}
+          text={tn(week.minutes, '{count} minute practiced', '{count} minutes practiced')}
         />
       </View>
       <View style={styles.days}>
@@ -26,14 +27,14 @@ export function PracticeWeekCard({ week }: { week: PracticeWeek }) {
           <View
             key={day.date.toISOString()}
             accessible
-            accessibilityLabel={`${day.date.toLocaleDateString(undefined, {
+            accessibilityLabel={`${day.date.toLocaleDateString(dateLocale(), {
               weekday: 'long',
               month: 'long',
               day: 'numeric',
-            })}, ${day.practiced ? 'practiced' : 'no practice'}`}
+            })}, ${day.practiced ? t('practiced') : t('no practice')}`}
             style={styles.day}>
             <VoxaText variant="caption" style={day.isToday && styles.today}>
-              {day.date.toLocaleDateString(undefined, { weekday: 'narrow' })}
+              {day.date.toLocaleDateString(dateLocale(), { weekday: 'narrow' })}
             </VoxaText>
             <View style={[styles.circle, day.practiced && styles.circleDone]}>
               {day.practiced ? <Ionicons name="checkmark" size={18} color={palette.canvas} /> : null}

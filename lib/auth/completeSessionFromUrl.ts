@@ -1,11 +1,12 @@
 import { parseAuthParamsFromUrl } from '@/lib/auth/parseAuthUrl';
 import { supabase } from '@/lib/supabase/client';
+import { t } from '../i18n/core.ts';
 
 function formatOAuthError(code: string, description?: string): string {
   const d = description?.replace(/\+/g, ' ');
-  if (code === 'access_denied') return 'Sign-in was cancelled.';
+  if (code === 'access_denied') return t('Sign-in was cancelled.');
   if (d) return d.length > 180 ? `${d.slice(0, 177)}…` : d;
-  return 'Sign-in failed. Please try again.';
+  return t('Sign-in failed. Please try again.');
 }
 
 export type CompleteSessionResult = { ok: true } | { ok: false; message: string };
@@ -33,7 +34,7 @@ export async function completeSessionFromUrl(url: string): Promise<CompleteSessi
         ok: false,
         message:
           error.message.includes('expired') || error.message.includes('invalid')
-            ? 'This authentication link has expired. Request a new link and try again.'
+            ? t('This authentication link has expired. Request a new link and try again.')
             : error.message,
       };
     }
@@ -48,7 +49,7 @@ export async function completeSessionFromUrl(url: string): Promise<CompleteSessi
         ok: false,
         message:
           error.message.includes('expired') || error.message.includes('invalid')
-            ? 'This authentication link has expired. Request a new link.'
+            ? t('This authentication link has expired. Request a new link.')
             : error.message,
       };
     }
@@ -57,6 +58,6 @@ export async function completeSessionFromUrl(url: string): Promise<CompleteSessi
 
   return {
     ok: false,
-    message: 'This authentication link is missing required data or has expired. Please request a new link.',
+    message: t('This authentication link is missing required data or has expired. Please request a new link.'),
   };
 }

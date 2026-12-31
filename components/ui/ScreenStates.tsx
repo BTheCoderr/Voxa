@@ -4,8 +4,9 @@ import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, spacing } from '@/constants/theme';
+import { t } from '@/lib/i18n/core';
 
-export function ScreenLoading({ message = 'Loading…' }: { message?: string }) {
+export function ScreenLoading({ message = t('Loading…') }: { message?: string }) {
   return (
     <GradientBackground>
       <View style={styles.center}>
@@ -55,7 +56,7 @@ export function ScreenError({
       <VoxaText variant="body" style={styles.emptyBody}>
         {message}
       </VoxaText>
-      {onRetry ? <VoxaButton title="Try again" onPress={onRetry} /> : null}
+      {onRetry ? <VoxaButton title={t('Try again')} onPress={onRetry} /> : null}
     </View>
   );
 }

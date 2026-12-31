@@ -6,6 +6,7 @@ import type {
 } from '@/lib/db/conversations';
 import type { CorrectionRow } from '@/lib/db/database.types';
 import type { ApiLearningPath } from '@/lib/realtime/learningPath';
+import { t, tn } from '../i18n/core.ts';
 
 export type CorrectionMasteryStatus = 'new' | 'recurring' | 'improving' | 'mastered';
 
@@ -163,24 +164,23 @@ function evidenceFor(
   switch (status) {
     case 'recurring':
       return sessionsSinceLastSeen === 0
-        ? `This correction has appeared in ${sessionCount} different sessions and showed up again in your latest completed practice.`
-        : `This correction has appeared in ${sessionCount} different sessions and is still recent.`;
+        ? t('Sessions where it appeared: {seen}. It showed up again in your latest completed practice.', { seen: sessionCount })
+        : t('Sessions where it appeared: {seen}. It is still recent.', { seen: sessionCount });
     case 'improving':
-      return `It appeared in ${sessionCount} different sessions, then stayed quiet across ${sessionsSinceLastSeen} later completed sessions.`;
     case 'mastered':
-      return `It appeared in ${sessionCount} different sessions and has not resurfaced across ${sessionsSinceLastSeen} later completed sessions.`;
+      return t('Sessions where it appeared: {seen}. Later sessions without it: {quiet}.', { seen: sessionCount, quiet: sessionsSinceLastSeen });
     case 'new':
     default:
       return sessionsSinceLastSeen === 0
-        ? 'This is a recent correction. Voxa needs more sessions before calling it a recurring pattern.'
-        : 'This has only appeared once so far, so Voxa is not treating it as a recurring weakness.';
+        ? t('This is a recent correction. Voxa needs more sessions before calling it a recurring pattern.')
+        : t('This has only appeared once so far, so Voxa is not treating it as a recurring weakness.');
   }
 }
 
 function missionFor(targetPhrase: string, explanation: string | null): string {
-  const phraseMission = `Use “${targetPhrase}” naturally at least three times in the conversation.`;
+  const phraseMission = t('Use “{phrase}” naturally at least three times in the conversation.', { phrase: targetPhrase });
   if (!explanation) return phraseMission;
-  return `${phraseMission} Keep this coaching note in mind: ${explanation}`;
+  return `${phraseMission} ${t('Keep this coaching note in mind: {note}', { note: explanation })}`;
 }
 
 function statusWeight(status: CorrectionMasteryStatus): number {
@@ -298,7 +298,7 @@ export function buildCorrectionMastery(
         scenarioId: scenario.id,
         scenarioTitle: scenario.title,
         learningPath,
-        focus: explanation || `Make “${targetPhrase}” feel automatic instead of corrected.`,
+        focus: explanation || t('Make “{phrase}” feel automatic instead of corrected.', { phrase: targetPhrase }),
         mission: missionFor(targetPhrase, explanation),
         evidence: evidenceFor(status, sessionCount, sessionsSinceLastSeen),
       };
@@ -317,22 +317,22 @@ export function buildCorrectionMastery(
   const masteredCount = patterns.filter((pattern) => pattern.status === 'mastered').length;
   const newCount = patterns.filter((pattern) => pattern.status === 'new').length;
 
-  let headline = 'Your mastery list is starting';
+  let headline = t('Your mastery list is starting');
   let summary =
-    'Keep practicing. Voxa will separate one-off corrections from patterns as more sessions build up.';
+    t('Keep practicing. Voxa will separate one-off corrections from patterns as more sessions build up.');
 
   if (recurringCount > 0) {
-    headline = recurringCount === 1 ? 'One pattern needs another rep' : `${recurringCount} patterns need another rep`;
+    headline = tn(recurringCount, 'One pattern needs another rep', '{count} patterns need another rep');
     summary =
-      'These corrections have resurfaced across multiple sessions, so Voxa is keeping them in active practice.';
+      t('These corrections have resurfaced across multiple sessions, so Voxa is keeping them in active practice.');
   } else if (improvingCount > 0) {
-    headline = 'Old corrections are getting quieter';
+    headline = t('Old corrections are getting quieter');
     summary =
-      'Some recurring corrections have stopped resurfacing recently. Keep using them naturally before Voxa marks them mastered.';
+      t('Some recurring corrections have stopped resurfacing recently. Keep using them naturally before Voxa marks them mastered.');
   } else if (masteredCount > 0) {
-    headline = 'Some corrections are staying gone';
+    headline = t('Some corrections are staying gone');
     summary =
-      'These patterns were recurring before, then stayed absent across several later completed sessions.';
+      t('These patterns were recurring before, then stayed absent across several later completed sessions.');
   }
 
   return {

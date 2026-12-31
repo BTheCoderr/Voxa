@@ -7,10 +7,11 @@ import { getAuthMagicLinkRedirectUrl } from '@/lib/auth/magicLinkRedirect';
 import { NO_SOCIAL_PROVIDERS, socialButtons, type SocialProviders } from '@/lib/auth/providers';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase/client';
+import { t } from '../i18n/core.ts';
 
 export type SocialResult = { status: 'ok' } | { status: 'cancelled' } | { status: 'error'; message: string };
 
-const FAILED = 'Sign-in didn’t work. Try again, or use your email.';
+const FAILED = t('Sign-in didn’t work. Try again, or use your email.');
 
 function isCancelled(error: unknown): boolean {
   return (error as { code?: string } | null)?.code === 'ERR_REQUEST_CANCELED';
@@ -87,7 +88,7 @@ export async function getAppleRevocationCode(appleUser: string): Promise<string 
 
 export class AppleDeleteCancelled extends Error {
   constructor() {
-    super('Your account was not deleted.');
+    super(t('Your account was not deleted.'));
     this.name = 'AppleDeleteCancelled';
   }
 }

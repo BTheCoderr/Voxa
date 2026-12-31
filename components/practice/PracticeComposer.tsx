@@ -8,6 +8,7 @@ import { palette, spacing } from '@/constants/theme';
 import { COACH_MESSAGE_CHARS } from '@/lib/ai/coachPayload';
 import { useDictation } from '@/lib/speech/useDictation';
 import { directionStyle } from '@/lib/text/direction';
+import { t, tn } from '@/lib/i18n/core';
 
 type Props = {
   value: string;
@@ -53,16 +54,20 @@ export function PracticeComposer({
     return (
       <View style={styles.listening}>
         <VoxaText variant="lead" accessibilityLiveRegion="polite">
-          {dictation.heard || 'Listening… say your line.'}
+          {dictation.heard || t('Listening… say your line.')}
         </VoxaText>
         <VoxaText variant="caption">
           {pauseSeconds === null
-            ? 'Tap Done when you finish.'
-            : `Stops after ${pauseSeconds} quiet seconds, or tap Done. You can change this in Coach settings.`}
+            ? t('Tap Done when you finish.')
+            : tn(
+                pauseSeconds,
+                'Stops after {count} quiet second, or tap Done. You can change this in Coach settings.',
+                'Stops after {count} quiet seconds, or tap Done. You can change this in Coach settings.',
+              )}
         </VoxaText>
         <View style={styles.row}>
-          <VoxaButton title="Done" onPress={dictation.finish} containerStyle={styles.grow} />
-          <VoxaButton title="Cancel" variant="ghost" onPress={dictation.cancel} />
+          <VoxaButton title={t('Done')} onPress={dictation.finish} containerStyle={styles.grow} />
+          <VoxaButton title={t('Cancel')} variant="ghost" onPress={dictation.cancel} />
         </View>
       </View>
     );
@@ -73,29 +78,27 @@ export function PracticeComposer({
     <View style={styles.wrap}>
       {retrying ? (
         <View style={styles.row}>
-          <VoxaText variant="caption" style={styles.grow}>
-            Say it another way. Before: {retrying}
-          </VoxaText>
-          <TextLink label="Skip" accessibilityLabel="Skip trying this line again" onPress={onCancelRetry} />
+          <VoxaText variant="caption" style={styles.grow}>{t('Say it another way. Before: {retrying}', { retrying })}</VoxaText>
+          <TextLink label={t('Skip')} accessibilityLabel={t('Skip trying this line again')} onPress={onCancelRetry} />
         </View>
       ) : null}
       <View style={styles.composer}>
         <TextInput
-          accessibilityLabel="Your line"
+          accessibilityLabel={t('Your line')}
           value={value}
           onChangeText={(text) => {
             if (!text) setSpoken(false);
             onChange(text);
           }}
           maxLength={COACH_MESSAGE_CHARS}
-          placeholder="Type or dictate your line…"
+          placeholder={t('Type or dictate your line…')}
           placeholderTextColor={palette.textMuted}
           multiline
           style={[styles.input, directionStyle(value)]}
           editable={!busy}
         />
         <VoxaButton
-          title="Send"
+          title={t('Send')}
           disabled={busy || !value.trim()}
           onPress={() => {
             setSpoken(false);
@@ -107,14 +110,12 @@ export function PracticeComposer({
         <View style={styles.tools}>
           <TextLink
             icon="mic-outline"
-            label={review ? 'Record again' : 'Speak your line'}
+            label={review ? t('Record again') : t('Speak your line')}
             disabled={busy}
             onPress={() => record(Boolean(review))}
           />
           {review ? (
-            <VoxaText variant="caption" style={styles.grow}>
-              Check the words first. Phones can mishear.
-            </VoxaText>
+            <VoxaText variant="caption" style={styles.grow}>{t('Check the words first. Phones can mishear.')}</VoxaText>
           ) : null}
         </View>
       ) : null}

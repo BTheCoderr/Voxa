@@ -6,6 +6,7 @@ import { env } from '@/lib/env';
 import type { ApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
 import { resolveVoiceId, textForTts, VOXA_VOICE_TEST_SENTENCE } from '@/lib/tts/voices';
+import { t } from '../i18n/core.ts';
 
 export type TtsResponse = {
   audioBase64: string;
@@ -28,31 +29,31 @@ const TTS_FREE_USED_MESSAGE = "You've used your free voice plays. Voxa Plus has 
 
 /** User-facing TTS error copy — maps thrown errors without exposing keys. */
 export function getTtsUserErrorMessage(error: unknown): string {
-  if (error instanceof AiConsentRequiredError) return AI_CONSENT_NEEDED_MESSAGE;
+  if (error instanceof AiConsentRequiredError) return t(AI_CONSENT_NEEDED_MESSAGE);
 
   const raw = error instanceof Error ? error.message : String(error);
 
   if (raw.includes('not set up')) {
-    return 'Voice playback is not set up yet.';
+    return t('Voice playback is not set up yet.');
   }
   if (raw.includes('Voice key is not configured correctly')) {
-    return 'Voice key is not configured correctly.';
+    return t('Voice key is not configured correctly.');
   }
   if (
     raw.includes('ElevenLabs credits') ||
     raw.includes('paid plan') ||
     raw.includes('tts_provider_quota')
   ) {
-    return 'Voice playback needs ElevenLabs credits or a paid plan.';
+    return t('Voice playback needs ElevenLabs credits or a paid plan.');
   }
   if (raw.includes('sign in again')) {
-    return 'Please sign in again.';
+    return t('Please sign in again.');
   }
-  if (raw === TTS_FREE_USED_MESSAGE) return raw;
+  if (raw === TTS_FREE_USED_MESSAGE) return t(raw);
   if (raw.includes('voice playback limit')) {
-    return TTS_DAILY_LIMIT_MESSAGE;
+    return t(TTS_DAILY_LIMIT_MESSAGE);
   }
-  return 'Could not play voice right now.';
+  return t('Could not play voice right now.');
 }
 
 function buildAuthHeaders(accessToken: string): Record<string, string> {

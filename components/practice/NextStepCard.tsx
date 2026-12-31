@@ -7,6 +7,7 @@ import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { spacing } from '@/constants/theme';
 import { getRemindersEnabled, remindersSupported, setRemindersEnabled } from '@/lib/reminders/reminders';
+import { t } from '@/lib/i18n/core';
 
 /** After a finished practice: guests can save it, everyone else can ask for a reminder. */
 export function NextStepCard({ guest }: { guest: boolean }) {
@@ -21,10 +22,10 @@ export function NextStepCard({ guest }: { guest: boolean }) {
   if (guest) {
     return (
       <GlassPanel style={styles.card}>
-        <VoxaText variant="lead">Keep this progress</VoxaText>
-        <VoxaText variant="body">Create a free account to save this practice and do more.</VoxaText>
+        <VoxaText variant="lead">{t('Keep this progress')}</VoxaText>
+        <VoxaText variant="body">{t('Create a free account to save this practice and do more.')}</VoxaText>
         <VoxaButton
-          title="Create account"
+          title={t('Create account')}
           onPress={() => router.push({ pathname: '/(auth)/sign-in', params: { mode: 'sign_up' } })}
         />
       </GlassPanel>
@@ -35,9 +36,9 @@ export function NextStepCard({ guest }: { guest: boolean }) {
 
   return (
     <GlassPanel style={styles.card}>
-      <VoxaText variant="body">Want a reminder tomorrow evening?</VoxaText>
+      <VoxaText variant="body">{t('Want a reminder tomorrow evening?')}</VoxaText>
       <VoxaButton
-        title="Remind me"
+        title={t('Remind me')}
         variant="ghost"
         onPress={() => void setRemindersEnabled(true).then(() => setOfferReminder(false))}
       />

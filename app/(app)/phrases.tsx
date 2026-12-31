@@ -18,6 +18,7 @@ import { chosenDialect, useCoachingPreferences } from '@/lib/preferences/coachin
 import { getPreferredLanguage } from '@/lib/preferences/storage';
 import { toApiLearningPath } from '@/lib/realtime/learningPath';
 import { usePhrasePlayback } from '@/lib/tts/usePhrasePlayback';
+import { t, tn } from '@/lib/i18n/core';
 
 /** Saved phrases, and a short review of the ones that are due. Everything but playback works offline. */
 export default function PhrasesScreen() {
@@ -51,12 +52,12 @@ export default function PhrasesScreen() {
   };
 
   return (
-    <ScrollScreen title="Saved phrases" intro={`${learningPathLabel(path)}. Kept on this phone, so you can review offline.`}>
+    <ScrollScreen title={t('Saved phrases')} intro={t('{language}. Kept on this phone, so you can review offline.', { language: learningPathLabel(path) })}>
       {consentScreen}
       {next ? (
         <GlassPanel style={styles.card}>
           <VoxaText variant="caption">
-            {due.length === 1 ? '1 phrase to review' : `${due.length} phrases to review`}
+            {tn(due.length, '{count} phrase to review', '{count} phrases to review')}
           </VoxaText>
           <VoxaText variant="title">{reviewPrompt(next)}</VoxaText>
           {open ? (
@@ -67,25 +68,23 @@ export default function PhrasesScreen() {
               ) : null}
               {next.note ? <VoxaText variant="body">{next.note}</VoxaText> : null}
               <HearButton text={next.text} playback={playback} />
-              <VoxaButton title="I remembered it" onPress={() => answer(next, true)} />
-              <VoxaButton title="Show it again tomorrow" variant="ghost" onPress={() => answer(next, false)} />
+              <VoxaButton title={t('I remembered it')} onPress={() => answer(next, true)} />
+              <VoxaButton title={t('Show it again tomorrow')} variant="ghost" onPress={() => answer(next, false)} />
             </>
           ) : (
-            <VoxaButton title="Show the answer" onPress={() => setOpen(true)} />
+            <VoxaButton title={t('Show the answer')} onPress={() => setOpen(true)} />
           )}
         </GlassPanel>
       ) : reviewed > 0 ? (
         <GlassPanel>
-          <VoxaText variant="lead">That’s all for today.</VoxaText>
-          <VoxaText variant="body">Phrases you remember come back later each time.</VoxaText>
+          <VoxaText variant="lead">{t('That’s all for today.')}</VoxaText>
+          <VoxaText variant="body">{t('Phrases you remember come back later each time.')}</VoxaText>
         </GlassPanel>
       ) : null}
 
       {mine.length === 0 ? (
         <GlassPanel>
-          <VoxaText variant="body">
-            Tap “Save phrase” under a correction, or “Break it down” under a reply, and it appears here.
-          </VoxaText>
+          <VoxaText variant="body">{t('Tap “Save phrase” under a correction, or “Break it down” under a reply, and it appears here.')}</VoxaText>
         </GlassPanel>
       ) : (
         <View>
@@ -93,13 +92,13 @@ export default function PhrasesScreen() {
             <View key={phrase.id} style={styles.item}>
               <VoxaText variant="lead">{phrase.text}</VoxaText>
               {phrase.meaning ? <VoxaText variant="body">{phrase.meaning}</VoxaText> : null}
-              {phrase.original ? <VoxaText variant="caption">You first said: {phrase.original}</VoxaText> : null}
+              {phrase.original ? <VoxaText variant="caption">{t('You first said: {original}', { original: phrase.original })}</VoxaText> : null}
               <View style={styles.actions}>
                 <HearButton text={phrase.text} playback={playback} />
                 <TextLink
                   icon="trash-outline"
-                  label="Remove"
-                  accessibilityLabel={`Remove: ${phrase.text}`}
+                  label={t('Remove')}
+                  accessibilityLabel={t('Remove: {text}', { text: phrase.text })}
                   onPress={() => void remove(phrase.id)}
                 />
               </View>
@@ -115,9 +114,9 @@ export default function PhrasesScreen() {
 /** What to recall the phrase from: its meaning, the learner's first try, or the start of the phrase. */
 function reviewPrompt({ meaning, original, text }: SavedPhrase): string {
   if (meaning) return meaning;
-  if (original) return `Say this better: ${original}`;
+  if (original) return t('Say this better: {original}', { original });
   const words = text.split(' ');
-  return words.length > 2 ? `Finish this: ${words.slice(0, Math.ceil(words.length / 3)).join(' ')}…` : 'What was this phrase for?';
+  return words.length > 2 ? t('Finish this: {start}…', { start: words.slice(0, Math.ceil(words.length / 3)).join(' ') }) : t('What was this phrase for?');
 }
 
 const styles = StyleSheet.create({

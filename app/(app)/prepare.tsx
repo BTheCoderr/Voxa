@@ -27,11 +27,12 @@ import { planStore, usePrepPlan } from '@/lib/prepare/usePrepPlan';
 import { getPreferredLanguage } from '@/lib/preferences/storage';
 import { localDayKey } from '@/lib/progress/streak';
 import { directionStyle } from '@/lib/text/direction';
+import { dateLocale, t } from '@/lib/i18n/core';
 
 const OUTCOMES: { id: PlanOutcome; label: string; reply: string }[] = [
-  { id: 'well', label: 'It went well', reply: 'Good to hear. Keep a phrase that worked in your saved phrases.' },
-  { id: 'mixed', label: 'Mixed', reply: 'That’s normal. Practice the part that didn’t go your way while you still remember it.' },
-  { id: 'hard', label: 'It was hard', reply: 'You showed up, and now you know what to practice. Start with the hardest minute.' },
+  { id: 'well', label: t('It went well'), reply: t('Good to hear. Keep a phrase that worked in your saved phrases.') },
+  { id: 'mixed', label: t('Mixed'), reply: t('That’s normal. Practice the part that didn’t go your way while you still remember it.') },
+  { id: 'hard', label: t('It was hard'), reply: t('You showed up, and now you know what to practice. Start with the hardest minute.') },
 ];
 
 /** Prepare for one real conversation: a few questions, then practices picked from the answers. */
@@ -55,12 +56,12 @@ function ChooseSituation() {
     void planStore.update(() => ({ ...EMPTY_PLAN, situation: id }));
   };
   return (
-    <ScrollScreen title="Practice what’s coming" intro="What do you want to be ready for?">
+    <ScrollScreen title={t('Practice what’s coming')} intro={t('What do you want to be ready for?')}>
       <Chips
         options={SITUATIONS}
         isOn={() => false}
         onPress={(id) => choose(id as SituationId)}
-        label="What do you want to be ready for?"
+        label={t('What do you want to be ready for?')}
       />
     </ScrollScreen>
   );
@@ -73,30 +74,27 @@ function Questions({ plan, onDone }: { plan: PrepPlan; onDone: () => void }) {
   const today = localDayKey();
 
   return (
-    <ScrollScreen title={situation.label} intro="Answer what you like. Only the first question is needed.">
-      <Question title="Have you done this before?">
+    <ScrollScreen title={t(situation.label)} intro={t('Answer what you like. Only the first question is needed.')}>
+      <Question title={t('Have you done this before?')}>
         <Chips options={EXPERIENCE_LEVELS} isOn={(id) => experience === id} onPress={(id) => setExperience(id as typeof experience)} />
       </Question>
 
-      <Question title="What is it about? (optional)">
+      <Question title={t('What is it about? (optional)')}>
         <TextInput
-          accessibilityLabel="What is it about? Optional"
+          accessibilityLabel={t('What is it about? Optional')}
           value={context}
           onChangeText={setContext}
           maxLength={SITUATION_CHARS}
-          placeholder={situation.example}
+          placeholder={t(situation.example)}
           placeholderTextColor={palette.textMuted}
           multiline
           style={[styles.input, directionStyle(context)]}
         />
-        <VoxaText variant="caption">
-          Stays on this phone until you start a practice. Then the AI coach gets it too. Leave out names and private
-          details.
-        </VoxaText>
+        <VoxaText variant="caption">{t('Stays on this phone until you start a practice. Then the AI coach gets it too. Leave out names and private details.')}</VoxaText>
       </Question>
 
       {situation.followUps.map(({ id, options, question }) => (
-        <Question key={id} title={question}>
+        <Question key={id} title={t(question)}>
           <Chips
             options={options}
             isOn={(option) => plan.answers[id] === option}
@@ -105,7 +103,7 @@ function Questions({ plan, onDone }: { plan: PrepPlan; onDone: () => void }) {
         </Question>
       ))}
 
-      <Question title="What matters most to you?">
+      <Question title={t('What matters most to you?')}>
         <Chips
           options={PLAN_GOALS}
           isOn={(id) => plan.goals.some((goal) => goal === id)}
@@ -118,13 +116,13 @@ function Questions({ plan, onDone }: { plan: PrepPlan; onDone: () => void }) {
         />
       </Question>
 
-      <Question title="When is it?">
+      <Question title={t('When is it?')}>
         <Chips
           options={[
-            { id: 'none', label: 'No date yet' },
-            { id: today, label: 'Today' },
-            { id: addDays(today, 1), label: 'Tomorrow' },
-            { id: addDays(today, 7), label: 'In a week' },
+            { id: 'none', label: t('No date yet') },
+            { id: today, label: t('Today') },
+            { id: addDays(today, 1), label: t('Tomorrow') },
+            { id: addDays(today, 7), label: t('In a week') },
           ]}
           isOn={(id) => (plan.date ?? 'none') === id}
           onPress={(id) => void save({ date: id === 'none' ? null : id })}
@@ -133,7 +131,7 @@ function Questions({ plan, onDone }: { plan: PrepPlan; onDone: () => void }) {
           <View style={styles.row}>
             <TextLink
               icon="remove-circle-outline"
-              label="Earlier"
+              label={t('Earlier')}
               disabled={plan.date <= today}
               onPress={() => void save({ date: addDays(plan.date!, -1) })}
             />
@@ -142,16 +140,16 @@ function Questions({ plan, onDone }: { plan: PrepPlan; onDone: () => void }) {
             </VoxaText>
             <TextLink
               icon="add-circle-outline"
-              label="Later"
+              label={t('Later')}
               onPress={() => void save({ date: addDays(plan.date!, 1) })}
             />
           </View>
         ) : null}
-        <VoxaText variant="caption">With phone reminders on, Voxa reminds you the evening before.</VoxaText>
+        <VoxaText variant="caption">{t('With phone reminders on, Voxa reminds you the evening before.')}</VoxaText>
       </Question>
 
       <VoxaButton
-        title="See my practices"
+        title={t('See my practices')}
         disabled={!experience}
         onPress={() => {
           // Only whether something was written, never the text.
@@ -186,17 +184,17 @@ function Plan({ plan, onEdit }: { plan: PrepPlan; onEdit: () => void }) {
   };
 
   return (
-    <ScrollScreen title={situation.label} intro={plan.context || undefined}>
+    <ScrollScreen title={t(situation.label)} intro={plan.context || undefined}>
       {plan.date ? (
         <VoxaText variant="lead">
           {whenLabel(plan.date, today)}
-          {passed ? '' : `, ${formatDay(plan.date)}`}
+          {passed ? '' : ` · ${formatDay(plan.date)}`}
         </VoxaText>
       ) : null}
 
       {passed ? (
         <GlassPanel style={styles.panel}>
-          <VoxaText variant="title">How did it go?</VoxaText>
+          <VoxaText variant="title">{t('How did it go?')}</VoxaText>
           {plan.outcome ? (
             <VoxaText variant="body">{OUTCOMES.find(({ id }) => id === plan.outcome)?.reply}</VoxaText>
           ) : (
@@ -216,15 +214,12 @@ function Plan({ plan, onEdit }: { plan: PrepPlan; onEdit: () => void }) {
         const done = plan.done.includes(index);
         return (
           <GlassPanel key={index} style={styles.panel}>
-            <VoxaText variant="caption">
-              Practice {index + 1} of {steps.length}
-              {done ? ' · Done' : ''}
-            </VoxaText>
-            <VoxaText variant="lead">{step.title}</VoxaText>
-            {step.focus ? <VoxaText variant="body">{step.focus}</VoxaText> : null}
+            <VoxaText variant="caption">{`${t('Practice {index} of {count}', { index: index + 1, count: steps.length })}${done ? ` · ${t('Done')}` : ''}`}</VoxaText>
+            <VoxaText variant="lead">{t(step.title)}</VoxaText>
+            {step.focus ? <VoxaText variant="body">{t(step.focus)}</VoxaText> : null}
             <VoxaButton
-              title={done ? 'Practice again' : 'Start'}
-              accessibilityLabel={`${done ? 'Practice again' : 'Start'}: ${step.title}`}
+              title={done ? t('Practice again') : t('Start')}
+              accessibilityLabel={`${done ? t('Practice again') : t('Start')}: ${t(step.title)}`}
               variant={index === next ? 'primary' : 'ghost'}
               onPress={() => void start(index)}
             />
@@ -232,10 +227,10 @@ function Plan({ plan, onEdit }: { plan: PrepPlan; onEdit: () => void }) {
         );
       })}
 
-      <TextLink icon="create-outline" label="Change my answers" onPress={onEdit} />
+      <TextLink icon="create-outline" label={t('Change my answers')} onPress={onEdit} />
       <TextLink
         icon="add-outline"
-        label="Prepare for something else"
+        label={t('Prepare for something else')}
         onPress={() => void planStore.update(() => null)}
       />
     </ScrollScreen>
@@ -244,7 +239,7 @@ function Plan({ plan, onEdit }: { plan: PrepPlan; onEdit: () => void }) {
 
 function formatDay(day: string): string {
   const [year, month, date] = day.split('-').map(Number);
-  return new Date(year!, month! - 1, date!).toLocaleDateString(undefined, {
+  return new Date(year!, month! - 1, date!).toLocaleDateString(dateLocale(), {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
@@ -285,7 +280,7 @@ function Chips({
             onPress={() => onPress(option.id)}
             style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}>
             <VoxaText variant="body" style={on && styles.chipTextOn}>
-              {option.label}
+              {t(option.label)}
             </VoxaText>
           </Pressable>
         );

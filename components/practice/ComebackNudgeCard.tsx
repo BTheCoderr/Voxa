@@ -5,6 +5,7 @@ import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
 import type { ComebackNudge } from '@/lib/practice/comeback';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   nudge: ComebackNudge;
@@ -25,13 +26,11 @@ export function ComebackNudgeCard({ nudge, onStart, onDismiss }: Props) {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Dismiss this coaching nudge for today"
+          accessibilityLabel={t('Dismiss this coaching nudge for today')}
           hitSlop={12}
           onPress={onDismiss}
           style={({ pressed }) => [styles.dismiss, pressed && styles.pressed]}>
-          <VoxaText variant="caption" style={styles.dismissText}>
-            Not today
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.dismissText}>{t('Not today')}</VoxaText>
         </Pressable>
       </View>
 
@@ -45,9 +44,7 @@ export function ComebackNudgeCard({ nudge, onStart, onDismiss }: Props) {
         containerStyle={styles.button}
       />
 
-      <VoxaText variant="caption" style={styles.footnote}>
-        One nudge at a time. Dismiss it and Voxa leaves you alone until tomorrow.
-      </VoxaText>
+      <VoxaText variant="caption" style={styles.footnote}>{t('One nudge at a time. Dismiss it and Voxa leaves you alone until tomorrow.')}</VoxaText>
     </GlassPanel>
   );
 }

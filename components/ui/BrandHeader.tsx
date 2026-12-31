@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { useDarkSurface } from '@/components/ui/surfaceTone';
 import { palette } from '@/constants/theme';
+import { t } from '@/lib/i18n/core';
 
 const LOCKUPS = {
   ivory: require('@/assets/images/brand/lockup-on-ivory.png'),
@@ -15,11 +16,11 @@ export function BrandHeader({ onProfile }: { onProfile?: () => void }) {
 
   return (
     <View style={styles.row}>
-      <Image source={LOCKUPS[dark ? 'plum' : 'ivory']} accessibilityLabel="Voxa" style={styles.lockup} />
+      <Image source={LOCKUPS[dark ? 'plum' : 'ivory']} accessibilityLabel={t('Voxa')} style={styles.lockup} />
       {onProfile ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open profile"
+          accessibilityLabel={t('Open profile')}
           onPress={onProfile}
           style={({ pressed }) => [styles.profile, pressed && styles.pressed]}>
           <Ionicons name="person-circle-outline" size={34} color={palette.textPrimary} />
@@ -39,7 +40,7 @@ const styles = StyleSheet.create({
   lockup: {
     width: 144,
     height: 38,
-    marginLeft: -2,
+    marginStart: -2,
   },
   profile: {
     width: 48,

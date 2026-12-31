@@ -8,6 +8,7 @@ import { VoxaText } from '@/components/ui/VoxaText';
 import { COACHING_LANGUAGES, type LanguageCode } from '@/constants/languages';
 import { palette, radii, spacing } from '@/constants/theme';
 import type { PhrasePlayback } from '@/lib/tts/usePhrasePlayback';
+import { t } from '@/lib/i18n/core';
 
 export type TextChatMessage = {
   id: string;
@@ -45,20 +46,20 @@ export function TextMessageList({ messages, listRef, footer, playback, onBreakDo
           key={m.id}
           style={[styles.bubble, m.role === 'user' ? styles.userBubble : styles.assistantBubble]}>
           <VoxaText variant="caption" style={[styles.role, m.role === 'user' && styles.onSelected]}>
-            {m.role === 'user' ? 'You' : 'Voxa'}
+            {m.role === 'user' ? t('You') : t('Voxa')}
           </VoxaText>
           <VoxaText variant="body" style={[styles.text, m.role === 'user' && styles.onSelected]}>
             {m.text}
           </VoxaText>
           <TranslationHelp
             translation={m.translation}
-            language={COACHING_LANGUAGES.find(({ code }) => code === m.translationLanguage)?.label}
+            language={t(COACHING_LANGUAGES.find(({ code }) => code === m.translationLanguage)?.label ?? 'English')}
             romanized={m.romanized}
           />
           {m.role === 'assistant' && (playback?.available || onBreakDown) ? (
             <View style={styles.actions}>
               {playback ? <HearButton text={m.text} playback={playback} /> : null}
-              {onBreakDown ? <TextLink label="Break it down" onPress={() => onBreakDown(m.text)} /> : null}
+              {onBreakDown ? <TextLink label={t('Break it down')} onPress={() => onBreakDown(m.text)} /> : null}
             </View>
           ) : null}
         </View>

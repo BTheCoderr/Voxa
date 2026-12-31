@@ -1,3 +1,5 @@
+import { dateLocale, t } from '../i18n/core.ts';
+
 /** Voxa Plus rules, free of React Native imports so they can be unit tested. */
 
 export const PLUS_ENTITLEMENT = 'voxa_plus';
@@ -40,7 +42,7 @@ export type PlanPackage = {
   };
 };
 
-const PLAN_TYPES = {
+export const PLAN_TYPES = {
   ANNUAL: { name: 'Yearly', period: 'year', months: 12 },
   MONTHLY: { name: 'Monthly', period: 'month', months: 1 },
   WEEKLY: { name: 'Weekly', period: 'week', months: null },
@@ -133,18 +135,18 @@ export type Membership = {
 };
 
 export function formatPlanDate(date: Date | string): string {
-  return new Date(date).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+  return new Date(date).toLocaleDateString(dateLocale(), { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
 /** Says when money is next taken, or that it won't be. */
 export function describeMembership({ trial, willRenew, billingIssue, endsAt }: Membership): string {
-  if (billingIssue) return 'Your last payment didn’t go through. Update it in your store account to keep Voxa Plus.';
-  if (!endsAt) return 'Active.';
+  if (billingIssue) return t('Your last payment didn’t go through. Update it in your store account to keep Voxa Plus.');
+  if (!endsAt) return t('Active.');
   const day = formatPlanDate(endsAt);
   if (trial) {
     return willRenew
-      ? `Your free trial ends on ${day}. You’ll be charged then unless you cancel at least 24 hours before.`
-      : `Your free trial ends on ${day}. It won’t renew, so you won’t be charged.`;
+      ? t('Your free trial ends on {day}. You’ll be charged then unless you cancel at least 24 hours before.', { day })
+      : t('Your free trial ends on {day}. It won’t renew, so you won’t be charged.', { day });
   }
-  return willRenew ? `Renews on ${day}.` : `Ends on ${day}. It won’t renew.`;
+  return willRenew ? t('Renews on {day}.', { day }) : t('Ends on {day}. It won’t renew.', { day });
 }

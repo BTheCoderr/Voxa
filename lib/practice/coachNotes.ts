@@ -1,4 +1,5 @@
 import type { SavedPhrase } from '../phrases/phrasebook';
+import { t } from '../i18n/core.ts';
 
 type Pattern = { focus: string | null; strength: string | null };
 
@@ -9,9 +10,9 @@ type Pattern = { focus: string | null; strength: string | null };
 export function coachNotes({ focus, strength }: Pattern, phrases: SavedPhrase[]): string {
   const learning = phrases.slice(0, 3).map(({ text }) => `“${text}”`);
   return [
-    focus && `Often works on: ${focus.toLowerCase()}.`,
-    strength && `Does well at: ${strength.toLowerCase()}.`,
-    learning.length > 0 && `Is learning these phrases: ${learning.join(', ')}.`,
+    focus && t('Often works on: {skill}.', { skill: focus.toLowerCase() }),
+    strength && t('Does well at: {skill}.', { skill: strength.toLowerCase() }),
+    learning.length > 0 && t('Is learning these phrases: {phrases}.', { phrases: learning.join(t(', ')) }),
   ]
     .filter(Boolean)
     .join(' ');

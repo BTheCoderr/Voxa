@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   focus?: string | null;
@@ -17,17 +18,15 @@ export function PracticeFocusCard({ focus, mission }: Props) {
 
   return (
     <GlassPanel tone="lavender" style={styles.card}>
-      <VoxaText variant="caption" style={styles.overline}>
-        Coach focus
-      </VoxaText>
+      <VoxaText variant="caption" style={styles.overline}>{t('Coach focus')}</VoxaText>
       {cleanFocus ? (
         <VoxaText variant="lead" style={styles.focus}>
-          {cleanFocus}
+          {t(cleanFocus)}
         </VoxaText>
       ) : null}
       {cleanMission ? (
         <VoxaText variant="muted" style={cleanFocus ? styles.mission : undefined}>
-          {cleanMission}
+          {t(cleanMission)}
         </VoxaText>
       ) : null}
     </GlassPanel>

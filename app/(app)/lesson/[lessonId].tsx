@@ -24,6 +24,7 @@ import { getPreferredLanguage } from '@/lib/preferences/storage';
 import { toApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
 import { usePhrasePlayback } from '@/lib/tts/usePhrasePlayback';
+import { t } from '@/lib/i18n/core';
 
 export default function LessonDetailScreen() {
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
@@ -52,8 +53,8 @@ export default function LessonDetailScreen() {
     return (
       <GradientBackground>
         <View style={styles.center}>
-          <VoxaText variant="title">Lesson not found</VoxaText>
-          <VoxaButton title="Go back" onPress={() => router.back()} />
+          <VoxaText variant="title">{t('Lesson not found')}</VoxaText>
+          <VoxaButton title={t('Go back')} onPress={() => router.back()} />
         </View>
       </GradientBackground>
     );
@@ -69,15 +70,13 @@ export default function LessonDetailScreen() {
         ]}
         showsVerticalScrollIndicator={false}>
         <BackButton />
-        <VoxaText variant="caption" style={styles.overline}>
-          Lesson {lesson.order}
-        </VoxaText>
+        <VoxaText variant="caption" style={styles.overline}>{t('Lesson {order}', { order: lesson.order })}</VoxaText>
         <VoxaText variant="hero">{lesson.title}</VoxaText>
         <VoxaText variant="body">{lesson.subtitle}</VoxaText>
 
         <View style={styles.tabs}>
-          <ModeTab label="Learn" active={mode === 'lecture'} onPress={() => setMode('lecture')} />
-          <ModeTab label="Practice" active={mode === 'practice'} onPress={() => setMode('practice')} />
+          <ModeTab label={t('Learn')} active={mode === 'lecture'} onPress={() => setMode('lecture')} />
+          <ModeTab label={t('Practice')} active={mode === 'practice'} onPress={() => setMode('practice')} />
         </View>
 
         {mode === 'lecture' ? (
@@ -91,19 +90,17 @@ export default function LessonDetailScreen() {
               </GlassPanel>
             ))}
             {playback.error ? <VoxaText variant="muted">{playback.error}</VoxaText> : null}
-            <VoxaButton title="Go to practice" onPress={() => setMode('practice')} />
+            <VoxaButton title={t('Go to practice')} onPress={() => setMode('practice')} />
           </View>
         ) : (
           <View style={styles.section}>
-            <VoxaText variant="body">
-              Use these phrases in a conversation. Finishing the session completes this lesson.
-            </VoxaText>
+            <VoxaText variant="body">{t('Use these phrases in a conversation. Finishing the session completes this lesson.')}</VoxaText>
             <VoxaButton
-              title="Start practice"
+              title={t('Start practice')}
               onPress={() => openScenarioPractice(lesson.scenarioId, language, { lessonId: lesson.id })}
             />
             <VoxaButton
-              title="Mark lesson complete"
+              title={t('Mark lesson complete')}
               variant="ghost"
               onPress={async () => {
                 await markLessonCompleted(lesson.id);

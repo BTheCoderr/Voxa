@@ -6,6 +6,7 @@ import { trackEvent } from '@/lib/analytics/track';
 import { loadLocalProgress } from '@/lib/progress/storage';
 import { localDayKey } from '@/lib/progress/streak';
 import { planEventReminder, planReminders, planTrialReminder, type PlannedReminder } from '@/lib/reminders/plan';
+import { t } from '../i18n/core.ts';
 
 const ENABLED_KEY = '@voxa/reminders/v1/enabled';
 const EVENT_DAY_KEY = '@voxa/reminders/v1/event_day';
@@ -85,7 +86,7 @@ export async function refreshReminders(): Promise<void> {
     if (trialReminder) {
       if (Platform.OS === 'android') {
         await Notifications.setNotificationChannelAsync(PLAN_CHANNEL, {
-          name: 'Free trial reminder',
+          name: t('Free trial reminder'),
           importance: Notifications.AndroidImportance.DEFAULT,
         });
       }
@@ -94,7 +95,7 @@ export async function refreshReminders(): Promise<void> {
     if (!(await getRemindersEnabled())) return;
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL, {
-        name: 'Practice reminders',
+        name: t('Practice reminders'),
         importance: Notifications.AndroidImportance.DEFAULT,
       });
     }

@@ -1,6 +1,7 @@
 import type { Scenario } from '@/constants/scenarios';
 import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers/types';
 import type { CoachSkillTag } from '@/lib/progress/coachSkills';
+import { t } from '../i18n/core.ts';
 
 const DEFAULT_FOCUS_BY_SCENARIO: Record<Scenario['id'], CoachSkillTag> = {
   job_interview: 'conciseness',
@@ -24,19 +25,19 @@ export function fallbackSessionReview(
   const focusTag = DEFAULT_FOCUS_BY_SCENARIO[scenario.id];
 
   return {
-    headline: `${scenario.title} complete`,
-    strength: `You stayed in the conversation and practiced ${scenario.focus.toLowerCase()} instead of only studying it.`,
+    headline: t('Finished: {scenario}', { scenario: t(scenario.title) }),
+    strength: t('You stayed in the conversation and practiced instead of only studying.'),
     strengthTag: 'conversation_flow',
     focus:
       firstCorrection?.explanation ||
       firstCorrection?.improved ||
-      `Keep sharpening ${scenario.focus.toLowerCase()} with another short rep.`,
+      t('Keep working on this with another short practice: {focus}.', { focus: t(scenario.focus) }),
     focusTag,
-    nextMission: scenario.mission,
+    nextMission: t(scenario.mission),
     suggestedScenarioId: scenario.id,
   };
 }
 
 export function sessionSummaryFromReview(review: SessionCoachReview): string {
-  return `${review.headline}. Next focus: ${review.focus}`;
+  return t('{headline}. Next focus: {focus}', { headline: review.headline, focus: review.focus });
 }

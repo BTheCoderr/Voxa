@@ -85,6 +85,7 @@ import { refreshReminders } from '@/lib/reminders/reminders';
 import { supabase } from '@/lib/supabase/client';
 import { directionStyle } from '@/lib/text/direction';
 import { usePhrasePlayback } from '@/lib/tts/usePhrasePlayback';
+import { t } from '@/lib/i18n/core';
 
 const XP_FOR_SESSION = 20;
 
@@ -97,8 +98,8 @@ const LEVEL_CHOICES = (['beginner', 'intermediate', 'advanced'] as const).map((l
 function formatDuration(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
   const s = totalSeconds % 60;
-  if (m <= 0) return `${s}s`;
-  return `${m}m ${String(s).padStart(2, '0')}s`;
+  if (m <= 0) return t('{seconds}s', { seconds: s });
+  return t('{minutes}m {seconds}s', { minutes: m, seconds: String(s).padStart(2, '0') });
 }
 
 function nextId(prefix: string): string {
@@ -171,8 +172,13 @@ function TextSessionActive({
   const notes = useCoachNotes(guest ? undefined : userId, learningPath);
 
   const starter = useMemo(
-    () => getScenarioStarter(scenario.id, language, { dialect, visit: recent?.visits }),
-    [dialect, language, recent, scenario.id],
+    () => getScenarioStarter(scenario.id, language, {
+        dialect,
+        visit: recent?.visits,
+        style: coaching.style,
+        help: coaching.coachingLanguage,
+      }),
+    [coaching.coachingLanguage, coaching.style, dialect, language, recent, scenario.id],
   );
 
   /** Everything the coach needs besides the conversation. */
@@ -274,7 +280,7 @@ function TextSessionActive({
       return true;
     } catch (e) {
       console.warn('createConversation', e);
-      Alert.alert('Could not start', 'We could not create your session record. Check your connection.');
+      Alert.alert(t('Could not start'), t('We could not create your session record. Check your connection.'));
       return false;
     }
   }, [userId, scenario, learningPath, userLevel]);
@@ -349,7 +355,7 @@ function TextSessionActive({
     }
 
     if (!(await requestAiConsent())) {
-      setErrorMessage(AI_CONSENT_NEEDED_MESSAGE);
+      setErrorMessage(t(AI_CONSENT_NEEDED_MESSAGE));
       return;
     }
 
@@ -361,7 +367,7 @@ function TextSessionActive({
     const opener = starter.firstAssistantMessage;
     const openerId = nextId('assistant');
     setMessages([
-      { id: openerId, role: 'assistant', text: opener, translation: starter.openerEnglish, romanized: starter.openerPinyin },
+      { id: openerId, role: 'assistant', text: opener, translation: starter.openerEnglish, translationLanguage: starter.helpLanguage, romanized: starter.openerPinyin },
     ]);
     setLatestAssistantText(opener);
     void persistMessage('assistant', opener, openerId);
@@ -394,7 +400,7 @@ function TextSessionActive({
     if (!unfinished) return;
     setErrorMessage(null);
     if (!(await requestAiConsent())) {
-      setErrorMessage(AI_CONSENT_NEEDED_MESSAGE);
+      setErrorMessage(t(AI_CONSENT_NEEDED_MESSAGE));
       return;
     }
     conversationIdRef.current = unfinished.conversationId;
@@ -494,7 +500,7 @@ function TextSessionActive({
         trackEvent('correction_received', { scenario_id: scenario.id, mode: 'text' });
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Could not reach the AI coach.';
+      const msg = e instanceof Error ? e.message : t('Could not reach the AI coach.');
       setErrorMessage(msg);
       const limited = e instanceof CoachRequestError && e.reason === 'ai_daily_limit';
       setLimitReached(limited);
@@ -543,7 +549,7 @@ function TextSessionActive({
       await completeConversation(supabase, {
         conversationId: cid,
         userId,
-        summary: 'Session ended before any messages.',
+        summary: t('Session ended before any messages.'),
         xpAwarded: 0,
         status: 'aborted',
       });
@@ -713,12 +719,12 @@ function TextSessionActive({
           <View style={styles.topBar}>
             <BackButton
               icon="close"
-              label={sessionActive ? 'End session' : 'Close'}
+              label={sessionActive ? t('End session') : t('Close')}
               onPress={() => {
                 if (sessionActive && hasUserMessages) {
-                  Alert.alert('End session?', 'Your progress will be saved.', [
-                    { text: 'Cancel', style: 'cancel' },
-                    { text: 'End', style: 'destructive', onPress: () => void endSession() },
+                  Alert.alert(t('End session?'), t('Your progress will be saved.'), [
+                    { text: t('Cancel'), style: 'cancel' },
+                    { text: t('End'), style: 'destructive', onPress: () => void endSession() },
                   ]);
                 } else if (sessionActive) {
                   void abandonEmptySession();
@@ -740,18 +746,16 @@ function TextSessionActive({
               <View style={styles.scenario}>
                 <Ionicons name={scenarioIcon(scenario.id)} size={28} color={palette.textPrimary} />
                 <VoxaText variant="title" accessibilityRole="header" style={styles.flex}>
-                  {scenario.title}
+                  {t(scenario.title)}
                 </VoxaText>
               </View>
-              {sessionActive ? null : <VoxaText variant="muted">{scenario.subtitle}</VoxaText>}
+              {sessionActive ? null : <VoxaText variant="muted">{t(scenario.subtitle)}</VoxaText>}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Coach level: ${practiceLevelLabel(userLevel)}. Change`}
+                accessibilityLabel={t('Coach level: {level}. Change', { level: practiceLevelLabel(userLevel) })}
                 onPress={() => setLevelSheet(true)}
                 style={styles.levelButton}>
-                <VoxaText variant="caption" style={styles.levelHint}>
-                  Coach level: {practiceLevelLabel(userLevel)}
-                </VoxaText>
+                <VoxaText variant="caption" style={styles.levelHint}>{t('Coach level: {level}', { level: practiceLevelLabel(userLevel) })}</VoxaText>
                 <Ionicons name="chevron-down" size={16} color={palette.accent} />
               </Pressable>
               {sessionActive ? null : <BetaDisclaimer compact />}
@@ -766,7 +770,7 @@ function TextSessionActive({
           />
           <ChoiceSheet
             visible={levelSheet}
-            title="Coach level"
+            title={t('Coach level')}
             choices={LEVEL_CHOICES}
             value={userLevel}
             onSelect={(level) => {
@@ -815,13 +819,8 @@ function TextSessionActive({
               {!sessionActive ? (
                 <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                   <GlassPanel style={styles.panel}>
-                    <VoxaText variant="body">
-                      Type or dictate your line. Voxa will reply, correct you gently, and help you sound more
-                      natural.
-                    </VoxaText>
-                    <VoxaText variant="caption" style={styles.helperMuted}>
-                      This is written practice, not a live voice call. You can hear any reply aloud.
-                    </VoxaText>
+                    <VoxaText variant="body">{t('Type or dictate your line. Voxa will reply, correct you gently, and help you sound more natural.')}</VoxaText>
+                    <VoxaText variant="caption" style={styles.helperMuted}>{t('This is written practice, not a live voice call. You can hear any reply aloud.')}</VoxaText>
                     {errorMessage ? (
                       <VoxaText variant="body" style={styles.error}>
                         {errorMessage}
@@ -834,46 +833,40 @@ function TextSessionActive({
                         {paywall && !plus ? (
                           <VoxaText variant="body" style={styles.gap}>
                             {freeKind === 'daily'
-                              ? 'You get one free practice a day. Voxa Plus gives you more.'
-                              : 'Your first practice is free. More practice needs Voxa Plus.'}
+                              ? t('You get one free practice a day. Voxa Plus gives you more.')
+                              : t('Your first practice is free. More practice needs Voxa Plus.')}
                           </VoxaText>
                         ) : null}
                         {unfinished ? (
                           <>
-                            <VoxaText variant="body" style={styles.gap}>
-                              You have an unfinished practice here. Everything you wrote is still on this phone.
-                            </VoxaText>
+                            <VoxaText variant="body" style={styles.gap}>{t('You have an unfinished practice here. Everything you wrote is still on this phone.')}</VoxaText>
                             <VoxaButton
-                              title="Continue where I left off"
+                              title={t('Continue where I left off')}
                               onPress={() => void resumeSession()}
                               containerStyle={styles.gap}
                             />
                           </>
                         ) : null}
-                        <VoxaText variant="body" style={[styles.gap, styles.situationLabel]}>
-                          What are you preparing for? (optional)
-                        </VoxaText>
+                        <VoxaText variant="body" style={[styles.gap, styles.situationLabel]}>{t('What are you preparing for? (optional)')}</VoxaText>
                         <TextInput
-                          accessibilityLabel="What are you preparing for? Optional"
-                          accessibilityHint="Shared with the AI coach for this practice only"
+                          accessibilityLabel={t('What are you preparing for? Optional')}
+                          accessibilityHint={t('Shared with the AI coach for this practice only')}
                           value={situation}
                           onChangeText={setSituation}
                           maxLength={SITUATION_CHARS}
-                          placeholder="My interview for a hotel job on Friday"
+                          placeholder={t('My interview for a hotel job on Friday')}
                           placeholderTextColor={palette.textMuted}
                           multiline
                           style={[styles.input, styles.situation, directionStyle(situation)]}
                         />
-                        <VoxaText variant="caption" style={styles.situationHint}>
-                          Voxa uses this for this practice only. Leave out names and private details.
-                        </VoxaText>
+                        <VoxaText variant="caption" style={styles.situationHint}>{t('Voxa uses this for this practice only. Leave out names and private details.')}</VoxaText>
                         <TextLink
                           icon="options-outline"
-                          label="Coach settings"
+                          label={t('Coach settings')}
                           onPress={() => router.push('/(app)/coaching')}
                         />
                         <VoxaButton
-                          title={unfinished ? 'Start over' : 'Start text practice'}
+                          title={unfinished ? t('Start over') : t('Start text practice')}
                           variant={unfinished ? 'ghost' : 'primary'}
                           onPress={() => void startSession()}
                           containerStyle={styles.gap}
@@ -909,12 +902,12 @@ function TextSessionActive({
                         {comparison ? <BeforeAndNow {...comparison} /> : null}
                         {suggestions.length > 0 && !busy ? (
                           <View>
-                            <VoxaText variant="caption">Ideas for your next line</VoxaText>
+                            <VoxaText variant="caption">{t('Ideas for your next line')}</VoxaText>
                             {suggestions.map((line) => (
                               <TextLink
                                 key={line}
                                 label={line}
-                                accessibilityLabel={`Use this line: ${line}`}
+                                accessibilityLabel={t('Use this line: {line}', { line })}
                                 onPress={() => setDraft(line)}
                               />
                             ))}
@@ -938,7 +931,7 @@ function TextSessionActive({
                     {busy ? (
                       <View style={styles.rowCenter}>
                         <ActivityIndicator color={palette.accent} />
-                        <VoxaText variant="body">Voxa is thinking…</VoxaText>
+                        <VoxaText variant="body">{t('Voxa is thinking…')}</VoxaText>
                       </View>
                     ) : null}
                     <PracticeComposer
@@ -952,7 +945,7 @@ function TextSessionActive({
                       onCancelRetry={() => setRetrying(null)}
                     />
                     <VoxaButton
-                      title={reviewing ? 'Building your recap…' : 'Finish session'}
+                      title={reviewing ? t('Building your recap…') : t('Finish session')}
                       variant="plain"
                       loading={reviewing}
                       onPress={() => void endSession()}
@@ -975,17 +968,17 @@ function PracticeSignInGate({ guestDone }: { guestDone: boolean }) {
   return (
     <GradientBackground>
       <View style={[styles.center, { padding: spacing.xl }]}>
-        <VoxaText variant="title">{guestDone ? 'Keep practicing' : 'Start your first practice'}</VoxaText>
+        <VoxaText variant="title">{guestDone ? t('Keep practicing') : t('Start your first practice')}</VoxaText>
         <VoxaText variant="body" style={styles.centerText}>
           {guestDone
-            ? 'Create a free account to keep going. Your first practice comes with you.'
-            : 'Create a free account to practice with the coach and keep your progress.'}
+            ? t('Create a free account to keep going. Your first practice comes with you.')
+            : t('Create a free account to practice with the coach and keep your progress.')}
         </VoxaText>
         <VoxaButton
-          title={guestDone ? 'Create account' : 'Sign in or create account'}
+          title={guestDone ? t('Create account') : t('Sign in or create account')}
           onPress={openSignUp}
         />
-        <VoxaButton title="Back" variant="plain" onPress={() => router.back()} />
+        <VoxaButton title={t('Back')} variant="plain" onPress={() => router.back()} />
       </View>
     </GradientBackground>
   );
@@ -1025,14 +1018,14 @@ export default function TextPracticeScreen() {
     else setGuestDone(false);
   }, [guest]);
 
-  const pathOverline = learningPath ? textPracticeOverline(learningPath) : 'Text Practice';
+  const pathOverline = learningPath ? textPracticeOverline(learningPath) : t('Text Practice');
 
   if (!scenario) {
     return (
       <GradientBackground>
         <View style={[styles.center, { padding: spacing.xl }]}>
-          <VoxaText variant="title">Scenario not found</VoxaText>
-          <VoxaButton title="Go back" onPress={() => router.back()} containerStyle={{ marginTop: spacing.lg }} />
+          <VoxaText variant="title">{t('Scenario not found')}</VoxaText>
+          <VoxaButton title={t('Go back')} onPress={() => router.back()} containerStyle={{ marginTop: spacing.lg }} />
         </View>
       </GradientBackground>
     );
@@ -1042,11 +1035,9 @@ export default function TextPracticeScreen() {
     return (
       <GradientBackground>
         <View style={[styles.center, { padding: spacing.xl }]}>
-          <VoxaText variant="title">Reconnecting to your account</VoxaText>
-          <VoxaText variant="body" style={styles.centerText}>
-            Practice needs an internet connection. This screen opens as soon as you are back online.
-          </VoxaText>
-          <VoxaButton title="Go back" onPress={() => router.back()} />
+          <VoxaText variant="title">{t('Reconnecting to your account')}</VoxaText>
+          <VoxaText variant="body" style={styles.centerText}>{t('Practice needs an internet connection. This screen opens as soon as you are back online.')}</VoxaText>
+          <VoxaButton title={t('Go back')} onPress={() => router.back()} />
         </View>
       </GradientBackground>
     );

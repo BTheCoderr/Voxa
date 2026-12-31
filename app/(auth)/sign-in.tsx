@@ -28,6 +28,7 @@ import { isGuest } from '@/lib/auth/guest';
 import { trackEvent } from '@/lib/analytics/track';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase/client';
+import { t } from '@/lib/i18n/core';
 
 type AuthMode = 'sign_in' | 'sign_up';
 
@@ -55,7 +56,7 @@ export default function SignInScreen() {
 
   const handlePasswordAuth = async () => {
     if (!env.supabaseConfigured) {
-      Alert.alert('Supabase not configured', 'Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.');
+      Alert.alert(t('Supabase not configured'), t('Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.'));
       return;
     }
 
@@ -109,7 +110,7 @@ export default function SignInScreen() {
           await supabase.auth.refreshSession();
           router.replace(home);
         } else {
-          Alert.alert('Check your email', 'Open the confirmation link on this phone to finish your account.');
+          Alert.alert(t('Check your email'), t('Open the confirmation link on this phone to finish your account.'));
         }
         return;
       }
@@ -131,8 +132,8 @@ export default function SignInScreen() {
 
       trackEvent('sign_up_completed', { method: 'password', confirmed: false });
       Alert.alert(
-        'Check your email',
-        'We sent a confirmation link. After confirming, sign in with your password here.',
+        t('Check your email'),
+        t('We sent a confirmation link. After confirming, sign in with your password here.'),
       );
     } finally {
       setBusy(false);
@@ -141,7 +142,7 @@ export default function SignInScreen() {
 
   const handleForgotPassword = async () => {
     if (!env.supabaseConfigured) {
-      Alert.alert('Supabase not configured', 'Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.');
+      Alert.alert(t('Supabase not configured'), t('Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.'));
       return;
     }
 
@@ -161,13 +162,13 @@ export default function SignInScreen() {
       });
 
       if (error) {
-        setFieldError('Could not send the reset email right now. Try again.');
+        setFieldError(t('Could not send the reset email right now. Try again.'));
         return;
       }
 
       Alert.alert(
-        'Check your email',
-        'If an account exists for that address, Voxa sent a password reset link.',
+        t('Check your email'),
+        t('If an account exists for that address, Voxa sent a password reset link.'),
       );
     } finally {
       setBusy(false);
@@ -176,7 +177,7 @@ export default function SignInScreen() {
 
   const handleMagicLink = async () => {
     if (!env.supabaseConfigured) {
-      Alert.alert('Supabase not configured', 'Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.');
+      Alert.alert(t('Supabase not configured'), t('Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.'));
       return;
     }
 
@@ -207,16 +208,16 @@ export default function SignInScreen() {
     }
 
     trackEvent('sign_in_completed', { method: 'magic_link' });
-    Alert.alert('Check your email', 'We sent a sign-in link. Open it on this device to finish signing in.');
+    Alert.alert(t('Check your email'), t('We sent a sign-in link. Open it on this device to finish signing in.'));
   };
 
   const primaryLabel = busy
     ? isSignIn
-      ? 'Signing in…'
-      : 'Creating account…'
+      ? t('Signing in…')
+      : t('Creating account…')
     : isSignIn
-      ? 'Sign in'
-      : 'Create account';
+      ? t('Sign in')
+      : t('Create account');
 
   return (
     <GradientBackground>
@@ -230,17 +231,15 @@ export default function SignInScreen() {
             styles.wrap,
             { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.lg },
           ]}>
-          <VoxaText variant="title">{isSignIn ? 'Sign in' : 'Create account'}</VoxaText>
+          <VoxaText variant="title">{isSignIn ? t('Sign in') : t('Create account')}</VoxaText>
           <VoxaText variant="body">
             {isSignIn
-              ? 'Welcome back. Your practice and progress are saved to your account.'
-              : 'Your account saves your progress and comes with one free practice.'}
+              ? t('Welcome back. Your practice and progress are saved to your account.')
+              : t('Your account saves your progress and comes with one free practice.')}
           </VoxaText>
 
           {!env.supabaseConfigured ? (
-            <VoxaText variant="body" style={styles.warn}>
-              Supabase is not configured in this build. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.
-            </VoxaText>
+            <VoxaText variant="body" style={styles.warn}>{t('Supabase is not configured in this build. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.')}</VoxaText>
           ) : null}
 
           <SocialSignIn disabled={busy} onBusy={setBusy} onDone={handleSocialDone} onError={setFieldError} />
@@ -251,18 +250,14 @@ export default function SignInScreen() {
               accessibilityState={{ selected: isSignIn }}
               onPress={() => switchMode('sign_in')}
               style={[styles.modeChip, isSignIn && styles.modeChipActive]}>
-              <VoxaText variant="caption" style={[styles.modeLabel, isSignIn && styles.modeLabelActive]}>
-                Sign in
-              </VoxaText>
+              <VoxaText variant="caption" style={[styles.modeLabel, isSignIn && styles.modeLabelActive]}>{t('Sign in')}</VoxaText>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ selected: !isSignIn }}
               onPress={() => switchMode('sign_up')}
               style={[styles.modeChip, !isSignIn && styles.modeChipActive]}>
-              <VoxaText variant="caption" style={[styles.modeLabel, !isSignIn && styles.modeLabelActive]}>
-                Create account
-              </VoxaText>
+              <VoxaText variant="caption" style={[styles.modeLabel, !isSignIn && styles.modeLabelActive]}>{t('Create account')}</VoxaText>
             </Pressable>
           </View>
 
@@ -276,7 +271,7 @@ export default function SignInScreen() {
             autoComplete="email"
             keyboardType="email-address"
             placeholderTextColor={palette.textMuted}
-            placeholder="you@domain.com"
+            placeholder={t('you@domain.com')}
             style={styles.input}
           />
 
@@ -290,7 +285,7 @@ export default function SignInScreen() {
             autoComplete={isSignIn ? 'password' : 'password-new'}
             secureTextEntry
             placeholderTextColor={palette.textMuted}
-            placeholder={isSignIn ? 'Password' : 'Password (6+ characters)'}
+            placeholder={isSignIn ? t('Password') : t('Password (6+ characters)')}
             style={styles.input}
             onSubmitEditing={() => void handlePasswordAuth()}
           />
@@ -301,9 +296,7 @@ export default function SignInScreen() {
               onPress={() => void handleForgotPassword()}
               disabled={busy || !email.trim() || !env.supabaseConfigured}
               style={styles.forgotPassword}>
-              <VoxaText variant="caption" style={styles.forgotPasswordLabel}>
-                Forgot password?
-              </VoxaText>
+              <VoxaText variant="caption" style={styles.forgotPasswordLabel}>{t('Forgot password?')}</VoxaText>
             </Pressable>
           ) : null}
 
@@ -325,14 +318,14 @@ export default function SignInScreen() {
             onPress={() => setShowAltSignIn((v) => !v)}
             style={styles.altToggle}>
             <VoxaText variant="caption" style={styles.altToggleLabel}>
-              {showAltSignIn ? 'Hide other sign-in options' : 'Other sign-in options'}
+              {showAltSignIn ? t('Hide other sign-in options') : t('Other sign-in options')}
             </VoxaText>
           </Pressable>
 
           {showAltSignIn ? (
             <VoxaButton
               variant="ghost"
-              title={busy ? 'Sending…' : 'Email me a magic link (optional)'}
+              title={busy ? t('Sending…') : t('Email me a magic link (optional)')}
               disabled={busy || !email.trim() || !env.supabaseConfigured}
               onPress={() => void handleMagicLink()}
             />
@@ -340,7 +333,7 @@ export default function SignInScreen() {
 
           <BetaDisclaimer compact />
 
-          <VoxaButton variant="ghost" title="Back" onPress={() => router.back()} containerStyle={styles.back} />
+          <VoxaButton variant="ghost" title={t('Back')} onPress={() => router.back()} containerStyle={styles.back} />
         </ScrollView>
       </KeyboardAvoidingView>
     </GradientBackground>

@@ -13,6 +13,7 @@ import {
   signInWithGoogle,
   type SocialResult,
 } from '@/lib/auth/socialSignIn';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   disabled: boolean;
@@ -74,20 +75,18 @@ export function SocialSignIn({ disabled, onBusy, onDone, onError }: Props) {
       {providers.google ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Continue with Google"
+          accessibilityLabel={t('Continue with Google')}
           accessibilityState={{ disabled }}
           disabled={disabled}
           onPress={() => void run('google', signInWithGoogle)}
           style={({ pressed }) => [styles.google, pressed && styles.pressed]}>
           <Image source={require('@/assets/images/google-g.png')} style={styles.googleMark} />
-          <Text style={styles.googleLabel}>Continue with Google</Text>
+          <Text style={styles.googleLabel}>{t('Continue with Google')}</Text>
         </Pressable>
       ) : null}
       <View style={styles.orRow}>
         <View style={styles.orLine} />
-        <VoxaText variant="caption" style={styles.or}>
-          or use your email
-        </VoxaText>
+        <VoxaText variant="caption" style={styles.or}>{t('or use your email')}</VoxaText>
         <View style={styles.orLine} />
       </View>
     </View>

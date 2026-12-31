@@ -20,10 +20,11 @@ import { parseStoredCoachReview } from '@/lib/progress/coachMemory';
 import { coachSkillLabel } from '@/lib/progress/coachSkills';
 import { fromApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
+import { dateLocale, t, tn } from '@/lib/i18n/core';
 
 function formatSessionWhen(iso: string): string {
   try {
-    return new Date(iso).toLocaleString(undefined, {
+    return new Date(iso).toLocaleString(dateLocale(), {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -44,8 +45,8 @@ function formatDuration(startedAt: string, endedAt: string | null): string | nul
   const totalSeconds = Math.round((end - start) / 1000);
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
-  if (minutes <= 0) return `${seconds}s`;
-  return `${minutes}m ${String(seconds).padStart(2, '0')}s`;
+  if (minutes <= 0) return t('{seconds}s', { seconds });
+  return t('{minutes}m {seconds}s', { minutes, seconds: String(seconds).padStart(2, '0') });
 }
 
 export default function CoachingJournalEntryScreen() {
@@ -70,7 +71,7 @@ export default function CoachingJournalEntryScreen() {
       const result = await getConversationJournalEntry(supabase, user.id, id);
       setEntry(result);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load this journal entry.');
+      setError(e instanceof Error ? e.message : t('Could not load this journal entry.'));
     } finally {
       setLoading(false);
     }
@@ -113,7 +114,7 @@ export default function CoachingJournalEntryScreen() {
       <GradientBackground>
         <View style={[styles.center, { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT }]}>
           <ActivityIndicator color={palette.accent} />
-          <VoxaText variant="body">Opening your coaching notes…</VoxaText>
+          <VoxaText variant="body">{t('Opening your coaching notes…')}</VoxaText>
         </View>
       </GradientBackground>
     );
@@ -123,11 +124,9 @@ export default function CoachingJournalEntryScreen() {
     return (
       <GradientBackground>
         <View style={[styles.center, { paddingHorizontal: spacing.lg }]}>
-          <VoxaText variant="title">Sign in to open your journal.</VoxaText>
-          <VoxaText variant="muted" style={styles.centerText}>
-            Coaching Journal entries are tied to your synced practice history.
-          </VoxaText>
-          <VoxaButton title="Go to profile" onPress={() => router.replace('/(app)/(tabs)/profile')} />
+          <VoxaText variant="title">{t('Sign in to open your journal.')}</VoxaText>
+          <VoxaText variant="muted" style={styles.centerText}>{t('Coaching Journal entries are tied to your synced practice history.')}</VoxaText>
+          <VoxaButton title={t('Go to profile')} onPress={() => router.replace('/(app)/(tabs)/profile')} />
         </View>
       </GradientBackground>
     );
@@ -137,12 +136,12 @@ export default function CoachingJournalEntryScreen() {
     return (
       <GradientBackground>
         <View style={[styles.center, { paddingHorizontal: spacing.lg }]}>
-          <VoxaText variant="title">Couldn’t open this session.</VoxaText>
+          <VoxaText variant="title">{t('Couldn’t open this session.')}</VoxaText>
           <VoxaText variant="muted" style={styles.centerText}>
-            {error ?? 'This coaching entry is unavailable.'}
+            {error ?? t('This coaching entry is unavailable.')}
           </VoxaText>
-          <VoxaButton title="Try again" onPress={() => void load()} />
-          <VoxaButton title="Back to journal" variant="ghost" onPress={() => router.back()} />
+          <VoxaButton title={t('Try again')} onPress={() => void load()} />
+          <VoxaButton title={t('Back to journal')} variant="ghost" onPress={() => router.back()} />
         </View>
       </GradientBackground>
     );
@@ -156,41 +155,35 @@ export default function CoachingJournalEntryScreen() {
           { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.xxl },
         ]}
         showsVerticalScrollIndicator={false}>
-        <VoxaText variant="caption" style={styles.overline}>
-          Coaching journal
-        </VoxaText>
-        <VoxaText variant="hero">{entry.scenario_title}</VoxaText>
+        <VoxaText variant="caption" style={styles.overline}>{t('Coaching journal')}</VoxaText>
+        <VoxaText variant="hero">{t(entry.scenario_title)}</VoxaText>
         <VoxaText variant="muted">
           {formatSessionWhen(entry.started_at)}
           {learningPath ? ` · ${learningPathLabel(learningPath)}` : ''}
         </VoxaText>
 
         <View style={styles.statsRow}>
-          {duration ? <StatPill label="Duration" value={duration} /> : null}
-          <StatPill label="XP" value={`+${entry.xp_awarded}`} />
-          <StatPill label="Status" value={entry.status === 'completed' ? 'Completed' : 'Ended'} />
+          {duration ? <StatPill label={t('Duration')} value={duration} /> : null}
+          <StatPill label={t('XP')} value={`+${entry.xp_awarded}`} />
+          <StatPill label={t('Status')} value={entry.status === 'completed' ? t('Completed') : t('Ended')} />
         </View>
 
         {review ? (
           <GlassPanel style={styles.reviewCard}>
-            <VoxaText variant="caption" style={styles.sectionOverline}>
-              Saved coach recap
-            </VoxaText>
+            <VoxaText variant="caption" style={styles.sectionOverline}>{t('Saved coach recap')}</VoxaText>
             <VoxaText variant="title">{review.headline}</VoxaText>
 
             <CoachNote
-              label={`Strength · ${coachSkillLabel(review.strengthTag)}`}
+              label={t('Strength · {skill}', { skill: coachSkillLabel(review.strengthTag) })}
               body={review.strength}
             />
             <CoachNote
-              label={`Focus · ${coachSkillLabel(review.focusTag)}`}
+              label={t('Focus · {skill}', { skill: coachSkillLabel(review.focusTag) })}
               body={review.focus}
             />
 
             <GlassPanel tone="lavender" style={styles.mission}>
-              <VoxaText variant="caption" style={[styles.sectionOverline, styles.missionLabel]}>
-                Next mission
-              </VoxaText>
+              <VoxaText variant="caption" style={[styles.sectionOverline, styles.missionLabel]}>{t('Next mission')}</VoxaText>
               <VoxaText variant="lead" style={styles.missionText}>
                 {review.nextMission}
               </VoxaText>
@@ -198,24 +191,18 @@ export default function CoachingJournalEntryScreen() {
           </GlassPanel>
         ) : (
           <GlassPanel style={styles.reviewCard}>
-            <VoxaText variant="caption" style={styles.sectionOverline}>
-              Session summary
-            </VoxaText>
+            <VoxaText variant="caption" style={styles.sectionOverline}>{t('Session summary')}</VoxaText>
             <VoxaText variant="lead">
-              {entry.summary ?? 'This older session does not have a structured Coach Recap saved.'}
+              {entry.summary ?? t('This older session does not have a structured Coach Recap saved.')}
             </VoxaText>
-            <VoxaText variant="muted" style={styles.legacyNote}>
-              Newer sessions include saved strengths, focus areas, and next missions automatically.
-            </VoxaText>
+            <VoxaText variant="muted" style={styles.legacyNote}>{t('Newer sessions include saved strengths, focus areas, and next missions automatically.')}</VoxaText>
           </GlassPanel>
         )}
 
         <View style={styles.sectionHeader}>
-          <VoxaText variant="lead" style={styles.sectionTitle}>
-            Corrections worth keeping
-          </VoxaText>
+          <VoxaText variant="lead" style={styles.sectionTitle}>{t('Corrections worth keeping')}</VoxaText>
           <VoxaText variant="caption">
-            {entry.corrections.length} {entry.corrections.length === 1 ? 'note' : 'notes'}
+            {tn(entry.corrections.length, '{count} note', '{count} notes')}
           </VoxaText>
         </View>
 
@@ -251,27 +238,23 @@ export default function CoachingJournalEntryScreen() {
           </View>
         ) : (
           <GlassPanel style={styles.emptyCorrections}>
-            <VoxaText variant="muted">
-              No saved correction cards from this session. The recap above is still available for replay.
-            </VoxaText>
+            <VoxaText variant="muted">{t('No saved correction cards from this session. The recap above is still available for replay.')}</VoxaText>
           </GlassPanel>
         )}
 
         {recommendedScenario && learningPath ? (
           <GlassPanel style={styles.replayCard}>
-            <VoxaText variant="caption" style={styles.sectionOverline}>
-              Replay with purpose
-            </VoxaText>
+            <VoxaText variant="caption" style={styles.sectionOverline}>{t('Replay with purpose')}</VoxaText>
             <VoxaText variant="lead" style={styles.replayTitle}>
-              {review ? 'Practice this weakness again' : 'Replay this scenario'}
+              {review ? t('Practice this weakness again') : t('Replay this scenario')}
             </VoxaText>
             <VoxaText variant="muted">
               {review
-                ? `Voxa saved ${recommendedScenario.title.toLowerCase()} as the best next rep for this coaching note.`
-                : `Run ${recommendedScenario.title.toLowerCase()} again and compare how it feels now.`}
+                ? t('Voxa saved “{scenario}” as the best next rep for this coaching note.', { scenario: t(recommendedScenario.title) })
+                : t('Run “{scenario}” again and compare how it feels now.', { scenario: t(recommendedScenario.title) })}
             </VoxaText>
             <VoxaButton
-              title={review ? 'Practice this focus' : 'Practice again'}
+              title={review ? t('Practice this focus') : t('Practice again')}
               onPress={practiceAgain}
               containerStyle={styles.replayButton}
             />
@@ -280,7 +263,7 @@ export default function CoachingJournalEntryScreen() {
 
         <BetaDisclaimer compact />
 
-        <VoxaButton title="Back to journal" variant="ghost" onPress={() => router.back()} />
+        <VoxaButton title={t('Back to journal')} variant="ghost" onPress={() => router.back()} />
       </ScrollView>
     </GradientBackground>
   );

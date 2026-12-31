@@ -1,3 +1,5 @@
+import { t } from '../i18n/core.ts';
+
 export const COACH_SKILL_TAGS = [
   'clarity',
   'grammar',
@@ -31,5 +33,5 @@ export function isCoachSkillTag(value: unknown): value is CoachSkillTag {
 }
 
 export function coachSkillLabel(tag: CoachSkillTag): string {
-  return COACH_SKILL_LABELS[tag];
+  return t(COACH_SKILL_LABELS[tag]);
 }

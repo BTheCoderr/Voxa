@@ -13,7 +13,7 @@ import { brand, plumPalette, radii, spacing } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics/track';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useFreePracticeKind } from '@/lib/purchases/freePractice';
-import { describeMembership, formatPlanDate, PLUS_DAILY } from '@/lib/purchases/plans';
+import { describeMembership, formatPlanDate, type buildPlans, PLUS_DAILY } from '@/lib/purchases/plans';
 import {
   buyPlan,
   manageSubscription,
@@ -26,23 +26,24 @@ import {
 } from '@/lib/purchases/revenuecat';
 import { planTrialReminder } from '@/lib/reminders/plan';
 import { hasTrialReminder, remindersSupported, setTrialReminder } from '@/lib/reminders/reminders';
+import { t, tn } from '@/lib/i18n/core';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const BENEFITS = [
-  `Practice with your coach every day, up to ${PLUS_DAILY.coachReplies} replies`,
-  `Hear up to ${PLUS_DAILY.voicePlays} replies and phrases aloud a day`,
+  t('Practice with your coach every day, up to {coachReplies} replies', { coachReplies: PLUS_DAILY.coachReplies }),
+  t('Hear up to {voicePlays} replies and phrases aloud a day', { voicePlays: PLUS_DAILY.voicePlays }),
 ];
 
 const NOTICES: Record<'buy' | 'restore', Partial<Record<StoreOutcome, string>>> = {
   buy: {
-    pending: 'Your purchase is waiting for approval. Voxa Plus turns on once it goes through.',
-    inactive: 'Your purchase finished, but Voxa Plus isn’t on yet. Tap Restore purchases to try again.',
-    failed: 'The purchase didn’t go through. Check your connection and try again.',
+    pending: t('Your purchase is waiting for approval. Voxa Plus turns on once it goes through.'),
+    inactive: t('Your purchase finished, but Voxa Plus isn’t on yet. Tap Restore purchases to try again.'),
+    failed: t('The purchase didn’t go through. Check your connection and try again.'),
   },
   restore: {
-    inactive: 'We didn’t find an active Voxa Plus subscription on this store account.',
-    failed: 'We couldn’t check your purchases. Check your connection and try again.',
+    inactive: t('We didn’t find an active Voxa Plus subscription on this store account.'),
+    failed: t('We couldn’t check your purchases. Check your connection and try again.'),
   },
 };
 
@@ -95,13 +96,11 @@ export default function PlusScreen() {
     <GradientBackground tone="plum">
       <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + spacing.md }]}>
         <View style={styles.top}>
-          <BackButton icon="close" label="Close" />
-          <VoxaText variant="lead" style={styles.product}>
-            Voxa Plus
-          </VoxaText>
+          <BackButton icon="close" label={t('Close')} />
+          <VoxaText variant="lead" style={styles.product}>{t('Voxa Plus')}</VoxaText>
         </View>
         <VoxaText variant="hero" accessibilityRole="header">
-          {plus ? 'You’re on Voxa Plus' : 'More practice before it matters'}
+          {plus ? t('You’re on Voxa Plus') : t('More practice before it matters')}
         </VoxaText>
         {plus ? <VoiceWave style={styles.wave} /> : null}
         {membership ? <VoxaText variant="lead">{describeMembership(membership)}</VoxaText> : null}
@@ -118,17 +117,16 @@ export default function PlusScreen() {
         ))}
         {plus ? null : (
           <VoxaText variant="body">
-            Free for everyone: {freeKind === 'daily' ? 'one practice a day' : 'your first practice'}, guided lessons, saved
-            phrases and your history.
+            {freeKind === 'daily'
+              ? t('Free for everyone: one practice a day, guided lessons, saved phrases and your history.')
+              : t('Free for everyone: your first practice, guided lessons, saved phrases and your history.')}
           </VoxaText>
         )}
 
         {plus ? null : paywall === undefined ? (
           <ActivityIndicator color={brand.apricot} style={styles.loading} />
         ) : paywall === null ? (
-          <VoxaText variant="body" style={styles.loading}>
-            Plans aren’t available right now. Guided lessons and your history are still open.
-          </VoxaText>
+          <VoxaText variant="body" style={styles.loading}>{t('Plans aren’t available right now. Guided lessons and your history are still open.')}</VoxaText>
         ) : (
           <View accessibilityRole="radiogroup" style={styles.plans}>
             {plans.map((plan) => {
@@ -148,36 +146,32 @@ export default function PlusScreen() {
                   />
                   <View style={styles.flex}>
                     <VoxaText variant="lead" style={styles.bold}>
-                      {plan.name}
+                      {t(plan.name)}
                     </VoxaText>
                     {plan.savingsPercent ? (
-                      <VoxaText variant="caption">{plan.savingsPercent}% less than paying monthly</VoxaText>
+                      <VoxaText variant="caption">{t('{savingsPercent}% less than paying monthly', { savingsPercent: plan.savingsPercent })}</VoxaText>
                     ) : null}
                     {plan.firstPeriodPrice ? (
-                      <VoxaText variant="caption">
-                        First {plan.period} {plan.firstPeriodPrice}
-                      </VoxaText>
+                      <VoxaText variant="caption">{firstPeriodLabel(plan.period, plan.firstPeriodPrice)}</VoxaText>
                     ) : null}
                   </View>
                   <VoxaText variant="lead" style={styles.bold}>
-                    {plan.pkg.product.priceString}/{plan.period}
+                    {pricePer(plan.pkg.product.priceString, plan.period)}
                   </VoxaText>
                 </Pressable>
               );
             })}
             {selected?.trialDays ? (
               <VoxaText variant="body">
-                You pay nothing today. If you start now, the trial ends on{' '}
-                {formatPlanDate(new Date(openedAt + selected.trialDays * DAY_MS))}.
+                {t('You pay nothing today. If you start now, the trial ends on {date}.', {
+                  date: formatPlanDate(new Date(openedAt + selected.trialDays * DAY_MS)),
+                })}
                 {remindersSupported && selected.trialDays > 2
-                  ? ' You can ask Voxa to remind you two days before.'
+                  ? ` ${t('You can ask Voxa to remind you two days before.')}`
                   : ''}
               </VoxaText>
             ) : null}
-            <VoxaText variant="caption">
-              Renews automatically until you cancel. Cancel in your store account settings at least 24 hours before it
-              renews.
-            </VoxaText>
+            <VoxaText variant="caption">{t('Renews automatically until you cancel. Cancel in your store account settings at least 24 hours before it renews.')}</VoxaText>
           </View>
         )}
       </ScrollView>
@@ -190,15 +184,15 @@ export default function PlusScreen() {
         ) : null}
         {plus || !selected ? (
           <>
-            <VoxaButton title="Keep practicing" onPress={() => router.back()} />
+            <VoxaButton title={t('Keep practicing')} onPress={() => router.back()} />
             {plus ? (
               <VoxaButton
-                title="Change or cancel plan"
+                title={t('Change or cancel plan')}
                 variant="plain"
                 onPress={() => {
                   trackEvent('plan_manage_opened', { source: 'plus' });
                   void manageSubscription().catch(() =>
-                    setNotice('We couldn’t open your plan. You can manage it in your store account settings.'),
+                    setNotice(t('We couldn’t open your plan. You can manage it in your store account settings.')),
                   );
                 }}
               />
@@ -207,12 +201,10 @@ export default function PlusScreen() {
         ) : (
           <>
             <VoxaText variant="body" style={[styles.center, styles.bold]}>
-              {selected.trial ? `${selected.trial} free trial, then ` : ''}
-              {selected.firstPeriodPrice ? `${selected.firstPeriodPrice} for the first ${selected.period}, then ` : ''}
-              {selected.pkg.product.priceString}/{selected.period}
+              {offerLine(selected)}
             </VoxaText>
             <VoxaButton
-              title={selected.trial ? 'Start free trial' : 'Get Voxa Plus'}
+              title={selected.trial ? t('Start free trial') : t('Get Voxa Plus')}
               loading={busy === 'buy'}
               disabled={busy !== null}
               onPress={() => void run('buy', () => buyPlan(selected.pkg), selected.name, Boolean(selected.trial))}
@@ -222,16 +214,39 @@ export default function PlusScreen() {
         {plus ? null : (
           <View style={styles.links}>
             <TextLink
-              title={busy === 'restore' ? 'Restoring…' : 'Restore purchases'}
+              title={busy === 'restore' ? t('Restoring…') : t('Restore purchases')}
               onPress={() => void run('restore', restorePlus)}
             />
-            <TextLink title="Terms" onPress={() => router.push('/legal/terms')} />
-            <TextLink title="Privacy" onPress={() => router.push('/legal/privacy')} />
+            <TextLink title={t('Terms')} onPress={() => router.push('/legal/terms')} />
+            <TextLink title={t('Privacy')} onPress={() => router.push('/legal/privacy')} />
           </View>
         )}
       </View>
     </GradientBackground>
   );
+}
+
+const pricePer = (price: string, period: string) =>
+  period === 'week'
+    ? t('{price}/week', { price })
+    : period === 'month'
+      ? t('{price}/month', { price })
+      : t('{price}/year', { price });
+
+const firstPeriodLabel = (period: string, price: string) =>
+  period === 'week'
+    ? t('First week {price}', { price })
+    : period === 'month'
+      ? t('First month {price}', { price })
+      : t('First year {price}', { price });
+
+/** Everything someone will pay, in one sentence, next to the button. */
+function offerLine({ firstPeriodPrice, period, pkg, trial, trialDays }: Omit<ReturnType<typeof buildPlans>[number], 'name'>): string {
+  const price = pricePer(pkg.product.priceString, period);
+  if (trial && trialDays) return tn(trialDays, '{count}-day free trial, then {price}', '{count}-day free trial, then {price}', { price });
+  if (trial) return t('Free trial, then {price}', { price });
+  if (!firstPeriodPrice) return price;
+  return t('{offer}, then {price}', { offer: firstPeriodLabel(period, firstPeriodPrice), price });
 }
 
 function TrialReminder({ endsAt }: { endsAt: string }) {
@@ -243,19 +258,17 @@ function TrialReminder({ endsAt }: { endsAt: string }) {
   const reminder = remindersSupported ? planTrialReminder(endsAt) : null;
   if (!reminder) return null;
   if (state === 'on') {
-    return <VoxaText variant="body">We’ll remind you on {formatPlanDate(reminder.date)}.</VoxaText>;
+    return <VoxaText variant="body">{t('We’ll remind you on {date}.', { date: formatPlanDate(reminder.date) })}</VoxaText>;
   }
   return (
     <>
       <VoxaButton
-        title="Remind me before it ends"
+        title={t('Remind me before it ends')}
         variant="ghost"
         onPress={() => void setTrialReminder(endsAt).then((on) => setState(on ? 'on' : 'blocked'))}
       />
       {state === 'blocked' ? (
-        <VoxaText variant="caption" accessibilityLiveRegion="polite">
-          Notifications are off for Voxa. Allow them in your phone’s Settings, then try again.
-        </VoxaText>
+        <VoxaText variant="caption" accessibilityLiveRegion="polite">{t('Notifications are off for Voxa. Allow them in your phone’s Settings, then try again.')}</VoxaText>
       ) : null}
     </>
   );

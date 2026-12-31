@@ -7,6 +7,7 @@ import { VoxaText } from '@/components/ui/VoxaText';
 import type { Scenario } from '@/constants/scenarios';
 import { plumPalette, radii, spacing } from '@/constants/theme';
 import type { PersonalizedMission } from '@/lib/practice/coachPlan';
+import { t, tn } from '@/lib/i18n/core';
 
 type Props = {
   scenario: Scenario;
@@ -31,20 +32,20 @@ export function DailyCoachCard({
       <View style={styles.topRow}>
         <View style={styles.heading}>
           <VoxaText variant="caption" style={styles.overline}>
-            {personalizedMission ? 'Coach recommendation' : 'Today’s practice'}
+            {personalizedMission ? t('Coach recommendation') : t('Today’s practice')}
           </VoxaText>
           <VoxaText variant="title">
             {personalizedMission
               ? personalizedMission.title
               : completedToday
-                ? 'Keep the momentum going'
-                : scenario.title}
+                ? t('Keep the momentum going')
+                : t(scenario.title)}
           </VoxaText>
         </View>
 
         <View style={styles.pill}>
           <VoxaText variant="caption" style={styles.statusText}>
-            {personalizedMission ? 'Personalized' : completedToday ? 'Done today' : `${scenario.durationMin} min`}
+            {personalizedMission ? t('Personalized') : completedToday ? t('Done today') : t('{durationMin} min', { durationMin: scenario.durationMin })}
           </VoxaText>
         </View>
       </View>
@@ -53,8 +54,8 @@ export function DailyCoachCard({
         {personalizedMission
           ? personalizedMission.instruction
           : completedToday
-            ? `You already practiced today. A second round can reinforce ${scenario.focus.toLowerCase()}.`
-            : scenario.mission}
+            ? t('You already practiced today. A second round can reinforce this: {focus}.', { focus: t(scenario.focus) })
+            : t(scenario.mission)}
       </VoxaText>
 
       <View style={styles.metaRow}>
@@ -62,17 +63,17 @@ export function DailyCoachCard({
           <VoxaText variant="caption">{languageLabel}</VoxaText>
         </View>
         <View style={styles.pill}>
-          <VoxaText variant="caption">{personalizedMission?.focus ?? scenario.focus}</VoxaText>
+          <VoxaText variant="caption">{personalizedMission?.focus ?? t(scenario.focus)}</VoxaText>
         </View>
         {streak > 0 ? (
           <View style={styles.pill}>
-            <VoxaText variant="caption">{streak} day streak</VoxaText>
+            <VoxaText variant="caption">{tn(streak, '{count} day streak', '{count} day streak')}</VoxaText>
           </View>
         ) : null}
       </View>
 
       <VoxaButton
-        title={completedToday && !personalizedMission ? 'Practice again' : 'Start practice'}
+        title={completedToday && !personalizedMission ? t('Practice again') : t('Start practice')}
         onPress={onStart}
         containerStyle={styles.cta}
       />

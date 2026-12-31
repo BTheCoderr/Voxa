@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, spacing } from '@/constants/theme';
+import { pointingIcon } from '@/lib/text/direction';
 
 type Props = {
   icon: ComponentProps<typeof Ionicons>['name'];
@@ -27,7 +28,7 @@ export function SettingRow({ icon, label, value, onPress, accessory }: Props) {
         {value ? <VoxaText variant="caption">{value}</VoxaText> : null}
       </View>
       {accessory ??
-        (onPress ? <Ionicons name="chevron-forward" size={20} color={palette.textPrimary} /> : null)}
+        (onPress ? <Ionicons name={pointingIcon('chevron-forward')} size={20} color={palette.textPrimary} /> : null)}
     </>
   );
 

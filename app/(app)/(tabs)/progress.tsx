@@ -65,6 +65,7 @@ import { supabase } from '@/lib/supabase/client';
 import { buildWeekSummary } from '@/lib/progress/weekSummary';
 import { useProgress } from '@/lib/progress/useProgress';
 import type { UserLevel } from '@/lib/realtime/types';
+import { t, tn } from '@/lib/i18n/core';
 
 export default function ProgressScreen() {
   const insets = useSafeAreaInsets();
@@ -202,7 +203,7 @@ export default function ProgressScreen() {
   );
 
   if (!progressHydrated) {
-    return <ScreenLoading message="Loading progress…" />;
+    return <ScreenLoading message={t('Loading progress…')} />;
   }
 
   const xp = progress?.xp ?? 0;
@@ -219,15 +220,11 @@ export default function ProgressScreen() {
         ]}
         showsVerticalScrollIndicator={false}>
         <BrandHeader />
-        <VoxaText variant="hero" accessibilityRole="header" style={styles.headline}>
-          Your progress
-        </VoxaText>
+        <VoxaText variant="hero" accessibilityRole="header" style={styles.headline}>{t('Your progress')}</VoxaText>
 
         {userId && practiceWeek ? (
           <>
-            <VoxaText variant="lead" style={styles.weekTitle}>
-              This week
-            </VoxaText>
+            <VoxaText variant="lead" style={styles.weekTitle}>{t('This week')}</VoxaText>
             <PracticeWeekCard week={practiceWeek} />
             <View style={styles.goal}>
               <WeeklyGoalCard
@@ -240,12 +237,12 @@ export default function ProgressScreen() {
 
         {userId && recentSessions.length > 0 ? (
           <View style={styles.recent}>
-            <VoxaText variant="title">Recent practice</VoxaText>
+            <VoxaText variant="title">{t('Recent practice')}</VoxaText>
             {recentSessions.map((session) => (
               <SettingRow
                 key={session.id}
                 icon={scenarioIcon(session.scenario_id)}
-                label={session.scenario_title}
+                label={t(session.scenario_title)}
                 onPress={() =>
                   router.push({
                     pathname: '/(app)/history/[conversationId]',
@@ -255,7 +252,7 @@ export default function ProgressScreen() {
               />
             ))}
             <VoxaButton
-              title="Practice today"
+              title={t('Practice today')}
               onPress={() => router.push('/(app)/(tabs)')}
               containerStyle={styles.practice}
             />
@@ -265,15 +262,13 @@ export default function ProgressScreen() {
         <GlassPanel style={styles.levelCard}>
           <View style={styles.levelTop}>
             <View style={styles.levelCopy}>
-              <VoxaText variant="caption">Coach stage</VoxaText>
+              <VoxaText variant="caption">{t('Coach stage')}</VoxaText>
               <VoxaText variant="title" style={styles.levelName}>
                 {level.current.name}
               </VoxaText>
             </View>
             <View style={styles.xpPill}>
-              <VoxaText variant="caption" style={styles.xpPillText}>
-                {xp} XP
-              </VoxaText>
+              <VoxaText variant="caption" style={styles.xpPillText}>{t('{xp} XP', { xp })}</VoxaText>
             </View>
           </View>
 
@@ -284,46 +279,40 @@ export default function ProgressScreen() {
             accessible
             accessibilityLabel={
               level.next
-                ? `${Math.round(level.progress * 100)} percent of the way to ${level.next.name}`
-                : 'Top Voxa level reached'
+                ? t('{progress} percent of the way to {name}', { progress: Math.round(level.progress * 100), name: level.next.name })
+                : t('Top Voxa level reached')
             }>
             <View style={[styles.fill, { width: progressWidth }]} />
           </View>
 
           <VoxaText variant="caption" style={styles.levelFootnote}>
             {level.next
-              ? `${level.remainingXp} XP to ${level.next.name}`
-              : 'Top level reached — keep the habit alive.'}
+              ? t('{remainingXp} XP to {name}', { remainingXp: level.remainingXp, name: level.next.name })
+              : t('Top level reached — keep the habit alive.')}
           </VoxaText>
         </GlassPanel>
 
         <View style={styles.row}>
           <GlassPanel style={styles.tile}>
-            <VoxaText variant="caption" style={styles.metricLabel}>
-              Streak
-            </VoxaText>
+            <VoxaText variant="caption" style={styles.metricLabel}>{t('Streak')}</VoxaText>
             <VoxaText variant="hero" style={styles.metricValue}>
               {streak}
             </VoxaText>
-            <VoxaText variant="muted">practice days</VoxaText>
+            <VoxaText variant="muted">{t('practice days')}</VoxaText>
           </GlassPanel>
 
           <GlassPanel style={styles.tile}>
-            <VoxaText variant="caption" style={styles.metricLabel}>
-              Lifetime
-            </VoxaText>
+            <VoxaText variant="caption" style={styles.metricLabel}>{t('Lifetime')}</VoxaText>
             <VoxaText variant="hero" style={styles.metricValue}>
               {xp}
             </VoxaText>
-            <VoxaText variant="muted">total XP</VoxaText>
+            <VoxaText variant="muted">{t('total XP')}</VoxaText>
           </GlassPanel>
         </View>
 
         {userId && progressTrends ? (
           <>
-            <VoxaText variant="lead" style={styles.sectionTitle}>
-              Progress trends
-            </VoxaText>
+            <VoxaText variant="lead" style={styles.sectionTitle}>{t('Progress trends')}</VoxaText>
             <ProgressTrendsSnapshot
               trends={progressTrends}
               onOpen={() => router.push('/(app)/trends')}
@@ -333,9 +322,7 @@ export default function ProgressScreen() {
 
         {userId && difficultyRecommendation ? (
           <>
-            <VoxaText variant="lead" style={styles.sectionTitle}>
-              Practice difficulty
-            </VoxaText>
+            <VoxaText variant="lead" style={styles.sectionTitle}>{t('Practice difficulty')}</VoxaText>
             <AdaptiveDifficultyCard
               recommendation={difficultyRecommendation}
               onApplySuggested={() => {
@@ -355,18 +342,16 @@ export default function ProgressScreen() {
 
         {userId && weeklyPlan ? (
           <>
-            <VoxaText variant="lead" style={styles.sectionTitle}>
-              Your weekly plan
-            </VoxaText>
+            <VoxaText variant="lead" style={styles.sectionTitle}>{t('Your weekly plan')}</VoxaText>
             <WeeklyCoachPlanCard
               plan={weeklyPlan}
               languageLabel={launchLanguageLabel(memoryLanguage)}
               levelLabel={
                 practiceLevel === 'beginner'
-                  ? 'Beginner'
+                  ? t('Beginner')
                   : practiceLevel === 'advanced'
-                    ? 'Advanced'
-                    : 'Intermediate'
+                    ? t('Advanced')
+                    : t('Intermediate')
               }
               onStart={(item: WeeklyCoachPlanItem) =>
                 openScenarioPractice(item.scenarioId, memoryLanguage, {
@@ -380,9 +365,7 @@ export default function ProgressScreen() {
 
         {userId && coachMemory ? (
           <>
-            <VoxaText variant="lead" style={styles.sectionTitle}>
-              Your coaching pattern
-            </VoxaText>
+            <VoxaText variant="lead" style={styles.sectionTitle}>{t('Your coaching pattern')}</VoxaText>
             <CoachMemoryCard
               memory={coachMemory}
               languageLabel={launchLanguageLabel(memoryLanguage)}
@@ -395,9 +378,7 @@ export default function ProgressScreen() {
 
         {userId && correctionMastery ? (
           <>
-            <VoxaText variant="lead" style={styles.sectionTitle}>
-              Things you’re mastering
-            </VoxaText>
+            <VoxaText variant="lead" style={styles.sectionTitle}>{t('Things you’re mastering')}</VoxaText>
             <CorrectionMasterySnapshot
               mastery={correctionMastery}
               onOpen={() => router.push('/(app)/mastery')}
@@ -405,38 +386,32 @@ export default function ProgressScreen() {
           </>
         ) : null}
 
-        <VoxaText variant="lead" style={styles.sectionTitle}>
-          What matters here
-        </VoxaText>
+        <VoxaText variant="lead" style={styles.sectionTitle}>{t('What matters here')}</VoxaText>
 
         <GlassPanel style={styles.coachCard}>
           <ProgressPrinciple
             number="01"
-            title="Consistency"
-            body={streak > 0 ? `You’re on a ${streak}-day run. One missed day doesn’t end it.` : 'Start with one short session. A repeatable habit beats one marathon practice day.'}
+            title={t('Consistency')}
+            body={streak > 0 ? tn(streak, 'You’re on a {count}-day run. One missed day doesn’t end it.', 'You’re on a {count}-day run. One missed day doesn’t end it.') : t('Start with one short session. A repeatable habit beats one marathon practice day.')}
           />
           <View style={styles.divider} />
           <ProgressPrinciple
             number="02"
-            title="Range"
-            body="Rotate scenarios. Interview confidence and casual conversation use different muscles."
+            title={t('Range')}
+            body={t('Rotate scenarios. Interview confidence and casual conversation use different muscles.')}
           />
           <View style={styles.divider} />
           <ProgressPrinciple
             number="03"
-            title="Recovery"
-            body="Getting stuck is part of practice. Rephrase, ask for clarification, and keep the conversation moving."
+            title={t('Recovery')}
+            body={t('Getting stuck is part of practice. Rephrase, ask for clarification, and keep the conversation moving.')}
           />
         </GlassPanel>
 
         {!userId ? (
           <GlassPanel style={styles.syncCard}>
-            <VoxaText variant="lead" style={styles.syncTitle}>
-              Keep this progress across devices
-            </VoxaText>
-            <VoxaText variant="muted">
-              Sign in from Profile when you want your XP, streak, and conversation history synced to your account.
-            </VoxaText>
+            <VoxaText variant="lead" style={styles.syncTitle}>{t('Keep this progress across devices')}</VoxaText>
+            <VoxaText variant="muted">{t('Sign in from Profile when you want your XP, streak, and conversation history synced to your account.')}</VoxaText>
           </GlassPanel>
         ) : null}
 

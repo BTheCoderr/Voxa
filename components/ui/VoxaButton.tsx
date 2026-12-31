@@ -2,6 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, type PressableProps, ty
 
 import { useSurfaceColors } from '@/components/ui/surfaceTone';
 import { palette, radii, typography } from '@/constants/theme';
+import { isRightToLeft } from '@/lib/text/direction';
 
 type Variant = 'primary' | 'ghost' | 'subtle' | 'plain';
 
@@ -47,6 +48,7 @@ export function VoxaButton({
           styles.label,
           { color: labelColor },
           textStyle,
+          isRightToLeft(title) && styles.rtl,
         ]}>
         {title}
       </Text>
@@ -73,6 +75,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   plain: {},
+  rtl: {
+    writingDirection: 'rtl',
+  },
   subtle: {
     backgroundColor: palette.selected,
   },

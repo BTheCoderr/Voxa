@@ -5,6 +5,7 @@ import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
 import type { ProgressTrendSummary } from '@/lib/progress/progressTrends';
+import { t, tn } from '@/lib/i18n/core';
 
 type Props = {
   trends: ProgressTrendSummary;
@@ -15,16 +16,12 @@ export function ProgressTrendsSnapshot({ trends, onOpen }: Props) {
   if (!trends.ready) {
     return (
       <GlassPanel style={styles.card}>
-        <VoxaText variant="caption" style={styles.overline}>
-          Progress trends
-        </VoxaText>
+        <VoxaText variant="caption" style={styles.overline}>{t('Progress trends')}</VoxaText>
         <VoxaText variant="title">{trends.headline}</VoxaText>
         <VoxaText variant="body" style={styles.summary}>
           {trends.summary}
         </VoxaText>
-        <VoxaText variant="caption" style={styles.footnote}>
-          {trends.sessionsAvailable} completed sessions available on this path.
-        </VoxaText>
+        <VoxaText variant="caption" style={styles.footnote}>{tn(trends.sessionsAvailable, '{count} completed session available on this path.', '{count} completed sessions available on this path.')}</VoxaText>
       </GlassPanel>
     );
   }
@@ -35,15 +32,11 @@ export function ProgressTrendsSnapshot({ trends, onOpen }: Props) {
     <GlassPanel style={styles.card}>
       <View style={styles.headerRow}>
         <View style={styles.headerCopy}>
-          <VoxaText variant="caption" style={styles.overline}>
-            Progress trends
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.overline}>{t('Progress trends')}</VoxaText>
           <VoxaText variant="title">{trends.headline}</VoxaText>
         </View>
         <View style={styles.windowPill}>
-          <VoxaText variant="caption" style={styles.windowText}>
-            {trends.windowSize} vs {trends.windowSize}
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.windowText}>{t('{windowSize} vs {windowSize}', { windowSize: trends.windowSize })}</VoxaText>
         </View>
       </View>
 
@@ -61,19 +54,15 @@ export function ProgressTrendsSnapshot({ trends, onOpen }: Props) {
               {item.title}
             </VoxaText>
             <View style={styles.compareRow}>
-              <VoxaText variant="caption" style={styles.recent}>
-                Recent · {item.recentLabel}
-              </VoxaText>
-              <VoxaText variant="caption">
-                Earlier · {item.earlierLabel}
-              </VoxaText>
+              <VoxaText variant="caption" style={styles.recent}>{t('Recent · {recentLabel}', { recentLabel: item.recentLabel })}</VoxaText>
+              <VoxaText variant="caption">{t('Earlier · {earlierLabel}', { earlierLabel: item.earlierLabel })}</VoxaText>
             </View>
           </View>
         ))}
       </View>
 
       <VoxaButton
-        title="Open progress trends"
+        title={t('Open progress trends')}
         onPress={onOpen}
         containerStyle={styles.button}
       />

@@ -10,6 +10,7 @@ import { palette, spacing } from '@/constants/theme';
 import { hasAiConsent, setAiConsent } from '@/lib/ai/consent';
 import { isVoicePracticeMode } from '@/lib/ai/mode';
 import { trackEvent } from '@/lib/analytics/track';
+import { t } from '@/lib/i18n/core';
 
 /**
  * Must match what the Edge Functions in `supabase/functions` send, and the privacy policy. OpenAI is
@@ -17,24 +18,24 @@ import { trackEvent } from '@/lib/analytics/track';
  */
 const AI_COMPANIES = [
   {
-    name: 'Groq or Google (Gemini)',
+    name: t('Groq or Google (Gemini)'),
     detail:
       isVoicePracticeMode()
-      ? 'What you type, the transcript of a voice session, and your scenario, level and goal. They write replies, corrections and recaps.'
-      : 'What you type or say to your phone, your scenario, level and goal, and a short note on what you’re working on, with phrases you saved. They write replies, corrections and recaps. You can turn the note off in Coach settings.',
+      ? t('What you type, the transcript of a voice session, and your scenario, level and goal. They write replies, corrections and recaps.')
+      : t('What you type or say to your phone, your scenario, level and goal, and a short note on what you’re working on, with phrases you saved. They write replies, corrections and recaps. You can turn the note off in Coach settings.'),
   },
   ...(isVoicePracticeMode()
     ? [
         {
           name: 'OpenAI',
           detail:
-            'Your voice during a live voice session, and your scenario, level and goal. It holds the spoken conversation.',
+            t('Your voice during a live voice session, and your scenario, level and goal. It holds the spoken conversation.'),
         },
       ]
     : []),
   {
     name: 'ElevenLabs',
-    detail: 'The text of a reply or phrase you ask to hear. It reads it aloud.',
+    detail: t('The text of a reply or phrase you ask to hear. It reads it aloud.'),
   },
 ];
 
@@ -93,12 +94,8 @@ function AiConsentScreen({ visible, onAgree, onDecline, onPrivacy }: ScreenProps
     <Modal visible={visible} animationType="slide" onRequestClose={onDecline}>
       <GradientBackground>
         <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + spacing.xl }]}>
-          <VoxaText variant="title" accessibilityRole="header">
-            Can Voxa share your practice with AI companies?
-          </VoxaText>
-          <VoxaText variant="body">
-            Voxa’s coach runs on AI from other companies. If you agree, Voxa sends them only what each one needs:
-          </VoxaText>
+          <VoxaText variant="title" accessibilityRole="header">{t('Can Voxa share your practice with AI companies?')}</VoxaText>
+          <VoxaText variant="body">{t('Voxa’s coach runs on AI from other companies. If you agree, Voxa sends them only what each one needs:')}</VoxaText>
           {AI_COMPANIES.map((company) => (
             <View key={company.name} style={styles.company}>
               <VoxaText variant="lead" style={styles.name}>
@@ -107,15 +104,12 @@ function AiConsentScreen({ visible, onAgree, onDecline, onPrivacy }: ScreenProps
               <VoxaText variant="body">{company.detail}</VoxaText>
             </View>
           ))}
-          <VoxaText variant="body">
-            Voxa doesn’t add your name or email. Nothing is sent to these companies unless you agree, and you can
-            change this any time in Profile.
-          </VoxaText>
+          <VoxaText variant="body">{t('Voxa doesn’t add your name or email. Nothing is sent to these companies unless you agree, and you can change this any time in Profile.')}</VoxaText>
         </ScrollView>
         <View style={[styles.actions, { paddingBottom: insets.bottom + spacing.md }]}>
-          <VoxaButton title="Agree and continue" onPress={onAgree} />
-          <VoxaButton title="Not now" variant="ghost" onPress={onDecline} />
-          <VoxaButton title="Read about privacy" variant="plain" onPress={onPrivacy} />
+          <VoxaButton title={t('Agree and continue')} onPress={onAgree} />
+          <VoxaButton title={t('Not now')} variant="ghost" onPress={onDecline} />
+          <VoxaButton title={t('Read about privacy')} variant="plain" onPress={onPrivacy} />
         </View>
       </GradientBackground>
     </Modal>

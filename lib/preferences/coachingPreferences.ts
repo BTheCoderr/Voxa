@@ -1,5 +1,6 @@
 import type { DialectId, LanguageCode } from '../../constants/languages';
 import type { CoachModeId } from '../../constants/coachModes';
+import { interfaceLanguage } from '../i18n/core.ts';
 
 /** How the coach helps. Kept on this phone, and removed with the account. */
 export type CoachingPreferences = {
@@ -20,7 +21,8 @@ export type CoachingPreferences = {
 };
 
 export const DEFAULT_COACHING: CoachingPreferences = {
-  coachingLanguage: 'en',
+  // Someone reading the app in French or Arabic most likely wants explanations in it too.
+  coachingLanguage: interfaceLanguage(),
   dialects: {},
   coachMode: null,
   style: null,
@@ -47,7 +49,7 @@ export function readCoachingPreferences(raw: string | null): CoachingPreferences
   const flag = (key: 'romanization' | 'vowelMarks' | 'suggestReplies' | 'remember') =>
     typeof saved[key] === 'boolean' ? saved[key] : DEFAULT_COACHING[key];
   return {
-    coachingLanguage: typeof saved.coachingLanguage === 'string' ? (saved.coachingLanguage as LanguageCode) : 'en',
+    coachingLanguage: typeof saved.coachingLanguage === 'string' ? (saved.coachingLanguage as LanguageCode) : DEFAULT_COACHING.coachingLanguage,
     dialects: saved.dialects && typeof saved.dialects === 'object' ? saved.dialects : {},
     coachMode: typeof saved.coachMode === 'string' ? (saved.coachMode as CoachModeId) : null,
     style: saved.style === 'formal' || saved.style === 'casual' ? saved.style : null,

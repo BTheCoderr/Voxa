@@ -18,6 +18,7 @@ import { getCompletedLessonIds, isLessonCompleted, isLessonUnlocked } from '@/li
 import { getPreferredLanguage } from '@/lib/preferences/storage';
 import { practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import type { UserLevel } from '@/lib/realtime/types';
+import { t } from '@/lib/i18n/core';
 
 type LessonPath = {
   language: LaunchLanguage;
@@ -47,7 +48,7 @@ export default function LessonMapScreen() {
   );
 
   if (!path) {
-    return <ScreenLoading message="Loading your path…" />;
+    return <ScreenLoading message={t('Loading your path…')} />;
   }
 
   const { language, level, completedIds } = path;
@@ -62,12 +63,10 @@ export default function LessonMapScreen() {
         ]}
         showsVerticalScrollIndicator={false}>
         <BackButton />
-        <VoxaText variant="hero">Guided lessons</VoxaText>
-        <VoxaText variant="body">
-          {launchLanguageLabel(language)} · {practiceLevelLabel(level)} · {lessons.length} lessons
-        </VoxaText>
+        <VoxaText variant="hero">{t('Guided lessons')}</VoxaText>
+        <VoxaText variant="body">{t('{launchLanguageLabel} · {practiceLevelLabel} · {count} lessons', { launchLanguageLabel: launchLanguageLabel(language), practiceLevelLabel: practiceLevelLabel(level), count: lessons.length })}</VoxaText>
         {language === 'arabic' ? (
-          <VoxaText variant="caption">These lessons use Modern Standard Arabic, not a dialect.</VoxaText>
+          <VoxaText variant="caption">{t('These lessons use Modern Standard Arabic, not a dialect.')}</VoxaText>
         ) : null}
 
         <View style={styles.path}>

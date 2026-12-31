@@ -25,24 +25,25 @@ import {
 } from '@/lib/progress/correctionMastery';
 import { toApiLearningPath, fromApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
+import { dateLocale, t, tn } from '@/lib/i18n/core';
 
 function statusLabel(status: CorrectionMasteryStatus): string {
   switch (status) {
     case 'recurring':
-      return 'Needs another rep';
+      return t('Needs another rep');
     case 'improving':
-      return 'Improving';
+      return t('Improving');
     case 'mastered':
-      return 'Mastered for now';
+      return t('Mastered for now');
     case 'new':
     default:
-      return 'New correction';
+      return t('New correction');
   }
 }
 
 function formatSeen(iso: string): string {
   try {
-    return new Date(iso).toLocaleDateString(undefined, {
+    return new Date(iso).toLocaleDateString(dateLocale(), {
       month: 'short',
       day: 'numeric',
     });
@@ -78,7 +79,7 @@ export default function CorrectionMasteryScreen() {
         );
         setMastery(buildCorrectionMastery(data));
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not load correction mastery.');
+        setError(e instanceof Error ? e.message : t('Could not load correction mastery.'));
       } finally {
         setLoading(false);
       }
@@ -145,12 +146,10 @@ export default function CorrectionMasteryScreen() {
     return (
       <GradientBackground>
         <View style={[styles.center, { paddingHorizontal: spacing.lg }]}>
-          <VoxaText variant="title">Sign in to build mastery.</VoxaText>
-          <VoxaText variant="muted" style={styles.centerCopy}>
-            Correction Mastery compares your saved coaching notes across sessions, so it needs synced practice history.
-          </VoxaText>
+          <VoxaText variant="title">{t('Sign in to build mastery.')}</VoxaText>
+          <VoxaText variant="muted" style={styles.centerCopy}>{t('Correction Mastery compares your saved coaching notes across sessions, so it needs synced practice history.')}</VoxaText>
           <VoxaButton
-            title="Go to profile"
+            title={t('Go to profile')}
             onPress={() => router.replace('/(app)/(tabs)/profile')}
           />
         </View>
@@ -166,18 +165,12 @@ export default function CorrectionMasteryScreen() {
           { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.xxl },
         ]}
         showsVerticalScrollIndicator={false}>
-        <VoxaText variant="caption" style={styles.overline}>
-          Correction mastery
-        </VoxaText>
-        <VoxaText variant="hero">Things you’re mastering.</VoxaText>
-        <VoxaText variant="body" style={styles.intro}>
-          Voxa separates one-off corrections from patterns, then watches whether those patterns keep coming back.
-        </VoxaText>
+        <VoxaText variant="caption" style={styles.overline}>{t('Correction mastery')}</VoxaText>
+        <VoxaText variant="hero">{t('Things you’re mastering.')}</VoxaText>
+        <VoxaText variant="body" style={styles.intro}>{t('Voxa separates one-off corrections from patterns, then watches whether those patterns keep coming back.')}</VoxaText>
 
         <View style={styles.pathHeader}>
-          <VoxaText variant="lead" style={styles.sectionTitle}>
-            Practice path
-          </VoxaText>
+          <VoxaText variant="lead" style={styles.sectionTitle}>{t('Practice path')}</VoxaText>
           <VoxaText variant="caption">{launchLanguageLabel(language)}</VoxaText>
         </View>
         <LanguagePathPicker
@@ -188,7 +181,7 @@ export default function CorrectionMasteryScreen() {
         {loading ? (
           <View style={styles.loading}>
             <ActivityIndicator color={palette.accent} />
-            <VoxaText variant="muted">Reading your correction history…</VoxaText>
+            <VoxaText variant="muted">{t('Reading your correction history…')}</VoxaText>
           </View>
         ) : null}
 
@@ -196,7 +189,7 @@ export default function CorrectionMasteryScreen() {
           <GlassPanel style={styles.errorCard}>
             <VoxaText variant="body">{error}</VoxaText>
             <VoxaButton
-              title="Retry"
+              title={t('Retry')}
               onPress={() => void loadForLanguage(language)}
               containerStyle={styles.retry}
             />
@@ -206,53 +199,47 @@ export default function CorrectionMasteryScreen() {
         {!loading && !error && mastery ? (
           <>
             <GlassPanel style={styles.summaryCard}>
-              <VoxaText variant="caption" style={styles.summaryOverline}>
-                Your correction pattern
-              </VoxaText>
+              <VoxaText variant="caption" style={styles.summaryOverline}>{t('Your correction pattern')}</VoxaText>
               <VoxaText variant="title">{mastery.headline}</VoxaText>
               <VoxaText variant="body" style={styles.summaryCopy}>
                 {mastery.summary}
               </VoxaText>
 
               <View style={styles.metrics}>
-                <Metric label="Needs reps" value={mastery.recurringCount} />
-                <Metric label="Improving" value={mastery.improvingCount} />
-                <Metric label="Mastered" value={mastery.masteredCount} />
+                <Metric label={t('Needs reps')} value={mastery.recurringCount} />
+                <Metric label={t('Improving')} value={mastery.improvingCount} />
+                <Metric label={t('Mastered')} value={mastery.masteredCount} />
               </View>
             </GlassPanel>
 
             {mastery.patterns.length === 0 ? (
               <GlassPanel style={styles.emptyCard}>
-                <VoxaText variant="lead" style={styles.cardTitle}>
-                  Nothing to track yet
-                </VoxaText>
-                <VoxaText variant="muted">
-                  Finish coached sessions and save a few corrections. Voxa will start separating one-off notes from recurring patterns automatically.
-                </VoxaText>
+                <VoxaText variant="lead" style={styles.cardTitle}>{t('Nothing to track yet')}</VoxaText>
+                <VoxaText variant="muted">{t('Finish coached sessions and save a few corrections. Voxa will start separating one-off notes from recurring patterns automatically.')}</VoxaText>
               </GlassPanel>
             ) : (
               <>
                 <MasterySection
-                  title="Needs another rep"
-                  subtitle="Corrections that have resurfaced across more than one session."
+                  title={t('Needs another rep')}
+                  subtitle={t('Corrections that have resurfaced across more than one session.')}
                   patterns={mastery.patterns.filter((pattern) => pattern.status === 'recurring')}
                   onPractice={practicePattern}
                 />
                 <MasterySection
-                  title="New corrections"
-                  subtitle="Seen once so far. Voxa is watching before calling these patterns."
+                  title={t('New corrections')}
+                  subtitle={t('Seen once so far. Voxa is watching before calling these patterns.')}
                   patterns={mastery.patterns.filter((pattern) => pattern.status === 'new')}
                   onPractice={practicePattern}
                 />
                 <MasterySection
-                  title="Improving"
-                  subtitle="Recurring before, but absent from at least two later completed sessions."
+                  title={t('Improving')}
+                  subtitle={t('Recurring before, but absent from at least two later completed sessions.')}
                   patterns={mastery.patterns.filter((pattern) => pattern.status === 'improving')}
                   onPractice={practicePattern}
                 />
                 <MasterySection
-                  title="Mastered for now"
-                  subtitle="Previously recurring, then absent from at least four later completed sessions."
+                  title={t('Mastered for now')}
+                  subtitle={t('Previously recurring, then absent from at least four later completed sessions.')}
                   patterns={mastery.patterns.filter((pattern) => pattern.status === 'mastered')}
                   onPractice={practicePattern}
                 />
@@ -262,12 +249,8 @@ export default function CorrectionMasteryScreen() {
         ) : null}
 
         <GlassPanel style={styles.methodCard}>
-          <VoxaText variant="caption" style={styles.summaryOverline}>
-            How Voxa decides
-          </VoxaText>
-          <VoxaText variant="muted">
-            Similar correction phrases are grouped conservatively. “Mastered” means a recurring correction has stopped appearing across several later completed sessions—not that the skill can never slip again.
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.summaryOverline}>{t('How Voxa decides')}</VoxaText>
+          <VoxaText variant="muted">{t('Similar correction phrases are grouped conservatively. “Mastered” means a recurring correction has stopped appearing across several later completed sessions—not that the skill can never slip again.')}</VoxaText>
         </GlassPanel>
 
         <BetaDisclaimer compact />
@@ -327,16 +310,14 @@ function PatternCard({
         </View>
         <View style={styles.sessionPill}>
           <VoxaText variant="caption" style={styles.sessionPillText}>
-            {pattern.sessionCount} {pattern.sessionCount === 1 ? 'session' : 'sessions'}
+            {tn(pattern.sessionCount, '{count} session', '{count} sessions')}
           </VoxaText>
         </View>
       </View>
 
       {pattern.originalPhrase ? (
         <View style={styles.beforeAfter}>
-          <VoxaText variant="caption" style={styles.beforeLabel}>
-            Before
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.beforeLabel}>{t('Before')}</VoxaText>
           <VoxaText variant="muted" style={styles.originalPhrase}>
             {pattern.originalPhrase}
           </VoxaText>
@@ -350,19 +331,17 @@ function PatternCard({
       ) : null}
 
       <View style={styles.evidenceBox}>
-        <VoxaText variant="caption" style={styles.evidenceLabel}>
-          Why this status
-        </VoxaText>
+        <VoxaText variant="caption" style={styles.evidenceLabel}>{t('Why this status')}</VoxaText>
         <VoxaText variant="muted">{pattern.evidence}</VoxaText>
       </View>
 
       <View style={styles.metaRow}>
-        <VoxaText variant="caption">{pattern.scenarioTitle}</VoxaText>
-        <VoxaText variant="caption">Last seen {formatSeen(pattern.lastSeenAt)}</VoxaText>
+        <VoxaText variant="caption">{t(pattern.scenarioTitle)}</VoxaText>
+        <VoxaText variant="caption">{t('Last seen {seen}', { seen: formatSeen(pattern.lastSeenAt) })}</VoxaText>
       </View>
 
       <VoxaButton
-        title={pattern.status === 'mastered' ? 'Reinforce this' : 'Practice this'}
+        title={pattern.status === 'mastered' ? t('Reinforce this') : t('Practice this')}
         variant={pattern.status === 'mastered' ? 'ghost' : 'primary'}
         onPress={() => onPractice(pattern)}
         containerStyle={styles.practiceButton}

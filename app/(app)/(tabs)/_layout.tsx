@@ -5,6 +5,7 @@ import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { palette, radii } from '@/constants/theme';
+import { t } from '@/lib/i18n/core';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -43,16 +44,16 @@ export default function AppTabsLayout() {
           fontWeight: '600',
         },
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home-outline', 'home') }} />
+      <Tabs.Screen name="index" options={{ title: t('Home'), tabBarIcon: tabIcon('home-outline', 'home') }} />
       <Tabs.Screen
         name="library"
-        options={{ title: 'Library', tabBarIcon: tabIcon('layers-outline', 'layers') }}
+        options={{ title: t('Library'), tabBarIcon: tabIcon('layers-outline', 'layers') }}
       />
       <Tabs.Screen
         name="progress"
-        options={{ title: 'Progress', tabBarIcon: tabIcon('stats-chart-outline', 'stats-chart') }}
+        options={{ title: t('Progress'), tabBarIcon: tabIcon('stats-chart-outline', 'stats-chart') }}
       />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tabIcon('person-outline', 'person') }} />
+      <Tabs.Screen name="profile" options={{ title: t('Profile'), tabBarIcon: tabIcon('person-outline', 'person') }} />
     </Tabs>
   );
 }

@@ -5,6 +5,7 @@ import { useSurfaceColors } from '@/components/ui/surfaceTone';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { spacing } from '@/constants/theme';
 import type { PhrasePlayback } from '@/lib/tts/usePhrasePlayback';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   text: string;
@@ -13,7 +14,7 @@ type Props = {
 };
 
 /** Replays a phrase aloud. Renders nothing when voice playback is unavailable. */
-export function HearButton({ text, playback, label = 'Hear it' }: Props) {
+export function HearButton({ text, playback, label = t('Hear it') }: Props) {
   const colors = useSurfaceColors();
   if (!playback.available) return null;
 
@@ -29,7 +30,7 @@ export function HearButton({ text, playback, label = 'Hear it' }: Props) {
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <Ionicons name="volume-high-outline" size={24} color={colors.textPrimary} />
       <VoxaText variant="body" style={{ color: colors.textPrimary }}>
-        {busy ? 'Loading…' : label}
+        {busy ? t('Loading…') : label}
       </VoxaText>
     </Pressable>
   );

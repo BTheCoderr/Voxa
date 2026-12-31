@@ -10,6 +10,7 @@ import type { ChatCoachCorrection } from '@/lib/ai/providers/types';
 import { directionStyle } from '@/lib/text/direction';
 import { highlightChange } from '@/lib/practice/phraseDiff';
 import type { PhrasePlayback } from '@/lib/tts/usePhrasePlayback';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   correction: ChatCoachCorrection;
@@ -25,9 +26,7 @@ export function PhraseCard({ correction, playback, tools }: Props) {
     <View style={styles.wrap}>
       {original ? (
         <>
-          <VoxaText variant="caption" style={styles.label}>
-            You said
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.label}>{t('You said')}</VoxaText>
           <GlassPanel style={styles.phrase}>
             <VoxaText variant="lead">{original}</VoxaText>
           </GlassPanel>
@@ -36,16 +35,14 @@ export function PhraseCard({ correction, playback, tools }: Props) {
 
       {improved ? (
         <>
-          <VoxaText variant="caption" style={styles.label}>
-            Try saying
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.label}>{t('Try saying')}</VoxaText>
           <GlassPanel tone="lavender" style={styles.phrase}>
             <VoxaText variant="lead" style={[styles.improved, directionStyle(improved)]}>
               {highlightChange(original ?? '', improved).map((segment, index) => (
                 <VoxaText
                   key={index}
                   variant="lead"
-                  style={[styles.improved, segment.changed && styles.changed]}>
+                  style={[styles.improved, segment.changed && styles.changed, directionStyle(improved)]}>
                   {segment.text}
                 </VoxaText>
               ))}

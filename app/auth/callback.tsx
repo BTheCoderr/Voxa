@@ -13,6 +13,7 @@ import { trackEvent } from '@/lib/analytics/track';
 import { completeSessionFromUrl } from '@/lib/auth/completeSessionFromUrl';
 import { parseAuthParamsFromUrl } from '@/lib/auth/parseAuthUrl';
 import { env } from '@/lib/env';
+import { t } from '@/lib/i18n/core';
 
 type Phase = 'working' | 'redirecting' | 'error';
 
@@ -123,17 +124,17 @@ export default function AuthCallbackScreen() {
 
   const headline =
     phase === 'error'
-      ? 'Couldn’t complete sign-in'
+      ? t('Couldn’t complete sign-in')
       : phase === 'redirecting'
-        ? 'You’re in'
-        : 'Signing you in…';
+        ? t('You’re in')
+        : t('Signing you in…');
 
   const subline =
     phase === 'error'
-      ? (message ?? 'Something went wrong.')
+      ? (message ?? t('Something went wrong.'))
       : phase === 'redirecting'
-        ? 'Redirecting back to Voxa…'
-        : 'Securely connecting your account.';
+        ? t('Redirecting back to Voxa…')
+        : t('Securely connecting your account.');
 
   return (
     <GradientBackground>
@@ -159,11 +160,11 @@ export default function AuthCallbackScreen() {
         {phase === 'error' ? (
           <View style={styles.actions}>
             <VoxaButton
-              title="Back to sign in"
+              title={t('Back to sign in')}
               onPress={() => router.replace('/(auth)/sign-in')}
               containerStyle={styles.btn}
             />
-            <VoxaButton variant="ghost" title="Home" onPress={() => router.replace('/')} containerStyle={styles.btn} />
+            <VoxaButton variant="ghost" title={t('Home')} onPress={() => router.replace('/')} containerStyle={styles.btn} />
           </View>
         ) : null}
 

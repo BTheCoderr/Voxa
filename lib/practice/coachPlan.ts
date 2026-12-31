@@ -4,6 +4,7 @@ import { getScenario } from '@/constants/scenarios';
 import type { SessionCoachReview } from '@/lib/ai/providers/types';
 import type { LearnerCoachMemory } from '@/lib/progress/coachMemory';
 import { coachSkillLabel } from '@/lib/progress/coachSkills';
+import { t } from '../i18n/core.ts';
 
 const KEY = '@voxa/coach-plan/v1';
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -19,7 +20,7 @@ export type PersonalizedMission = {
 export async function savePersonalizedMission(review: SessionCoachReview): Promise<PersonalizedMission> {
   const mission: PersonalizedMission = {
     scenarioId: review.suggestedScenarioId,
-    title: review.headline || 'Your next mission',
+    title: review.headline || t('Your next mission'),
     instruction: review.nextMission,
     focus: review.focus,
     createdAt: new Date().toISOString(),
@@ -50,7 +51,7 @@ export async function loadPersonalizedMission(): Promise<PersonalizedMission | n
 
     return {
       scenarioId: parsed.scenarioId,
-      title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title : 'Your next mission',
+      title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title : t('Your next mission'),
       instruction: parsed.instruction,
       focus: parsed.focus,
       createdAt,
@@ -75,8 +76,11 @@ export function buildMissionFromCoachMemory(
     const focusLabel = coachSkillLabel(memory.primaryFocus);
     return {
       scenarioId: primaryScenario.id,
-      title: `Build ${focusLabel.toLowerCase()}`,
-      instruction: `This is the most repeated focus across your last ${memory.sessionsAnalyzed} coached sessions. Practice it in ${primaryScenario.title.toLowerCase()} and keep the conversation moving.`,
+      title: t('Build {skill}', { skill: focusLabel.toLowerCase() }),
+      instruction: t(
+        'This is the most repeated focus across your last {count} coached sessions. Practice it in “{scenario}” and keep the conversation moving.',
+        { count: memory.sessionsAnalyzed, scenario: t(primaryScenario.title) },
+      ),
       focus: focusLabel,
       createdAt: new Date().toISOString(),
     };

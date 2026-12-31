@@ -8,6 +8,7 @@ import type { LaunchLanguage } from '@/constants/scenarios';
 import { palette, radii, spacing } from '@/constants/theme';
 import { AVAILABLE_LANGUAGES } from '@/lib/languages/available';
 import { launchLanguageLabel } from '@/lib/learningPath/display';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   value: LaunchLanguage;
@@ -22,8 +23,8 @@ export function LanguagePathPicker({ value, onChange }: Props) {
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Learning path, ${label}`}
-        accessibilityHint="Opens the language list"
+        accessibilityLabel={t('Learning path, {label}', { label })}
+        accessibilityHint={t('Opens the language list')}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [styles.picker, pressed && styles.pressed]}>
         <VoxaText variant="body" style={styles.label}>
@@ -33,8 +34,8 @@ export function LanguagePathPicker({ value, onChange }: Props) {
       </Pressable>
       <ChoiceSheet
         visible={open}
-        title="Learning path"
-        choices={AVAILABLE_LANGUAGES}
+        title={t('Learning path')}
+        choices={AVAILABLE_LANGUAGES.map(({ hint, id, label }) => ({ id, label: t(label), hint: t(hint) }))}
         value={value}
         onSelect={onChange}
         onClose={() => setOpen(false)}
