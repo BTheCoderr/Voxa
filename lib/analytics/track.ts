@@ -19,7 +19,7 @@ export function reportCrash(error: Error): void {
     const client = getAnalyticsPosthog();
     if (!client) return;
     client.captureException(error, { source: 'error_boundary' });
-    client.capture('app_error_boundary', { message: error.message, name: error.name });
+    client.capture('app_error_boundary', { name: error.name });
     void client.flush().catch(() => undefined);
   } catch {
     /* ignore analytics failures */

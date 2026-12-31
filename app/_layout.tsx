@@ -11,6 +11,8 @@ import { reportCrash } from '@/lib/analytics/track';
 import { AuthProvider, useAuth } from '@/lib/auth/AuthContext';
 import { configureRevenueCat } from '@/lib/purchases/revenuecat';
 import { refreshReminders, startReminders } from '@/lib/reminders/reminders';
+import { noteOpening, noteReady, reportStartupProblem, trackRetention } from '@/lib/startup/diagnostics';
+import { runStartupTasks } from '@/lib/startup/tasks';
 
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
@@ -44,7 +46,7 @@ export const unstable_settings = {
   anchor: 'index',
 };
 
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 /** `dark` must match the system, or native headers resolve the adaptive colors as light. */
 function navigationTheme(dark: boolean) {
@@ -65,8 +67,17 @@ function navigationTheme(dark: boolean) {
 
 export default function RootLayout() {
   useEffect(() => {
-    configureRevenueCat();
-    const stopReminders = startReminders();
+    let stopReminders = () => undefined as void;
+    // None of these is needed to open the app.
+    runStartupTasks(
+      [
+        { name: 'diagnostics', run: noteOpening },
+        { name: 'purchases', run: configureRevenueCat },
+        { name: 'reminders', run: () => void (stopReminders = startReminders()) },
+        { name: 'retention', run: trackRetention },
+      ],
+      reportStartupProblem,
+    );
     const visits = AppState.addEventListener('change', (state) => {
       if (state === 'active') void refreshReminders();
     });
@@ -89,7 +100,7 @@ export default function RootLayout() {
 
 function RootStack() {
   const scheme = useColorScheme();
-  const { initialized } = useAuth();
+  const { initialized, reconnecting, user } = useAuth();
 
   const stack = useMemo(
     () => (
@@ -110,8 +121,9 @@ function RootStack() {
 
   useEffect(() => {
     if (!initialized) return;
-    void SplashScreen.hideAsync();
-  }, [initialized]);
+    void SplashScreen.hideAsync().catch(() => undefined);
+    noteReady(user ? 'signed_in' : reconnecting ? 'reconnecting' : 'signed_out');
+  }, [initialized, reconnecting, user]);
 
   if (!initialized) {
     return null;

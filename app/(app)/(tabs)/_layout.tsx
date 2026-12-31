@@ -9,9 +9,9 @@ import { palette, radii } from '@/constants/theme';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 function tabIcon(name: IconName, activeName: IconName) {
-  return ({ color, focused }: { color: ColorValue; focused: boolean }) => (
-    <Ionicons name={focused ? activeName : name} size={24} color={color as string} />
-  );
+  return function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
+    return <Ionicons name={focused ? activeName : name} size={24} color={color as string} />;
+  };
 }
 
 export default function AppTabsLayout() {

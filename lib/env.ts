@@ -1,6 +1,8 @@
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? '';
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? '';
 
+const SUPABASE_URL_OK = /^https?:\/\/[^\s/]+/.test(SUPABASE_URL);
+
 function edgeFunctionUrl(slug: string, override?: string): string {
   const explicit = override?.trim();
   if (explicit) return explicit;
@@ -33,9 +35,10 @@ function parseAiMode(raw: string): AiMode {
 }
 
 export const env = {
-  supabaseUrl: SUPABASE_URL,
+  supabaseUrl: SUPABASE_URL_OK ? SUPABASE_URL : '',
   supabaseAnonKey: SUPABASE_ANON_KEY,
-  supabaseConfigured: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY),
+  /** A broken address counts as missing: the client would refuse it and stop the app from opening. */
+  supabaseConfigured: Boolean(SUPABASE_URL_OK && SUPABASE_ANON_KEY),
   /** `text` = Groq/Gemini via Edge Function. `voice` = OpenAI Realtime. */
   aiMode: parseAiMode(AI_MODE_RAW),
   aiChatCoachUrl: AI_CHAT_COACH_URL,

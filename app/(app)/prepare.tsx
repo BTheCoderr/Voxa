@@ -50,9 +50,9 @@ export default function PrepareScreen() {
 const save = (change: Partial<PrepPlan>) => planStore.update((plan) => plan && { ...plan, ...change });
 
 function ChooseSituation() {
-  const choose = (situation: SituationId) => {
-    trackEvent('preparation_started', { situation });
-    void planStore.update(() => ({ ...EMPTY_PLAN, situation }));
+  const choose = (id: SituationId) => {
+    trackEvent('preparation_started', { situation: id });
+    void planStore.update(() => ({ ...EMPTY_PLAN, situation: id }));
   };
   return (
     <ScrollScreen title="Practice what’s coming" intro="What do you want to be ready for?">
@@ -305,6 +305,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   chip: {
+    maxWidth: '100%',
     minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: spacing.md,

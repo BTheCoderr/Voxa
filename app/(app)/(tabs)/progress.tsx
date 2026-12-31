@@ -68,7 +68,7 @@ import type { UserLevel } from '@/lib/realtime/types';
 
 export default function ProgressScreen() {
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
+  const userId = useAuth().user?.id;
   const { progress, progressHydrated } = useProgress();
   const [coachMemory, setCoachMemory] = useState<LearnerCoachMemory | null>(null);
   const [correctionMastery, setCorrectionMastery] =
@@ -88,7 +88,7 @@ export default function ProgressScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      if (!user) {
+      if (!userId) {
         setPracticeWeek(null);
         setRecentSessions([]);
         return;
@@ -100,9 +100,9 @@ export default function ProgressScreen() {
           const lastStart = new Date(start);
           lastStart.setDate(lastStart.getDate() - 7);
           const [times, lastTimes, history] = await Promise.all([
-            getCompletedSessionTimes(supabase, user.id, start.toISOString(), end.toISOString()),
-            getCompletedSessionTimes(supabase, user.id, lastStart.toISOString(), start.toISOString()),
-            getConversationHistory(supabase, user.id, 12),
+            getCompletedSessionTimes(supabase, userId, start.toISOString(), end.toISOString()),
+            getCompletedSessionTimes(supabase, userId, lastStart.toISOString(), start.toISOString()),
+            getConversationHistory(supabase, userId, 12),
           ]);
           if (!active) return;
           setPracticeWeek(buildPracticeWeek(times, start));
@@ -116,7 +116,7 @@ export default function ProgressScreen() {
       return () => {
         active = false;
       };
-    }, [user?.id]),
+    }, [userId]),
   );
 
   useFocusEffect(
@@ -124,7 +124,7 @@ export default function ProgressScreen() {
       let active = true;
 
       void (async () => {
-        if (!user) {
+        if (!userId) {
           if (active) {
             setCoachMemory(null);
             setCorrectionMastery(null);
@@ -143,30 +143,30 @@ export default function ProgressScreen() {
           const [rows, masteryData, loadedWeeklyPlan, loadedAdaptiveData, loadedTrendData] = await Promise.all([
             getRecentReviewedConversations(
               supabase,
-              user.id,
+              userId,
               learningPath,
               10,
             ),
             getCorrectionMasteryData(
               supabase,
-              user.id,
+              userId,
               learningPath,
               30,
             ),
             loadWeeklyCoachPlan(
               supabase,
-              user.id,
+              userId,
               learningPath,
             ),
             getAdaptiveDifficultyData(
               supabase,
-              user.id,
+              userId,
               learningPath,
               8,
             ),
             getProgressTrendData(
               supabase,
-              user.id,
+              userId,
               learningPath,
               10,
             ),
@@ -198,7 +198,7 @@ export default function ProgressScreen() {
       return () => {
         active = false;
       };
-    }, [user?.id]),
+    }, [userId]),
   );
 
   if (!progressHydrated) {
@@ -223,7 +223,7 @@ export default function ProgressScreen() {
           Your progress
         </VoxaText>
 
-        {user && practiceWeek ? (
+        {userId && practiceWeek ? (
           <>
             <VoxaText variant="lead" style={styles.weekTitle}>
               This week
@@ -238,7 +238,7 @@ export default function ProgressScreen() {
           </>
         ) : null}
 
-        {user && recentSessions.length > 0 ? (
+        {userId && recentSessions.length > 0 ? (
           <View style={styles.recent}>
             <VoxaText variant="title">Recent practice</VoxaText>
             {recentSessions.map((session) => (
@@ -319,7 +319,7 @@ export default function ProgressScreen() {
           </GlassPanel>
         </View>
 
-        {user && progressTrends ? (
+        {userId && progressTrends ? (
           <>
             <VoxaText variant="lead" style={styles.sectionTitle}>
               Progress trends
@@ -331,7 +331,7 @@ export default function ProgressScreen() {
           </>
         ) : null}
 
-        {user && difficultyRecommendation ? (
+        {userId && difficultyRecommendation ? (
           <>
             <VoxaText variant="lead" style={styles.sectionTitle}>
               Practice difficulty
@@ -353,7 +353,7 @@ export default function ProgressScreen() {
           </>
         ) : null}
 
-        {user && weeklyPlan ? (
+        {userId && weeklyPlan ? (
           <>
             <VoxaText variant="lead" style={styles.sectionTitle}>
               Your weekly plan
@@ -378,7 +378,7 @@ export default function ProgressScreen() {
           </>
         ) : null}
 
-        {user && coachMemory ? (
+        {userId && coachMemory ? (
           <>
             <VoxaText variant="lead" style={styles.sectionTitle}>
               Your coaching pattern
@@ -393,7 +393,7 @@ export default function ProgressScreen() {
           </>
         ) : null}
 
-        {user && correctionMastery ? (
+        {userId && correctionMastery ? (
           <>
             <VoxaText variant="lead" style={styles.sectionTitle}>
               Things you’re mastering
@@ -429,7 +429,7 @@ export default function ProgressScreen() {
           />
         </GlassPanel>
 
-        {!user ? (
+        {!userId ? (
           <GlassPanel style={styles.syncCard}>
             <VoxaText variant="lead" style={styles.syncTitle}>
               Keep this progress across devices

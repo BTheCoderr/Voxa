@@ -125,7 +125,7 @@ function EventPage({ event }: { event: PracticeEvent }) {
           <VoxaText variant="caption">
             {signedIn
               ? 'These are regular practices, so they count toward your plan.'
-              : 'You need an account to practice with the coach. Your first practice is free, and Voxa Plus covers the rest.'}
+              : 'You need an account to practice with the coach. It comes with free practice, and Voxa Plus gives you more.'}
           </VoxaText>
         </>
       ) : (

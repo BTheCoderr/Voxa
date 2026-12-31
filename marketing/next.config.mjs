@@ -11,6 +11,8 @@ const nextConfig = {
   output: 'export',
   images: { unoptimized: true },
   trailingSlash: true,
+  // The event pages read constants/events.ts, the same list the app uses.
+  experimental: { externalDir: true },
 };
 
 export default nextConfig;

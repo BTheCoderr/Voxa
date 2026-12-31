@@ -113,9 +113,10 @@ function ConversationSessionActive({
   const [sessionReviewCorrection, setSessionReviewCorrection] = useState<ChatCoachCorrection | null>(null);
 
   useEffect(() => {
+    const timers = messageTimersRef.current;
     return () => {
-      for (const t of messageTimersRef.current.values()) clearTimeout(t);
-      messageTimersRef.current.clear();
+      for (const t of timers.values()) clearTimeout(t);
+      timers.clear();
     };
   }, []);
 

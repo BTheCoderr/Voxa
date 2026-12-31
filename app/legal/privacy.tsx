@@ -27,8 +27,9 @@ export default function PrivacyScreen() {
         <VoxaText variant="body" style={styles.p}>
           Voxa stores your email address, practice messages, corrections, recaps, lessons and
           progress with Supabase, so they are there when you sign in. If you use Google to sign in,
-          Google also sends your name and a link to your profile picture. This version of Voxa does not record your voice. If you
-          dictate, your keyboard turns speech into text.
+          Google also sends your name and a link to your profile picture. Saved phrases, coach settings
+          and what you’re preparing for stay on your phone. When you speak a line, your phone turns it into text. Voxa
+          never receives or keeps a recording.
         </VoxaText>
 
         <VoxaText variant="lead" style={styles.h2}>
@@ -36,7 +37,9 @@ export default function PrivacyScreen() {
         </VoxaText>
         <VoxaText variant="body" style={styles.p}>
           Voxa asks for your permission before it sends practice to an AI company. Groq or
-          Google (Gemini) receive your messages, scenario, level and goal. ElevenLabs receives
+          Google (Gemini) receive your messages, scenario, level and goal, and what you wrote
+          about a conversation you’re preparing for. They also get a short note on what you’re working on, with phrases you
+          saved, unless you turn that off in Coach settings. ElevenLabs receives
           the text you ask to hear. Voxa doesn’t add your name or email. You can withdraw
           permission at any time in Profile → Share practice with AI.
         </VoxaText>

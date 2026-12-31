@@ -2,7 +2,7 @@
   "expo": {
     "name": "Voxa",
     "slug": "voxa",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "voxa",
@@ -10,10 +10,10 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.baheemferrell.voxa",
-      "buildNumber": "4",
+      "buildNumber": "9",
       "usesAppleSignIn": true,
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "Voxa needs microphone access to send your voice to your realtime AI practice session. Audio is used for speaking feedback only during a session you start.",
+        "NSMicrophoneUsageDescription": "Voxa listens while you say a line, so you can practice by speaking. Your phone turns it into text, and the recording is never saved.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -48,6 +48,13 @@
         }
       ],
       "expo-asset",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Voxa listens while you say a line, so you can practice by speaking. Your phone turns it into text, and the recording is never saved.",
+          "speechRecognitionPermission": "Voxa uses your phone’s speech recognition to write down what you say. You can change the text before you send it."
+        }
+      ],
       [
         "expo-notifications",
         {

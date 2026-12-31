@@ -74,7 +74,7 @@ import { useCoachNotes } from '@/lib/practice/useCoachNotes';
 import type { UnfinishedPractice } from '@/lib/practice/unfinishedPractice';
 import { clearUnfinished, loadUnfinished, saveUnfinished } from '@/lib/practice/unfinishedStorage';
 import { claimAfterPracticePaywall } from '@/lib/purchases/afterPractice';
-import { hasUsedFreePractice, markFreePracticeUsed } from '@/lib/purchases/freePractice';
+import { hasUsedFreePractice, markFreePracticeUsed, useFreePracticeKind } from '@/lib/purchases/freePractice';
 import { FREE_PRACTICE } from '@/lib/purchases/plans';
 import { usePaywall, usePlus } from '@/lib/purchases/revenuecat';
 import { practiceLevelDescription, practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
@@ -216,9 +216,10 @@ function TextSessionActive({
   const plus = usePlus();
   const paywall = usePaywall();
   const [freeUsed, setFreeUsed] = useState(false);
+  const freeKind = useFreePracticeKind(accessToken);
   useEffect(() => {
-    void hasUsedFreePractice(userId).then(setFreeUsed);
-  }, [userId]);
+    void hasUsedFreePractice(userId, freeKind).then(setFreeUsed);
+  }, [freeKind, userId]);
   const [sessionSummary, setSessionSummary] = useState<string | null>(null);
   const [sessionReview, setSessionReview] = useState<SessionCoachReview | null>(null);
   const [sessionReviewCorrection, setSessionReviewCorrection] = useState<ChatCoachCorrection | null>(null);
@@ -824,7 +825,9 @@ function TextSessionActive({
                       <>
                         {paywall && !plus ? (
                           <VoxaText variant="body" style={styles.gap}>
-                            Your first practice is free. More practice needs Voxa Plus.
+                            {freeKind === 'daily'
+                              ? 'You get one free practice a day. Voxa Plus gives you more.'
+                              : 'Your first practice is free. More practice needs Voxa Plus.'}
                           </VoxaText>
                         ) : null}
                         {unfinished ? (

@@ -38,8 +38,9 @@ export default function PrivacyPage() {
           ]}
         />
         <p>
-          If you dictate with your phone’s keyboard, the keyboard’s maker turns your speech into text. This version of
-          Voxa does not record your voice.
+          When you tap the microphone in Voxa, your phone itself turns your speech into text. Voxa never receives or keeps
+          a recording. If you dictate with your phone’s keyboard instead, the keyboard’s maker does this. Saved phrases,
+          coach settings and what you are preparing for stay on your phone until you use them in a practice.
         </p>
       </LegalSection>
 
@@ -60,7 +61,7 @@ export default function PrivacyPage() {
           items={[
             {
               name: 'Groq or Google (Gemini)',
-              body: 'your messages, scenario, level and goal, to write replies, corrections and recaps.',
+              body: 'your messages, scenario, level and goal, what you wrote about a conversation you are preparing for, and a short note on what you are working on, with phrases you saved. They use it to write replies, corrections and recaps. You can turn the note off in Coach settings.',
             },
             { name: 'ElevenLabs', body: 'the text of a reply or phrase you ask to hear, to read it aloud.' },
           ]}

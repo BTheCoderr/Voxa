@@ -192,7 +192,6 @@ export default function SignInScreen() {
 
     const redirectTo = getAuthMagicLinkRedirectUrl();
     if (__DEV__) {
-      // eslint-disable-next-line no-console
       console.log('[auth] signInWithOtp emailRedirectTo →', redirectTo);
     }
 

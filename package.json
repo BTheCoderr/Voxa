@@ -1,15 +1,18 @@
 {
   "name": "voxa",
   "main": "expo-router/entry",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
     "check:config": "node scripts/check-mobile-config.mjs",
-    "test": "node --experimental-strip-types --test 'tests/**/*.test.mjs'"
+    "test": "node --experimental-strip-types --test 'tests/**/*.test.mjs'",
+    "test:navigation": "node --experimental-strip-types scripts/smoke-navigation.mjs",
+    "release:check": "node scripts/release-check.mjs"
   },
   "dependencies": {
     "@edkimmel/expo-audio-stream": "^0.4.2",
@@ -48,6 +51,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "axe-core": "^4.14.1",
     "eslint": "^9.39.5",
     "eslint-config-expo": "^58.0.4",
     "react-test-renderer": "19.3.0",

@@ -11,6 +11,8 @@ import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { brand, plumPalette, radii, spacing } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics/track';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { useFreePracticeKind } from '@/lib/purchases/freePractice';
 import { describeMembership, formatPlanDate, PLUS_DAILY } from '@/lib/purchases/plans';
 import {
   buyPlan,
@@ -50,6 +52,9 @@ export default function PlusScreen() {
   const plus = usePlus();
   const membership = useMembership();
   const paywall = usePaywall();
+  const { session } = useAuth();
+  const freeKind = useFreePracticeKind(session?.access_token);
+  const [openedAt] = useState(() => Date.now());
   const [chosen, setChosen] = useState<string | null>(null);
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -112,7 +117,10 @@ export default function PlusScreen() {
           </View>
         ))}
         {plus ? null : (
-          <VoxaText variant="body">Your first practice, guided lessons and history are free.</VoxaText>
+          <VoxaText variant="body">
+            Free for everyone: {freeKind === 'daily' ? 'one practice a day' : 'your first practice'}, guided lessons, saved
+            phrases and your history.
+          </VoxaText>
         )}
 
         {plus ? null : paywall === undefined ? (
@@ -160,7 +168,7 @@ export default function PlusScreen() {
             {selected?.trialDays ? (
               <VoxaText variant="body">
                 You pay nothing today. If you start now, the trial ends on{' '}
-                {formatPlanDate(new Date(Date.now() + selected.trialDays * DAY_MS))}.
+                {formatPlanDate(new Date(openedAt + selected.trialDays * DAY_MS))}.
                 {remindersSupported && selected.trialDays > 2
                   ? ' You can ask Voxa to remind you two days before.'
                   : ''}

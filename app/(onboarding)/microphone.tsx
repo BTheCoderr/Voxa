@@ -25,7 +25,7 @@ const COPY = isVoicePracticeMode()
       icon: 'chatbubbles-outline',
       title: 'How practice works',
       body: 'Type or dictate your side of the conversation. Your coach replies, shows you a better way to say it, and can read it aloud.',
-      note: 'Voxa asks before it shares your practice with an AI company, and it doesn’t record your voice.',
+      note: 'Voxa asks before it shares your practice with an AI company, and it never keeps a recording of your voice.',
     } as const;
 
 export default function MicrophoneScreen() {

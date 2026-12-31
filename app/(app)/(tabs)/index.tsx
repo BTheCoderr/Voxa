@@ -80,7 +80,7 @@ export default function PracticeHomeScreen() {
   const [recent, setRecent] = useState<RecentPractice>({});
   const plan = usePrepPlan();
   const { phrases } = usePhrasebook();
-  const { user } = useAuth();
+  const userId = useAuth().user?.id;
   const { progress, progressHydrated, refresh } = useProgress();
 
   useFocusEffect(
@@ -96,7 +96,7 @@ export default function PracticeHomeScreen() {
         let resolvedPlan = localPlan;
 
         setRecent(await loadRecent());
-        const saved = user && getAiPracticeMode() === 'text' ? await loadUnfinished(user.id) : null;
+        const saved = userId && getAiPracticeMode() === 'text' ? await loadUnfinished(userId) : null;
         const savedScenario = saved ? getScenario(saved.scenarioId as ScenarioId) : undefined;
         setUnfinished(
           savedScenario && saved?.learningPath === toApiLearningPath(selectedLanguage)
@@ -104,19 +104,19 @@ export default function PracticeHomeScreen() {
             : null,
         );
 
-        if (user) {
+        if (userId) {
           try {
             const learningPath = toApiLearningPath(selectedLanguage);
             const [rows, loadedWeeklyPlan] = await Promise.all([
               getRecentReviewedConversations(
                 supabase,
-                user.id,
+                userId,
                 learningPath,
                 10,
               ),
               loadWeeklyCoachPlan(
                 supabase,
-                user.id,
+                userId,
                 learningPath,
               ),
             ]);
@@ -147,7 +147,7 @@ export default function PracticeHomeScreen() {
         setPersonalizedMission(resolvedPlan);
         await refresh();
       })();
-    }, [refresh, user?.id]),
+    }, [refresh, userId]),
   );
 
   const onLanguageChange = useCallback(async (lang: LaunchLanguage) => {
@@ -160,7 +160,7 @@ export default function PracticeHomeScreen() {
     setLessonPath({ level: lessonLevel, completedIds });
     trackEvent('learning_path_selected', { language: lang });
 
-    if (!user) {
+    if (!userId) {
       setWeeklyPlan(null);
       return;
     }
@@ -168,8 +168,8 @@ export default function PracticeHomeScreen() {
     try {
       const learningPath = toApiLearningPath(lang);
       const [plan, rows] = await Promise.all([
-        loadWeeklyCoachPlan(supabase, user.id, learningPath),
-        getRecentReviewedConversations(supabase, user.id, learningPath, 1),
+        loadWeeklyCoachPlan(supabase, userId, learningPath),
+        getRecentReviewedConversations(supabase, userId, learningPath, 1),
       ]);
       setWeeklyPlan(plan);
       setLastSession(rows[0] ? { id: rows[0].id, title: rows[0].scenario_title } : null);
@@ -178,7 +178,7 @@ export default function PracticeHomeScreen() {
       setWeeklyPlan(null);
       setLastSession(null);
     }
-  }, [user?.id]);
+  }, [userId]);
 
   const effectiveLanguage = language ?? DEFAULT_LAUNCH_LANGUAGE;
 
@@ -392,7 +392,7 @@ export default function PracticeHomeScreen() {
           </View>
         ) : null}
 
-        {user && weeklyPlan ? (
+        {userId && weeklyPlan ? (
           <View style={styles.section}>
             <WeeklyCoachPlanCard
               plan={weeklyPlan}

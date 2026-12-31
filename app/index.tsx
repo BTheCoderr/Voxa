@@ -8,17 +8,22 @@ import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { getOnboardingComplete } from '@/lib/onboarding/storage';
+import { reportStartupProblem } from '@/lib/startup/diagnostics';
+import { withFallback } from '@/lib/startup/tasks';
+
+const ONBOARDING_TIMEOUT_MS = 3_000;
 
 export default function Index() {
-  const { initialized } = useAuth();
+  const { initialized, user } = useAuth();
   const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!initialized) return;
-    void (async () => {
-      setOnboardingComplete(await getOnboardingComplete());
-    })();
-  }, [initialized]);
+    // Someone who is signed in has been here before, so a slow phone doesn't send them through it again.
+    void withFallback(getOnboardingComplete(), Boolean(user), ONBOARDING_TIMEOUT_MS, () =>
+      reportStartupProblem('onboarding'),
+    ).then(setOnboardingComplete);
+  }, [initialized, user]);
 
   if (!initialized || onboardingComplete === null) {
     return (

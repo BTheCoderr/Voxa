@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { VoiceWave } from '@/components/ui/VoiceWave';

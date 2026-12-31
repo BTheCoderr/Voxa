@@ -4,17 +4,23 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
+import { ChoiceSheet } from '@/components/ui/ChoiceSheet';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
+import { SettingRow } from '@/components/ui/SettingRow';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
+import type { LanguageCode } from '@/constants/languages';
 import type { LaunchLanguage } from '@/constants/scenarios';
 import { palette, radii, spacing } from '@/constants/theme';
-import { AVAILABLE_LANGUAGES } from '@/lib/languages/available';
+import { AVAILABLE_COACHING_LANGUAGES, AVAILABLE_LANGUAGES } from '@/lib/languages/available';
+import { setCoachingPreferences, useCoachingPreferences } from '@/lib/preferences/coaching';
 import { setPreferredLanguage } from '@/lib/preferences/storage';
 
 export default function LanguageScreen() {
   const insets = useSafeAreaInsets();
+  const { coachingLanguage } = useCoachingPreferences();
+  const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<LaunchLanguage | null>(null);
 
   return (
@@ -52,6 +58,25 @@ export default function LanguageScreen() {
             );
           })}
         </View>
+
+        {AVAILABLE_COACHING_LANGUAGES.length > 1 ? (
+          <>
+            <SettingRow
+              icon="language-outline"
+              label="Explain things in"
+              value={AVAILABLE_COACHING_LANGUAGES.find(({ code }) => code === coachingLanguage)?.label}
+              onPress={() => setOpen(true)}
+            />
+            <ChoiceSheet<LanguageCode>
+              visible={open}
+              title="Your strongest language"
+              choices={AVAILABLE_COACHING_LANGUAGES.map(({ code, label }) => ({ id: code, label }))}
+              value={coachingLanguage}
+              onSelect={(code) => void setCoachingPreferences({ coachingLanguage: code })}
+              onClose={() => setOpen(false)}
+            />
+          </>
+        ) : null}
 
         <VoxaButton
           title="Continue"

@@ -21,7 +21,7 @@ const AI_COMPANIES = [
     detail:
       isVoicePracticeMode()
       ? 'What you type, the transcript of a voice session, and your scenario, level and goal. They write replies, corrections and recaps.'
-      : 'What you type or dictate, and your scenario, level and goal. They write replies, corrections and recaps.',
+      : 'What you type or say to your phone, your scenario, level and goal, and a short note on what you’re working on, with phrases you saved. They write replies, corrections and recaps. You can turn the note off in Coach settings.',
   },
   ...(isVoicePracticeMode()
     ? [

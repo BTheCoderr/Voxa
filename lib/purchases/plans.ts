@@ -8,6 +8,20 @@ export const FREE_PRACTICE = { coachReplies: 12, minLines: 3, voicePlays: 15 } a
 /** Shown on the Plus screen. */
 export const PLUS_DAILY = { coachReplies: 60, voicePlays: 40 } as const;
 
+/** `daily` is an allowance the server can switch on instead. It is off until its costs are reviewed. */
+export type FreePracticeKind = 'once' | 'daily';
+
+/** `mark` is `<user>@<day>`. Marks from before the daily allowance hold only the user. */
+export function isFreePracticeMarkCurrent(
+  mark: string | null,
+  userId: string,
+  kind: FreePracticeKind,
+  today: string,
+): boolean {
+  const [owner, day] = mark?.split('@') ?? [];
+  return owner === userId && (kind === 'once' || day === today);
+}
+
 /** The parts of a RevenueCat package this file needs. */
 export type PlanPackage = {
   identifier: string;
