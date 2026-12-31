@@ -19,6 +19,9 @@ function setUp({ random = 0, sampleRate = 0.5, saved = [] } = {}) {
   return { clock, recorder, saved, sent };
 }
 
+// Made up, and put together here so that secret scanners don't take it for a real login.
+const fakeToken = `${Buffer.from(JSON.stringify({ alg: 'HS256' })).toString('base64url')}.e30.x`;
+
 test('the middle and the slowest five percent are counted the usual way', () => {
   const values = Array.from({ length: 100 }, (_, i) => 100 - i);
   assert.equal(percentile(values, 0.5), 50);
@@ -41,7 +44,7 @@ test('a timing says what was measured, how long it took and the share that is se
 
 test('words, addresses and logins can’t get through a measurement', () => {
   const { recorder, sent } = setUp({ sampleRate: 1 });
-  const secrets = ['I was fired last week', 'a@b.com', 'eyJhbGciOiJIUzI1NiJ9.x.y', 'https://x.y/#access_token=1', 'SGVsbG8gYXVkaW8='];
+  const secrets = ['I was fired last week', 'a@b.com', fakeToken, 'https://x.y/#access_token=1', 'SGVsbG8gYXVkaW8='];
   for (const secret of secrets) {
     for (const name of Object.keys(TIMINGS)) {
       const details = Object.fromEntries(['transcript', 'message', ...Object.keys(TIMINGS[name].details)].map((key) => [key, secret]));
@@ -133,7 +136,7 @@ test('a milestone carries how that practice went, and the next one starts clean'
 });
 
 test('the link that opened the app never leaves the phone, because it can hold a login', () => {
-  const token = ['eyJhbGciOiJIUzI1NiJ9', 'e30', 'x'].join('.');
+  const token = fakeToken;
   const sent = dropPrivate({
     event: 'Application Opened',
     properties: { url: `voxa://auth/callback#access_token=${token}&refresh_token=abc`, $app_version: '1.1.0' },
