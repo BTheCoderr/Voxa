@@ -62,7 +62,7 @@ export default function LessonDetailScreen() {
   // Lessons are written in English, French and Arabic. Anything else is explained in English.
   const explain = (text: string) =>
     translate(hasTranslation(coaching.coachingLanguage as InterfaceLanguage, text) ? (coaching.coachingLanguage as InterfaceLanguage) : 'en', text);
-  const tools: PhraseTools = { path: language, locale: track?.speechLocale ?? null, pauseSeconds: coaching.listenPause };
+  const tools: PhraseTools = { path: toApiLearningPath(language), locale: track?.speechLocale ?? null, pauseSeconds: coaching.listenPause };
   // New readers need the short vowels. Later they are a choice, as in most Arabic text.
   const showMarks = coaching.vowelMarks || found?.level === 'beginner';
 

@@ -33,7 +33,7 @@ All of them are **off** and **unverified**. Each needs its own switch as well as
 | French (France) | Built | `fr-FR` | ElevenLabs lists it |
 | French (Canada) | Built | `fr-CA` | ElevenLabs lists it |
 | Modern Standard Arabic | Built | `ar-SA` | No separate listing. ElevenLabs names Saudi Arabia and the UAE |
-| Egyptian | Built | `ar-EG` | **Not listed** |
+| Egyptian | Built | `ar-EG`, probably falling back to `ar-SA` | **Not listed** |
 | Levantine | Built | `ar-LB` | **Not listed** |
 | Gulf | Built | `ar-AE` | Closest listing is the UAE |
 | Moroccan Darija | Built | `ar-MA` | **Not listed** |
@@ -41,7 +41,9 @@ All of them are **off** and **unverified**. Each needs its own switch as well as
 - Voice source: [ElevenLabs models](https://elevenlabs.io/docs/models). The model reads Arabic text without promising an accent, so **don't call a voice Egyptian, Levantine or Moroccan**.
 - Dictation works only on the phone itself, so it depends on what each iPhone has downloaded. When a language isn't there, Voxa says so and typing still works.
 - If a reply uses clear words from another Arabic dialect, the server notices and doesn't label it as the chosen one. That catches obvious mix-ups only.
-- French and Arabic guided lessons exist as drafts. The Arabic ones are Modern Standard Arabic, and the app says so.
+- French and Arabic each have 15 guided lessons, five at each level, written by Claude and not yet read by a fluent person. The Arabic ones are Modern Standard Arabic, and the app says so.
+- The app interface is also in French and Arabic, as a separate setting, and off in production.
+- Why Canadian French and Egyptian Arabic stay off: [VOXA_LANGUAGE_VARIANTS.md](VOXA_LANGUAGE_VARIANTS.md).
 
 ## The AI model
 
@@ -58,7 +60,7 @@ Arabic is clearly weaker on the smaller model, so Arabic uses the larger one fir
 
 For each language and dialect, before its switch goes on:
 
-1. Read the built-in opening lines, suggested replies and lessons. Claude wrote them.
+1. Read the built-in opening lines, suggested replies, lessons and app texts. Claude wrote them. `npm run review:languages -- <folder>` makes the sheets.
 2. Read 20 real coach replies across beginner and advanced, formal and casual.
 3. Check 20 corrections: is each one right, and is the original really wrong?
 4. Check 10 translations, and pinyin, Latin spelling or vowel marks where used.

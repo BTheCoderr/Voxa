@@ -22,7 +22,7 @@ The full list of branches is in [BRANCH_CONSOLIDATION.md](docs/strategy/BRANCH_C
 
 | Check | Result |
 |---|---|
-| Unit tests | 121 of 121 pass |
+| Unit tests | 164 of 164 pass |
 | TypeScript and lint | No errors or warnings |
 | App settings check | Pass: 1.1.0, iOS build number 9 |
 | Server type check (Deno), four functions | Pass |
@@ -30,6 +30,7 @@ The full list of branches is in [BRANCH_CONSOLIDATION.md](docs/strategy/BRANCH_C
 | iOS bundle export | Pass. This is the JavaScript only, not a native build |
 | Web export and website build | Pass |
 | Navigation, new and returning person, every screen | Pass |
+| French and Arabic, 19 screens each plus practice | Pass in a browser. [Report](VOXA_FRENCH_ARABIC_REPORT.md) |
 | Ten event links, cold and while open | Pass in a browser |
 | Large text, accessibility rules | Pass in a browser |
 | Offline phrases, coach down, all services down | Pass |

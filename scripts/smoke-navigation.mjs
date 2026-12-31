@@ -312,6 +312,15 @@ async function noServices() {
   await context.close();
 }
 
+/** A connection that never answers. Home must open with what is on the phone. */
+async function silentServices() {
+  const { context, page, problems } = await open('returning');
+  await context.route(/\/(rest|functions)\/v1\//, () => {});
+  await page.goto(`${BASE}/`);
+  await check('silent services /', page, problems, /coming up/i);
+  await context.close();
+}
+
 const journey = (name, run) => run().catch((error) => fail(`${name}: ${error.message.split('\n').slice(0, 3).join(' ')}`));
 await Promise.all([
   journey('returning person, every screen', () => visitAll('returning')),
@@ -323,6 +332,7 @@ await Promise.all([
   journey('onboarding', onboarding),
   journey('practice', practice),
   journey('no services', noServices),
+  journey('silent services', silentServices),
 ]);
 
 await browser.close();

@@ -74,6 +74,7 @@ if (process.argv.includes('--settings')) {
     run('iOS bundle', 'npx', ['expo', 'export', '--platform', 'ios', '--output-dir', bundle], { CI: '1', EXPO_NO_TELEMETRY: '1' }),
     run('Navigation', 'npm', ['run', '-s', 'test:navigation']),
   ]);
+  await run('French and Arabic', 'npm', ['run', '-s', 'test:languages']);
   fs.rmSync(bundle, { recursive: true, force: true });
 }
 

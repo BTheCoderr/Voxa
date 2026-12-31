@@ -25,6 +25,19 @@ Checked 2026-12-31. The code is ready for review. Everything below needs an iPho
 | 12 | Read 10 to 20 real coach replies with the new instructions. It costs a few cents and needs a yes | Baheem, Claude |
 | 13 | A fluent read of the new Spanish and Mandarin lines, which Claude wrote | A fluent person |
 
+## Before French and Arabic open
+
+Built and switched off. Baheem made both a goal of 1.1.0, so either these are done first, or 1.1.0 goes out with them off and they follow. That choice is Baheem's.
+
+| # | What | Who |
+|---|---|---|
+| 14 | Fluent French and Arabic readers go through the review sheets | Baheem finds them |
+| 15 | Real coach replies and voice clips from a test server, checked by the same people. It costs a few cents and needs a yes | Baheem, Claude |
+| 16 | Section 8 of the iPhone test | Baheem |
+| 17 | The production switches, server first | Baheem |
+
+Details: [VOXA_FRENCH_ARABIC_REPORT.md](VOXA_FRENCH_ARABIC_REPORT.md).
+
 ## On release day, in this order
 
 1. Apply migration `20261231130000_refund_tts_quota.sql`.
@@ -39,7 +52,7 @@ Between steps 2 and 3, new situations, translations and coach styles won't work 
 | What | Until |
 |---|---|
 | Daily free practice | A week of real bills. See the [cost table](VOXA_RELEASE_AUDIT.md) |
-| French, Arabic, dialects and other explanation languages | A fluent review of each. [Roadmap](VOXA_MULTILINGUAL_ROADMAP.md) |
+| Dialects, and explanations in Spanish and Chinese | A fluent review of each. [Roadmap](VOXA_MULTILINGUAL_ROADMAP.md), [Canadian French and Egyptian Arabic](VOXA_LANGUAGE_VARIANTS.md) |
 | Event dates, images and publishing | 1.1.0 is live. [Event registry](VOXA_EVENT_REGISTRY.md) |
 | Event links that also open the website | A decision on the final domain, then a new build |
 | Expo Doctor's last two checks | A computer that can reach Expo's servers: run `npx expo-doctor` |

@@ -1,5 +1,7 @@
 # Roadmap
 
+**What was built since, and what is left:** [RESEARCH_AUDIT.md](RESEARCH_AUDIT.md). The states below are from before 1.1.0.
+
 Each idea is scored 1 to 5 on six things, then weighted to 100: demand 25%, retention 20%, subscriptions 15%, difference 15%, learning 15%, ease and cost 10%. Demand comes from the review counts. The other five are our judgement, so treat a gap of under 5 points as a tie. **Confidence** is about the evidence, not the idea.
 
 | Idea | Demand | Retention | Subs | Different | Learning | Ease | Score | Confidence | Priority |

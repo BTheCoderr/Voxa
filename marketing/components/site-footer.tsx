@@ -29,6 +29,12 @@ export function SiteFooter() {
               <a href={APP_STORE_URL} className="text-textSecondary hover:text-apricot">
                 App Store
               </a>
+              <Link href="/interview-practice/" className="text-textSecondary hover:text-apricot">
+                Interview practice
+              </Link>
+              <Link href="/switching-apps/" className="text-textSecondary hover:text-apricot">
+                Switching apps
+              </Link>
               <a
                 href="https://github.com/BTheCoderr/Voxa"
                 className="text-textSecondary hover:text-apricot"

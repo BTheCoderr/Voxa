@@ -16,6 +16,9 @@ import { trackEvent } from '@/lib/analytics/track';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { getCorrectionMasteryData } from '@/lib/db/conversations';
 import { DEFAULT_LAUNCH_LANGUAGE, launchLanguageLabel } from '@/lib/learningPath/display';
+import { PhraseActions } from '@/components/practice/PhraseActions';
+import { trackFor } from '@/lib/languages/available';
+import { chosenDialect, useCoachingPreferences } from '@/lib/preferences/coaching';
 import { getPreferredLanguage, setPreferredLanguage } from '@/lib/preferences/storage';
 import {
   buildCorrectionMastery,
@@ -297,6 +300,11 @@ function PatternCard({
   pattern: CorrectionMasteryPattern;
   onPractice: (pattern: CorrectionMasteryPattern) => void;
 }) {
+  const preferences = useCoachingPreferences();
+  const language = fromApiLearningPath(pattern.learningPath);
+  const track = trackFor(language);
+  const dialect = chosenDialect(preferences, language);
+  const { speechLocale: locale } = track.dialects.find(({ id }) => id === dialect) ?? track;
   return (
     <GlassPanel style={styles.patternCard}>
       <View style={styles.patternTop}>
@@ -339,6 +347,15 @@ function PatternCard({
         <VoxaText variant="caption">{t(pattern.scenarioTitle)}</VoxaText>
         <VoxaText variant="caption">{t('Last seen {seen}', { seen: formatSeen(pattern.lastSeenAt) })}</VoxaText>
       </View>
+
+      <PhraseActions
+        correction={{
+          original: pattern.originalPhrase ?? '',
+          improved: pattern.targetPhrase,
+          explanation: pattern.explanation ?? '',
+        }}
+        tools={{ path: pattern.learningPath, locale, pauseSeconds: preferences.listenPause }}
+      />
 
       <VoxaButton
         title={pattern.status === 'mastered' ? t('Reinforce this') : t('Practice this')}

@@ -14,6 +14,8 @@ Each step opens one language after a person who speaks it has checked it. No dat
 | 8 | Portuguese, Japanese, Korean | Enough people ask. See the notes below |
 | 9 | Haitian Creole, Cape Verdean Creole | A voice exists, or people want text only |
 
+French (France) and Modern Standard Arabic are built for 1.1.0 and wait for their review: [report](VOXA_FRENCH_ARABIC_REPORT.md).
+
 Egyptian comes first as a guess about demand. Ask people before starting.
 
 ## Turning one on
@@ -27,6 +29,7 @@ Both sides need it. Start with the server, so the app never offers something the
 | Arabic | `ARABIC_ENABLED=true` | `EXPO_PUBLIC_ARABIC_ENABLED=true` |
 | Arabic dialects | `ARABIC_DIALECTS=egyptian` | `EXPO_PUBLIC_ARABIC_DIALECTS=egyptian` |
 | Explanations | `COACHING_LANGUAGES=es,fr` | `EXPO_PUBLIC_COACHING_LANGUAGES=es,fr` |
+| App interface | None | `EXPO_PUBLIC_INTERFACE_LANGUAGES=fr,ar` |
 
 To turn one off quickly, change the Supabase setting. The server then refuses that language, and saved progress stays. Remove it from the app in the next build.
 

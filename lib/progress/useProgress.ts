@@ -13,6 +13,8 @@ import {
 import { currentStreak } from '@/lib/progress/streak';
 import { supabase } from '@/lib/supabase/client';
 
+const SLOW_CONNECTION_MS = 2500;
+
 export function useProgress(): {
   progress: LocalProgressSnapshot | null;
   progressHydrated: boolean;
@@ -29,6 +31,13 @@ export function useProgress(): {
   const refresh = useCallback(async () => {
     try {
       if (env.supabaseConfigured && user?.id) {
+        // A slow connection shows the numbers kept on the phone first, and the account's when they arrive.
+        const slow = setTimeout(() => {
+          void loadLocalProgress().then((local) => {
+            setProgress((current) => current ?? local);
+            setProgressHydrated(true);
+          });
+        }, SLOW_CONNECTION_MS);
         try {
           const remote = await getUserProgress(supabase, user.id);
           if (remote) {
@@ -43,6 +52,8 @@ export function useProgress(): {
           }
         } catch {
           /* fall through */
+        } finally {
+          clearTimeout(slow);
         }
       }
       setProgress(await loadLocalProgress());

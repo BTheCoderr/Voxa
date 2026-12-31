@@ -28,7 +28,9 @@
 | Optional reminders, without guilt | Logic tested | iPhone |
 | **Languages** | | |
 | Business English, Spanish, Mandarin | Released before, kept | Fluent review of new lines |
-| French, Arabic and its dialects | Built, **switched off** | [Language matrix](VOXA_LANGUAGE_MATRIX.md) |
+| French and Modern Standard Arabic: 15 lessons each, tu and vous, right to left | Tested, **switched off** | Fluent review, real AI, iPhone. [Report](VOXA_FRENCH_ARABIC_REPORT.md) |
+| The app itself in French or Arabic | Tested, **switched off** | Fluent review, iPhone |
+| Canadian French and spoken Arabic dialects | Instructions built, **switched off** | [Evaluation](VOXA_LANGUAGE_VARIANTS.md) |
 | Explanations in another language | Built, English only until switched on | Fluent review |
 | **App Store events** | | |
 | Ten events with links, steps, progress and recap | Tested, **closed** | Dates. [Event registry](VOXA_EVENT_REGISTRY.md) |

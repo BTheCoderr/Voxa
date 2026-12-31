@@ -1,6 +1,6 @@
 # Implementation tracker
 
-**Newest work: Voxa 1.1.0 on `release/1.1-consolidation`.** Start with [VOXA_RELEASE_BLOCKERS.md](../../VOXA_RELEASE_BLOCKERS.md), then [VOXA_RELEASE_AUDIT.md](../../VOXA_RELEASE_AUDIT.md). It contains everything below. The rest of this page records the earlier work in pull request 46.
+**Newest work: Voxa 1.1.0 on `release/1.1-consolidation`.** Start with [VOXA_RELEASE_BLOCKERS.md](../../VOXA_RELEASE_BLOCKERS.md), then [VOXA_RELEASE_AUDIT.md](../../VOXA_RELEASE_AUDIT.md). French and Arabic: [VOXA_FRENCH_ARABIC_REPORT.md](../../VOXA_FRENCH_ARABIC_REPORT.md). Research findings: [RESEARCH_AUDIT.md](RESEARCH_AUDIT.md). It contains everything below. The rest of this page records the earlier work in pull request 46.
 
 All of the earlier work is on `claude/project-thread-rye9v7`, in [pull request 46](https://github.com/BTheCoderr/Voxa/pull/46). Last updated 2026-12-31.
 

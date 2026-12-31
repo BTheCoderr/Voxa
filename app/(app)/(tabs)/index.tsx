@@ -107,6 +107,9 @@ export default function PracticeHomeScreen() {
     setLessonPath({ level: lessonLevel, completedIds });
     setPracticeLevel(selectedLevel);
     setCoachNudgesEnabled(nudgesEnabled);
+    // Home opens with what is on the phone. A slow or missing connection only delays what comes from the account.
+    if (localPlan) setPersonalizedMission(localPlan);
+    setLanguage(selectedLanguage);
 
     let mission = localPlan;
     let weekly: Awaited<ReturnType<typeof loadWeeklyCoachPlan>> | null = null;
@@ -128,12 +131,12 @@ export default function PracticeHomeScreen() {
     setPersonalizedMission(mission);
     setWeeklyPlan(weekly);
     setLastSession(last);
-    setLanguage(selectedLanguage);
   }, [userId]);
 
   useFocusEffect(
     useCallback(() => {
-      void load().then(refresh);
+      void load();
+      void refresh();
     }, [load, refresh]),
   );
 

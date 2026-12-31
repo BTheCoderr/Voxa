@@ -58,6 +58,20 @@ Needs a test build with event previews on. Put the links in Notes and tap each o
 3. Turn on Reduce Motion and dark mode.
 4. Try the smallest iPhone you can find.
 
+## 8. French and Arabic (15 minutes)
+
+Needs a build with the `language-review` profile and a test server with both languages on. Do it once with the iPhone in French and once in Arabic.
+
+1. Open Voxa. The app is in that language. In Arabic everything runs from right to left, including the back arrow and the swipe to go back.
+2. Type with that language's keyboard: accents, « », vowel marks, numbers and a name in Latin letters inside an Arabic line. The cursor moves the right way.
+3. **S** Dictate five sentences. If the iPhone can't hear that language, Voxa says so and typing works.
+4. **S** Play five replies and note the accent you hear.
+5. Do one lesson at each level.
+6. **S** Practice French with someone you know, then with an official. The coach uses “tu”, then “vous”.
+7. **S** Practice English with explanations in French or Arabic.
+8. Switch the language you are learning and back. Each keeps its own progress, phrases and mistakes.
+9. Repeat step 1 with the largest text size.
+
 ## Pass
 
-Everything in sections 1, 2, 3 and 5 has to work before the App Store. A crash, a lost practice, a wrong price or a purchase that doesn't turn on Plus stops the release.
+Everything in sections 1, 2, 3 and 5 has to work before the App Store. A crash, a lost practice, a wrong price or a purchase that doesn't turn on Plus stops the release. Section 8 only decides whether French and Arabic can open.

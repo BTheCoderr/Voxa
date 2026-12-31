@@ -17,4 +17,6 @@ The evidence is 1,173 public reviews, 448 of them with 3 stars or fewer, read in
 
 **Where Voxa is still behind:** live spoken conversation, number of languages, and how much is free.
 
+Every research finding and what became of it: [RESEARCH_AUDIT.md](docs/strategy/RESEARCH_AUDIT.md).
+
 Voxa can't import progress from other apps, and says nothing about doing so.
