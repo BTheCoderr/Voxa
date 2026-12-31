@@ -1,3 +1,4 @@
+import type { DialectId } from '@/constants/languages';
 import type { LaunchLanguage, ScenarioId } from '@/constants/scenarios';
 
 export type ScenarioStarter = {
@@ -5,7 +6,7 @@ export type ScenarioStarter = {
   starterPrompt: string;
   firstAssistantMessage: string;
   suggestedUserReply?: string;
-  /** English help, for Spanish and Mandarin only. */
+  /** English help, for every path except Business English. */
   openerEnglish?: string;
   openerPinyin?: string;
   promptEnglish?: string;
@@ -70,6 +71,18 @@ const SCENARIO_STARTERS: Record<ScenarioId, ScenarioStarter> = {
     starterPrompt: 'Open with something warm and genuine.',
     firstAssistantMessage: "Hey! Nice to finally meet in person. How's your evening going?",
     suggestedUserReply: "Great to meet you too! It's been a long day, but I'm glad we could meet up.",
+  },
+  difficult_conversation: {
+    starterTitle: 'Start the conversation',
+    starterPrompt: 'Say what you want to talk about, calmly and without blame.',
+    firstAssistantMessage: 'Hey, you said you wanted to talk. What’s going on?',
+    suggestedUserReply: 'Thanks for making time. I’d like to talk about…',
+  },
+  custom: {
+    starterTitle: 'Start your practice',
+    starterPrompt: 'Say what you would say first in your situation.',
+    firstAssistantMessage: 'I’m ready when you are. How would you start?',
+    suggestedUserReply: 'Hi, I wanted to talk to you about…',
   },
 };
 
@@ -229,11 +242,235 @@ const STARTER_OVERRIDES: Partial<Record<`${ScenarioId}:${LaunchLanguage}`, Parti
     openerPinyin: 'Nǐ hǎo! Hěn gāoxìng rènshi nǐ. Jīntiān guò de zěnmeyàng?',
     suggestedEnglish: 'Hello! Nice to meet you too. I’ve had a good day, thanks. And you?',
   },
+  'difficult_conversation:spanish': {
+    firstAssistantMessage: 'Hola, me dijiste que querías hablar. ¿Qué pasa?',
+    suggestedUserReply: 'Gracias por tu tiempo. Quiero hablar de…',
+    openerEnglish: 'Hi, you told me you wanted to talk. What’s going on?',
+    suggestedEnglish: 'Thanks for your time. I want to talk about…',
+  },
+  'difficult_conversation:mandarin': {
+    firstAssistantMessage: '你好，你说想和我谈谈。怎么了？',
+    suggestedUserReply: '谢谢你抽时间。我想谈谈…',
+    openerEnglish: 'Hi, you said you wanted to talk with me. What’s the matter?',
+    openerPinyin: 'Nǐ hǎo, nǐ shuō xiǎng hé wǒ tántan. Zěnme le?',
+    suggestedEnglish: 'Thanks for making time. I’d like to talk about…',
+  },
+  'custom:spanish': {
+    firstAssistantMessage: 'Estoy listo cuando quieras. ¿Cómo empezarías?',
+    suggestedUserReply: 'Hola, quería hablar contigo sobre…',
+    openerEnglish: 'I’m ready whenever you like. How would you start?',
+    suggestedEnglish: 'Hi, I wanted to talk to you about…',
+  },
+  'custom:mandarin': {
+    firstAssistantMessage: '你准备好了我们就开始。你会怎么开口？',
+    suggestedUserReply: '你好，我想和你谈谈…',
+    openerEnglish: 'We’ll start when you’re ready. How would you begin?',
+    openerPinyin: 'Nǐ zhǔnbèi hǎo le wǒmen jiù kāishǐ. Nǐ huì zěnme kāikǒu?',
+    suggestedEnglish: 'Hello, I’d like to talk with you about…',
+  },
+  'job_interview:french': {
+    firstAssistantMessage: 'Bonjour, je suis Karen, la responsable du recrutement. Pouvez-vous vous présenter en quelques mots ?',
+    suggestedUserReply: 'Merci de me recevoir. Ce poste m’intéresse parce que…',
+    openerEnglish: 'Hello, I’m Karen, the hiring manager. Can you introduce yourself in a few words?',
+    suggestedEnglish: 'Thank you for having me. This position interests me because…',
+  },
+  'business_meeting:french': {
+    firstAssistantMessage: 'Merci à tous d’être là. Commençons par un tour de table rapide.',
+    suggestedUserReply: 'De mon côté, la priorité cette semaine, c’est…',
+    openerEnglish: 'Thank you all for being here. Let’s start with a quick round of updates.',
+    suggestedEnglish: 'On my side, the priority this week is…',
+  },
+  'networking:french': {
+    firstAssistantMessage: 'Bonjour, enchantée ! Qu’est-ce qui vous amène à cet événement ?',
+    suggestedUserReply: 'Bonjour ! Je m’appelle… Je travaille dans…',
+    openerEnglish: 'Hello, nice to meet you! What brings you to this event?',
+    suggestedEnglish: 'Hello! My name is… I work in…',
+  },
+  'small_talk:french': {
+    firstAssistantMessage: 'Salut ! Comment se passe ta journée ?',
+    suggestedUserReply: 'Ça va bien, merci ! Et toi ?',
+    openerEnglish: 'Hi! How is your day going?',
+    suggestedEnglish: 'It’s going well, thanks! And you?',
+  },
+  'airport:french': {
+    firstAssistantMessage: 'Bonjour, comment puis-je vous aider ?',
+    suggestedUserReply: 'Bonjour, j’ai une réservation au nom de… Pouvez-vous m’aider ?',
+    openerEnglish: 'Hello, how can I help you?',
+    suggestedEnglish: 'Hello, I have a reservation under the name… Can you help me?',
+  },
+  'restaurant:french': {
+    firstAssistantMessage: 'Bonsoir ! Vous avez choisi, ou vous voulez encore quelques minutes ?',
+    suggestedUserReply: 'Je crois que nous avons choisi. Je voudrais…',
+    openerEnglish: 'Good evening! Have you decided, or would you like a few more minutes?',
+    suggestedEnglish: 'I think we’ve decided. I would like…',
+  },
+  'customer_support:french': {
+    firstAssistantMessage: 'Merci de votre appel. Pouvez-vous m’expliquer le problème ?',
+    suggestedUserReply: 'Bonjour, j’appelle parce que…',
+    openerEnglish: 'Thank you for your call. Can you explain the problem to me?',
+    suggestedEnglish: 'Hello, I’m calling because…',
+  },
+  'travel:french': {
+    firstAssistantMessage: 'Bonjour, vous cherchez quelque chose ?',
+    suggestedUserReply: 'Oui, pouvez-vous me dire comment aller à… ?',
+    openerEnglish: 'Hello, are you looking for something?',
+    suggestedEnglish: 'Yes, can you tell me how to get to…?',
+  },
+  'dating:french': {
+    firstAssistantMessage: 'Salut ! Ça me fait plaisir de te rencontrer enfin. Tu passes une bonne soirée ?',
+    suggestedUserReply: 'Salut ! Moi aussi. Oui, et toi ?',
+    openerEnglish: 'Hi! I’m glad to finally meet you. Are you having a good evening?',
+    suggestedEnglish: 'Hi! Me too. Yes, and you?',
+  },
+  'difficult_conversation:french': {
+    firstAssistantMessage: 'Tu voulais me parler. Qu’est-ce qui se passe ?',
+    suggestedUserReply: 'Merci de prendre le temps. Je voudrais parler de…',
+    openerEnglish: 'You wanted to talk to me. What’s going on?',
+    suggestedEnglish: 'Thanks for taking the time. I’d like to talk about…',
+  },
+  'custom:french': {
+    firstAssistantMessage: 'On commence quand tu veux. Que dirais-tu en premier ?',
+    suggestedUserReply: 'Bonjour, je voulais te parler de…',
+    openerEnglish: 'We’ll start whenever you like. What would you say first?',
+    suggestedEnglish: 'Hello, I wanted to talk to you about…',
+  },
+  'job_interview:arabic': {
+    firstAssistantMessage: 'مرحبا، أنا كارين، مديرة التوظيف. هل يمكنك أن تعرّف بنفسك؟',
+    suggestedUserReply: 'شكرا لكم على هذه الفرصة. أنا مهتم بهذه الوظيفة لأن…',
+    openerEnglish: 'Hello, I’m Karen, the hiring manager. Can you introduce yourself?',
+    suggestedEnglish: 'Thank you for this opportunity. I’m interested in this job because…',
+  },
+  'business_meeting:arabic': {
+    firstAssistantMessage: 'شكرا لحضوركم جميعا. لنبدأ بآخر المستجدات.',
+    suggestedUserReply: 'من جهتي، الأولوية هذا الأسبوع هي…',
+    openerEnglish: 'Thank you all for coming. Let’s start with the latest updates.',
+    suggestedEnglish: 'On my side, the priority this week is…',
+  },
+  'networking:arabic': {
+    firstAssistantMessage: 'مرحبا، تشرفنا! ما الذي أتى بك إلى هذا اللقاء؟',
+    suggestedUserReply: 'مرحبا! اسمي… أعمل في…',
+    openerEnglish: 'Hello, pleased to meet you! What brings you to this event?',
+    suggestedEnglish: 'Hello! My name is… I work in…',
+  },
+  'small_talk:arabic': {
+    firstAssistantMessage: 'مرحبا! كيف كان يومك؟',
+    suggestedUserReply: 'مرحبا! كان يومي جيدا، شكرا. وأنت؟',
+    openerEnglish: 'Hello! How was your day?',
+    suggestedEnglish: 'Hello! My day was good, thanks. And yours?',
+  },
+  'airport:arabic': {
+    firstAssistantMessage: 'مرحبا، كيف يمكنني مساعدتك؟',
+    suggestedUserReply: 'مرحبا، لدي حجز باسم… هل يمكنك مساعدتي؟',
+    openerEnglish: 'Hello, how can I help you?',
+    suggestedEnglish: 'Hello, I have a reservation under the name… Can you help me?',
+  },
+  'restaurant:arabic': {
+    firstAssistantMessage: 'مساء الخير! هل أنتم مستعدون للطلب؟',
+    suggestedUserReply: 'نعم، أريد… من فضلك',
+    openerEnglish: 'Good evening! Are you ready to order?',
+    suggestedEnglish: 'Yes, I would like… please',
+  },
+  'customer_support:arabic': {
+    firstAssistantMessage: 'شكرا لاتصالك. ما المشكلة التي تواجهها؟',
+    suggestedUserReply: 'مرحبا، أتصل لأن…',
+    openerEnglish: 'Thank you for calling. What problem are you having?',
+    suggestedEnglish: 'Hello, I’m calling because…',
+  },
+  'travel:arabic': {
+    firstAssistantMessage: 'مرحبا، هل تحتاج إلى مساعدة؟',
+    suggestedUserReply: 'نعم، كيف أصل إلى…؟',
+    openerEnglish: 'Hello, do you need help?',
+    suggestedEnglish: 'Yes, how do I get to…?',
+  },
+  'dating:arabic': {
+    firstAssistantMessage: 'مرحبا! سعيد بلقائك. كيف حالك اليوم؟',
+    suggestedUserReply: 'مرحبا! أنا بخير، شكرا. وأنت؟',
+    openerEnglish: 'Hello! Happy to meet you. How are you today?',
+    suggestedEnglish: 'Hello! I’m fine, thanks. And you?',
+  },
+  'difficult_conversation:arabic': {
+    firstAssistantMessage: 'مرحبا، قلت إنك تريد أن نتحدث. ما الأمر؟',
+    suggestedUserReply: 'شكرا على وقتك. أريد أن أتحدث عن…',
+    openerEnglish: 'Hello, you said you wanted us to talk. What is the matter?',
+    suggestedEnglish: 'Thank you for your time. I want to talk about…',
+  },
+  'custom:arabic': {
+    firstAssistantMessage: 'لنبدأ عندما تكون مستعدا. كيف تبدأ الحديث؟',
+    suggestedUserReply: 'مرحبا، أريد أن أتحدث معك عن…',
+    openerEnglish: 'Let’s start when you’re ready. How would you begin?',
+    suggestedEnglish: 'Hello, I want to talk with you about…',
+  },
 };
 
-export function getScenarioStarter(scenarioId: ScenarioId, language: LaunchLanguage): ScenarioStarter {
+/**
+ * Arabic openings above are Modern Standard Arabic. The other dialects each get one greeting of their
+ * own, so a practice never opens in a different dialect than the one on its label.
+ */
+const DIALECT_OPENINGS: Partial<Record<DialectId, Partial<ScenarioStarter>>> = {
+  egyptian: {
+    firstAssistantMessage: 'أهلا! إزيك النهارده؟',
+    suggestedUserReply: 'الحمد لله، كويس. وإنت؟',
+    openerEnglish: 'Hi! How are you today?',
+    suggestedEnglish: 'Thank God, good. And you?',
+  },
+  levantine: {
+    firstAssistantMessage: 'أهلا! كيفك اليوم؟',
+    suggestedUserReply: 'الحمد لله، منيح. وإنت؟',
+    openerEnglish: 'Hi! How are you today?',
+    suggestedEnglish: 'Thank God, good. And you?',
+  },
+  gulf: {
+    firstAssistantMessage: 'هلا! شلونك اليوم؟',
+    suggestedUserReply: 'الحمد لله، زين. وإنت؟',
+    openerEnglish: 'Hi! How are you today?',
+    suggestedEnglish: 'Thank God, good. And you?',
+  },
+  moroccan: {
+    firstAssistantMessage: 'السلام! لاباس عليك؟',
+    suggestedUserReply: 'لاباس، الحمد لله. ونتا؟',
+    openerEnglish: 'Hello! Are you well?',
+    suggestedEnglish: 'I’m well, thank God. And you?',
+  },
+};
+
+/** Other ways to open in English, so the same scenario doesn't always start with the same line. */
+const OTHER_OPENINGS: Partial<Record<ScenarioId, string[]>> = {
+  job_interview: [
+    'Hello, I’m Karen, the hiring manager. What made you apply for this role?',
+    'Hi, I’m Karen, the hiring manager. Let’s begin with your current work. What do you do?',
+  ],
+  business_meeting: ['Good morning. We have two decisions to make today. Would you like to begin?'],
+  networking: ['Hi, I don’t think we’ve met. What do you do?'],
+  small_talk: ['Hi! Do you have any plans for the weekend?', 'Hey, it’s good to see you. What have you been up to?'],
+  customer_support: ['Hello, thanks for calling. What can I help you with?'],
+  airport: ['Good morning. May I see your passport? Where are you flying today?'],
+  restaurant: ['Welcome! Do you have a reservation?'],
+  travel: ['Hello, welcome to the hotel. Are you checking in?'],
+  dating: ['Hi, you found the place! Did you get here okay?'],
+};
+
+type StarterOptions = {
+  /** Only for languages with dialects. */
+  dialect?: DialectId;
+  /** How often this scenario was opened before, to pick a different first line. */
+  visit?: number;
+};
+
+export function getScenarioStarter(
+  scenarioId: ScenarioId,
+  language: LaunchLanguage,
+  { dialect, visit = 0 }: StarterOptions = {},
+): ScenarioStarter {
   const base = SCENARIO_STARTERS[scenarioId];
-  const starter = { ...base, ...STARTER_OVERRIDES[`${scenarioId}:${language}`] };
+  const starter = {
+    ...base,
+    ...STARTER_OVERRIDES[`${scenarioId}:${language}`],
+    ...(dialect ? DIALECT_OPENINGS[dialect] : undefined),
+  };
   // The English instruction says the same thing, so it doubles as the help for a translated one.
-  return starter.openerEnglish ? { ...starter, promptEnglish: base.starterPrompt } : starter;
+  if (starter.openerEnglish) {
+    return starter.starterPrompt === base.starterPrompt ? starter : { ...starter, promptEnglish: base.starterPrompt };
+  }
+  const openings = [base.firstAssistantMessage, ...(OTHER_OPENINGS[scenarioId] ?? [])];
+  return { ...starter, firstAssistantMessage: openings[visit % openings.length]! };
 }

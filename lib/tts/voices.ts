@@ -7,12 +7,11 @@ import type { ApiLearningPath } from '@/lib/realtime/learningPath';
  */
 export const DEFAULT_VOICE_ID = 'EXAVITQu4vr4xnSDxMaL';
 
-/** Default voice per learning path. */
-const VOICES: Record<ApiLearningPath, string> = {
-  business_english: DEFAULT_VOICE_ID,
-  spanish: DEFAULT_VOICE_ID,
-  mandarin: DEFAULT_VOICE_ID,
-};
+/**
+ * One multilingual voice for every path. ElevenLabs lists French (France, Canada) and Arabic (Saudi
+ * Arabia, UAE) for its models, but this voice isn't checked in them, so listen before turning one on.
+ */
+const VOICES: Partial<Record<ApiLearningPath, string>> = {};
 
 export function resolveVoiceId(learningPath: ApiLearningPath): string {
   return VOICES[learningPath] ?? DEFAULT_VOICE_ID;

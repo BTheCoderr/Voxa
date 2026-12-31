@@ -193,6 +193,121 @@ const MANDARIN_BEGINNER: LessonNode[] = [
   },
 ];
 
+const FRENCH_BEGINNER: LessonNode[] = [
+  {
+    id: 'fr_greetings',
+    title: 'Greetings',
+    subtitle: 'Say hello the way people really do',
+    order: 1,
+    scenarioId: 'small_talk',
+    lecture: [
+      { id: '1', text: '“Bonjour” works with everyone until evening, then “Bonsoir”. “Salut” is only for people you know.' },
+      { id: '2', text: '“Comment allez-vous ?” is formal. “Ça va ?” is casual. Answer “Ça va bien, merci. Et vous ?” or “Et toi ?”' },
+      { id: '3', text: 'Leave with “Au revoir, bonne journée !” (Goodbye, have a good day!)' },
+    ],
+  },
+  {
+    id: 'fr_introductions',
+    title: 'Introductions',
+    subtitle: 'Say who you are and what you do',
+    order: 2,
+    scenarioId: 'networking',
+    lecture: [
+      { id: '1', text: '“Je m’appelle…” means “My name is…” “Enchanté” (or “Enchantée” if you are a woman) means “Nice to meet you.”' },
+      { id: '2', text: 'Jobs need no article: “Je suis infirmière” (I’m a nurse), not “une infirmière”.' },
+      { id: '3', text: 'Ask back: “Et vous, que faites-vous dans la vie ?” (And you, what do you do?)' },
+    ],
+  },
+  {
+    id: 'fr_ordering_coffee',
+    title: 'At the Café',
+    subtitle: 'Order politely',
+    order: 3,
+    scenarioId: 'restaurant',
+    lecture: [
+      { id: '1', text: 'Say “Bonjour” first, then “Je voudrais un café, s’il vous plaît.” (I would like a coffee, please.)' },
+      { id: '2', text: '“Je veux” (I want) sounds blunt with a stranger. “Je voudrais” is the polite form.' },
+      { id: '3', text: 'To pay: “L’addition, s’il vous plaît.” (The bill, please.)' },
+    ],
+  },
+  {
+    id: 'fr_tu_vous',
+    title: 'Tu or Vous',
+    subtitle: 'Choose formal or casual',
+    order: 4,
+    scenarioId: 'business_meeting',
+    lecture: [
+      { id: '1', text: '“Vous” is for strangers, customers, older people and more than one person. “Tu” is for friends, family and children.' },
+      { id: '2', text: 'When you aren’t sure, start with “vous”. The other person may say “On peut se tutoyer ?” (Can we use tu?)' },
+      { id: '3', text: 'The verb changes too: “Tu peux m’aider ?” becomes “Pouvez-vous m’aider ?” (Can you help me?)' },
+    ],
+  },
+  {
+    id: 'fr_travel_basics',
+    title: 'Travel Basics',
+    subtitle: 'Ask for help on the way',
+    order: 5,
+    scenarioId: 'travel',
+    lecture: [
+      { id: '1', text: '“Excusez-moi, où est la gare ?” (Excuse me, where is the station?)' },
+      { id: '2', text: '“J’ai une réservation au nom de…” (I have a reservation under the name…)' },
+      { id: '3', text: 'If it’s too fast: “Pouvez-vous répéter plus lentement, s’il vous plaît ?” (Can you repeat that more slowly, please?)' },
+    ],
+  },
+];
+
+/** Modern Standard Arabic. The other dialects have no lessons, so these are never shown as one of them. */
+const ARABIC_BEGINNER: LessonNode[] = [
+  {
+    id: 'ar_greetings',
+    title: 'Greetings',
+    subtitle: 'Say hello and answer politely',
+    order: 1,
+    scenarioId: 'small_talk',
+    lecture: [
+      { id: '1', text: '“مرحبا” (marhaban) means “Hello.” “السلام عليكم” (as-salamu alaykum) is a common greeting, answered with “وعليكم السلام” (wa alaykum as-salam).' },
+      { id: '2', text: '“كيف حالك؟” (kayfa haluk?) means “How are you?” Answer “بخير، شكرا” (bi-khayr, shukran), “Fine, thank you.”' },
+      { id: '3', text: 'Leave with “مع السلامة” (maa as-salama), “Goodbye.”' },
+    ],
+  },
+  {
+    id: 'ar_introductions',
+    title: 'Introductions',
+    subtitle: 'Share your name and where you’re from',
+    order: 2,
+    scenarioId: 'networking',
+    lecture: [
+      { id: '1', text: '“اسمي…” (ismi…) means “My name is…”' },
+      { id: '2', text: '“أنا من…” (ana min…) means “I am from…”' },
+      { id: '3', text: 'After meeting someone, say “تشرفنا” (tasharrafna), “Pleased to meet you.”' },
+    ],
+  },
+  {
+    id: 'ar_ordering',
+    title: 'At the Restaurant',
+    subtitle: 'Order politely',
+    order: 3,
+    scenarioId: 'restaurant',
+    lecture: [
+      { id: '1', text: '“أريد قهوة، من فضلك” (urid qahwa, min fadlak) means “I would like a coffee, please.” Say “من فضلكِ” (min fadliki) to a woman.' },
+      { id: '2', text: '“ماذا تنصحني؟” (madha tansahuni?) means “What do you recommend?”' },
+      { id: '3', text: 'To pay: “الحساب، من فضلك” (al-hisab, min fadlak), “The bill, please.”' },
+    ],
+  },
+  {
+    id: 'ar_travel_basics',
+    title: 'Travel Basics',
+    subtitle: 'Ask for help on the way',
+    order: 4,
+    scenarioId: 'travel',
+    lecture: [
+      { id: '1', text: '“أين المحطة؟” (ayna al-mahatta?) means “Where is the station?”' },
+      { id: '2', text: '“لدي حجز باسم…” (ladayya hajz bi-ism…) means “I have a reservation under the name…”' },
+      { id: '3', text: 'If you didn’t understand: “لم أفهم. هل يمكنك أن تعيد؟” (lam afham. hal yumkinuka an tu‘id?), “I didn’t understand. Can you repeat that?”' },
+    ],
+  },
+];
+
 /** Intermediate tracks reuse beginner structure with same scenario mapping for MVP */
 const SPANISH_INTERMEDIATE = SPANISH_BEGINNER.map((l) => ({
   ...l,
@@ -222,6 +337,13 @@ const LESSON_PATHS: Record<LessonPathKey, LessonNode[]> = {
   mandarin_beginner: MANDARIN_BEGINNER,
   mandarin_intermediate: MANDARIN_INTERMEDIATE,
   mandarin_advanced: MANDARIN_INTERMEDIATE,
+  // One set for now. Every level gets it rather than a second copy labelled harder than it is.
+  french_beginner: FRENCH_BEGINNER,
+  french_intermediate: FRENCH_BEGINNER,
+  french_advanced: FRENCH_BEGINNER,
+  arabic_beginner: ARABIC_BEGINNER,
+  arabic_intermediate: ARABIC_BEGINNER,
+  arabic_advanced: ARABIC_BEGINNER,
 };
 
 export function getLessonsForPath(language: LaunchLanguage, level: UserLevel): LessonNode[] {

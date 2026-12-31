@@ -27,9 +27,13 @@ test('a long practice sends only recent lines, and never looks like a new practi
 
 test('the server limits in the function match what the app assumes', async () => {
   const { readFile } = await import('node:fs/promises');
-  const server = await readFile(new URL('../supabase/functions/ai-chat-coach/index.ts', import.meta.url), 'utf8');
+  const [server, request] = await Promise.all(
+    ['index.ts', 'request.ts'].map((file) =>
+      readFile(new URL(`../supabase/functions/ai-chat-coach/${file}`, import.meta.url), 'utf8'),
+    ),
+  );
   assert.match(server, new RegExp(`DEFAULT_AI_MAX_INPUT_CHARS = ${SERVER_MESSAGE_LIMIT};`));
-  assert.match(server, new RegExp(`MAX_SESSION_GOAL_CHARS = ${COACH_GOAL_CHARS};`));
+  assert.match(request, new RegExp(`MAX_SESSION_GOAL_CHARS = ${COACH_GOAL_CHARS};`));
 });
 
 test('keeps the person’s own situation when the coach focus is long', () => {

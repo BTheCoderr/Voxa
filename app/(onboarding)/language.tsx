@@ -9,8 +9,8 @@ import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import type { LaunchLanguage } from '@/constants/scenarios';
-import { LAUNCH_LANGUAGES } from '@/constants/scenarios';
 import { palette, radii, spacing } from '@/constants/theme';
+import { AVAILABLE_LANGUAGES } from '@/lib/languages/available';
 import { setPreferredLanguage } from '@/lib/preferences/storage';
 
 export default function LanguageScreen() {
@@ -29,7 +29,7 @@ export default function LanguageScreen() {
         </View>
 
         <View style={styles.list}>
-          {LAUNCH_LANGUAGES.map((lang) => {
+          {AVAILABLE_LANGUAGES.map((lang) => {
             const active = selected === lang.id;
             return (
               <Pressable

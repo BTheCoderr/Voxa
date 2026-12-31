@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAiConsent } from '@/components/practice/useAiConsent';
@@ -10,9 +10,10 @@ import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { SettingRow } from '@/components/ui/SettingRow';
 import { VoxaButton } from '@/components/ui/VoxaButton';
+import { VoxaSwitch } from '@/components/ui/VoxaSwitch';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { LAUNCH_LANGUAGES, type LaunchLanguage } from '@/constants/scenarios';
-import { brand, palette, spacing } from '@/constants/theme';
+import type { LaunchLanguage } from '@/constants/scenarios';
+import { palette, spacing } from '@/constants/theme';
 import { hasAiConsent, setAiConsent } from '@/lib/ai/consent';
 import { trackEvent } from '@/lib/analytics/track';
 import { getRemindersEnabled, remindersSupported, setRemindersEnabled } from '@/lib/reminders/reminders';
@@ -21,6 +22,7 @@ import { isGuest } from '@/lib/auth/guest';
 import { deleteCurrentAccount } from '@/lib/auth/deleteAccount';
 import { AppleDeleteCancelled } from '@/lib/auth/socialSignIn';
 import { isDiagnosticsEnabled } from '@/lib/diagnostics/buildFlags';
+import { AVAILABLE_LANGUAGES } from '@/lib/languages/available';
 import { DEFAULT_LAUNCH_LANGUAGE, launchLanguageLabel } from '@/lib/learningPath/display';
 import {
   getPreferredLanguage,
@@ -36,9 +38,6 @@ import { describeMembership } from '@/lib/purchases/plans';
 import { useMembership, usePaywall } from '@/lib/purchases/revenuecat';
 import { practiceLevelDescription, practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import type { UserLevel } from '@/lib/realtime/types';
-
-/** react-native-web ignores `thumbColor` when the switch is on and falls back to teal. */
-const webSwitchProps = Platform.OS === 'web' ? { activeThumbColor: brand.ivory } : {};
 
 const LEVEL_CHOICES = (['beginner', 'intermediate', 'advanced'] as const).map((level) => ({
   id: level,
@@ -227,19 +226,23 @@ export default function ProfileScreen() {
             value={practiceLevelLabel(practiceLevel)}
             onPress={() => setSheet('level')}
           />
+          <SettingRow
+            icon="options-outline"
+            label="Coach settings"
+            value="Explanations, coaching style, listening and playback speed"
+            onPress={() => router.push('/(app)/coaching')}
+          />
+          <SettingRow icon="bookmark-outline" label="Saved phrases" onPress={() => router.push('/(app)/phrases')} />
           {remindersSupported ? (
             <SettingRow
               icon="notifications-outline"
               label="Phone reminders"
               value="An evening reminder on days you haven’t practiced. They stop after a week away."
               accessory={
-                <Switch
-                  accessibilityLabel="Phone reminders"
-                  trackColor={{ false: palette.controlLine, true: brand.grape }}
-                  ios_backgroundColor={palette.controlLine}
-                  thumbColor={brand.ivory}
+                <VoxaSwitch
+                  label="Phone reminders"
                   value={remindersOn}
-                  onValueChange={(enabled) => {
+                  onChange={(enabled) => {
                     void setRemindersEnabled(enabled).then((on) => {
                       setRemindersOn(on);
                       if (enabled && !on) {
@@ -259,14 +262,10 @@ export default function ProfileScreen() {
             label="Suggestions on Practice"
             value="One in-app nudge at a time for your weekly plan, streak or a few quiet days."
             accessory={
-              <Switch
-                accessibilityLabel="Suggestions on Practice"
-                trackColor={{ false: palette.controlLine, true: brand.grape }}
-                ios_backgroundColor={palette.controlLine}
-                thumbColor={brand.ivory}
-                {...webSwitchProps}
+              <VoxaSwitch
+                label="Suggestions on Practice"
                 value={coachNudgesEnabled}
-                onValueChange={(enabled) => {
+                onChange={(enabled) => {
                   setCoachNudgesEnabledState(enabled);
                   void setComebackNudgesEnabled(enabled);
                 }}
@@ -278,14 +277,10 @@ export default function ProfileScreen() {
             label="Share practice with AI"
             value="Needed for AI replies and hearing them aloud. Turn it off to stop sharing."
             accessory={
-              <Switch
-                accessibilityLabel="Share practice with AI"
-                trackColor={{ false: palette.controlLine, true: brand.grape }}
-                ios_backgroundColor={palette.controlLine}
-                thumbColor={brand.ivory}
-                {...webSwitchProps}
+              <VoxaSwitch
+                label="Share practice with AI"
                 value={aiSharing}
-                onValueChange={(enabled) => {
+                onChange={(enabled) => {
                   if (enabled) void requestAiConsent().then(setAiSharing);
                   else void setAiConsent(false).then(() => setAiSharing(false));
                 }}
@@ -340,7 +335,7 @@ export default function ProfileScreen() {
         <ChoiceSheet
           visible={sheet === 'language'}
           title="Language"
-          choices={LAUNCH_LANGUAGES}
+          choices={AVAILABLE_LANGUAGES}
           value={practiceLanguage}
           onSelect={(next) => void selectLanguage(next)}
           onClose={() => setSheet(null)}

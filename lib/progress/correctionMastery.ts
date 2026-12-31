@@ -1,3 +1,4 @@
+import { LANGUAGE_TRACKS } from '@/constants/languages';
 import { getScenario, type ScenarioId } from '@/constants/scenarios';
 import type {
   CorrectionMasteryConversation,
@@ -196,10 +197,7 @@ function statusWeight(status: CorrectionMasteryStatus): number {
 }
 
 function asApiLearningPath(value: string): ApiLearningPath | null {
-  if (value === 'business_english' || value === 'spanish' || value === 'mandarin') {
-    return value;
-  }
-  return null;
+  return LANGUAGE_TRACKS.find(({ id }) => id === value)?.id ?? null;
 }
 
 export function buildCorrectionMastery(

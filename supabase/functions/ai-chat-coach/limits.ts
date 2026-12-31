@@ -18,13 +18,37 @@ export const PLUS_DAILY = { messages: 60, sessions: 20 };
  */
 export const FREE_USAGE_DATE = "1970-01-01";
 
+/**
+ * An alternative to the one free practice: a free allowance that starts again every UTC day. Off
+ * unless FREE_DAILY_PRACTICE_ENABLED=true, because it costs more. See docs/VOXA_PLUS.md first.
+ */
+export const FREE_DAILY = { messages: 12, practices: 1 };
+
+export type FreeAllowance = { kind: "once" | "daily"; messages: number; practices: number };
+
+/** `readInt` returns the setting, or the fallback when it isn't a positive number. */
+export function readFreeAllowance(
+  getEnv: (name: string) => string | undefined,
+  readInt: (name: string, fallback: number) => number,
+): FreeAllowance {
+  if (getEnv("FREE_DAILY_PRACTICE_ENABLED")?.trim().toLowerCase() === "true") {
+    return {
+      kind: "daily",
+      messages: readInt("FREE_DAILY_MESSAGE_LIMIT", FREE_DAILY.messages),
+      practices: readInt("FREE_DAILY_PRACTICE_LIMIT", FREE_DAILY.practices),
+    };
+  }
+  return { kind: "once", messages: readInt("FREE_PRACTICE_MESSAGE_LIMIT", FREE_PRACTICE.messages), practices: 1 };
+}
+
 /** `sessions` is practices finished on the free row, and sessions started on a Plus day. */
 export type Usage = { messages: number; sessions: number };
-export type Turn = { mode: "practice" | "review"; startsNewSession: boolean };
+export type Turn = { mode: "practice" | "review" | "explain"; startsNewSession: boolean };
 
 export const LIMIT_MESSAGES = {
   freeUsed: "You've used your free practice. Get Voxa Plus to keep practicing with the coach.",
   freeEnding: "That's the end of your free practice. Finish the session to see your recap.",
+  freeDailyUsed: "You've used today's free practice. Come back tomorrow, or get Voxa Plus to keep going now.",
   plus: "You've reached today's Voxa Plus limit. Come back tomorrow to keep practicing.",
 };
 
@@ -33,8 +57,8 @@ function outOfMessages(limit: number, usage: Usage, turn: Turn): boolean {
   return usage.messages >= (turn.mode === "review" ? limit : limit - 1);
 }
 
-export function isFreePracticeOver(usage: Usage, turn: Turn, messageLimit = FREE_PRACTICE.messages): boolean {
-  return usage.sessions >= 1 || outOfMessages(messageLimit, usage, turn);
+export function isFreePracticeOver(usage: Usage, turn: Turn, messageLimit = FREE_PRACTICE.messages, practiceLimit = 1): boolean {
+  return usage.sessions >= practiceLimit || outOfMessages(messageLimit, usage, turn);
 }
 
 export function isPlusDayOver(usage: Usage, turn: Turn, limits = PLUS_DAILY): boolean {

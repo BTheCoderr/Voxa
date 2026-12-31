@@ -4,8 +4,9 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { ChoiceSheet } from '@/components/ui/ChoiceSheet';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { LAUNCH_LANGUAGES, type LaunchLanguage } from '@/constants/scenarios';
+import type { LaunchLanguage } from '@/constants/scenarios';
 import { palette, radii, spacing } from '@/constants/theme';
+import { AVAILABLE_LANGUAGES } from '@/lib/languages/available';
 import { launchLanguageLabel } from '@/lib/learningPath/display';
 
 type Props = {
@@ -33,7 +34,7 @@ export function LanguagePathPicker({ value, onChange }: Props) {
       <ChoiceSheet
         visible={open}
         title="Learning path"
-        choices={LAUNCH_LANGUAGES}
+        choices={AVAILABLE_LANGUAGES}
         value={value}
         onSelect={onChange}
         onClose={() => setOpen(false)}

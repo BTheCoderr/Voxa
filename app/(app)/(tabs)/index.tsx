@@ -170,17 +170,11 @@ export default function PracticeHomeScreen() {
 
   const effectiveLanguage = language ?? DEFAULT_LAUNCH_LANGUAGE;
 
-  const filtered = useMemo(() => {
-    return SCENARIOS.filter((s) => s.languages.includes(effectiveLanguage));
-  }, [effectiveLanguage]);
-
-  const dailyMission = useMemo(() => getDailyMission(filtered), [filtered]);
+  const dailyMission = getDailyMission(SCENARIOS);
   const personalizedScenario = useMemo(() => {
     if (!personalizedMission) return null;
-    const scenario = getScenario(personalizedMission.scenarioId as ScenarioId);
-    if (!scenario || !scenario.languages.includes(effectiveLanguage)) return null;
-    return scenario;
-  }, [effectiveLanguage, personalizedMission]);
+    return getScenario(personalizedMission.scenarioId as ScenarioId) ?? null;
+  }, [personalizedMission]);
   const coachMission = personalizedScenario ?? dailyMission;
   const level = getCoachLevel(progress?.xp ?? 0);
   const completedToday = wasActiveToday(progress?.lastDay);

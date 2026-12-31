@@ -2,6 +2,7 @@ import { StyleSheet, Text, type TextProps } from 'react-native';
 
 import { useSurfaceColors } from '@/components/ui/surfaceTone';
 import { typography } from '@/constants/theme';
+import { directionStyle } from '@/lib/text/direction';
 
 type Variant = 'hero' | 'title' | 'lead' | 'body' | 'muted' | 'caption';
 
@@ -22,7 +23,14 @@ export function VoxaText({ variant = 'body', style, children, ...rest }: Props) 
   const colors = useSurfaceColors();
 
   return (
-    <Text style={[styles[variant], { color: colors[VARIANT_COLOR[variant]] }, style]} {...rest}>
+    <Text
+      style={[
+        styles[variant],
+        { color: colors[VARIANT_COLOR[variant]] },
+        typeof children === 'string' && directionStyle(children),
+        style,
+      ]}
+      {...rest}>
       {children}
     </Text>
   );

@@ -3,7 +3,7 @@ export function shouldFallbackToSecondary(e: unknown): boolean {
   if (isRetriableProviderError(e)) return true;
   if (e instanceof SyntaxError) return true;
   const msg = e instanceof Error ? e.message : String(e);
-  if (/missing reply|invalid json|unexpected token|empty content|json\.parse|malformed/i.test(msg)) {
+  if (/missing (reply|breakdown)|not a JSON object|another dialect|invalid json|unexpected token|empty content|json\.parse|malformed/i.test(msg)) {
     return true;
   }
   if (/valid ByteString|Failed to construct Request|headers of RequestInit/i.test(msg)) {
@@ -28,7 +28,10 @@ export function classifyProviderFailure(e: unknown): string {
   if (/timeout|timed out|abort/i.test(msg)) return "timeout";
   if (/Groq error|Gemini error/i.test(msg)) return "upstream_http";
   if (/Missing GROQ|Missing GEMINI|misconfiguration/i.test(msg)) return "misconfiguration";
-  if (/missing reply|invalid json|json\.parse/i.test(msg)) return "malformed_model_output";
+  if (/another dialect/i.test(msg)) return "wrong_dialect";
+  if (e instanceof SyntaxError || /missing (reply|breakdown)|not a JSON object|empty content|invalid json|json\.parse/i.test(msg)) {
+    return "malformed_model_output";
+  }
   return "unknown";
 }
 

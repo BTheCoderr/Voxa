@@ -62,16 +62,13 @@ export default function LibraryScreen() {
     }, []),
   );
 
-  const language = library?.language;
   const scenarios = useMemo(
     () => 
       SCENARIOS.filter(
         (scenario) =>
-          language !== undefined &&
-          scenario.languages.includes(language) &&
-          (topic === 'all' || scenario.topic === topic),
+          topic === 'all' || scenario.topic === topic,
       ),
-    [language, topic],
+    [topic],
   );
 
   if (!library) {

@@ -37,9 +37,13 @@ function resolveModel(configured: string | undefined, fallback: string): string 
 
 /**
  * The models to try, in order. Gemini is only a backup when GEMINI_BACKUP_ENABLED=true, because
- * Google uses content sent to its free tier to improve its products.
+ * Google uses content sent to its free tier to improve its products. A language that the smaller
+ * model handles poorly starts with the larger one.
  */
-export function planAttempts(getEnv: (name: string) => string | undefined): Attempt[] {
+export function planAttempts(
+  getEnv: (name: string) => string | undefined,
+  { preferLargerModel = false }: { preferLargerModel?: boolean } = {},
+): Attempt[] {
   const has = (name: string) => Boolean(getEnv(name)?.trim());
   const groq: Attempt[] = has("GROQ_API_KEY")
     ? [
@@ -47,6 +51,7 @@ export function planAttempts(getEnv: (name: string) => string | undefined): Atte
       { provider: "groq", model: resolveModel(getEnv("GROQ_BACKUP_MODEL"), DEFAULT_MODELS.groqBackup) },
     ]
     : [];
+  if (preferLargerModel) groq.reverse();
   const gemini: Attempt[] = has("GEMINI_API_KEY")
     ? [{ provider: "gemini", model: resolveModel(getEnv("GEMINI_MODEL"), DEFAULT_MODELS.gemini) }]
     : [];

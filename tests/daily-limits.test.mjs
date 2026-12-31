@@ -44,3 +44,13 @@ test('Plus has daily limits, and the practice limit only stops new ones', () => 
   assert.equal(isPlusDayOver({ messages: 30, sessions: 20 }, start), true);
   assert.equal(isPlusDayOver({ messages: 30, sessions: 20 }, line), false);
 });
+
+test('the daily allowance is off unless the server turns it on, and starts again each day', () => {
+  const readInt = (_name, fallback) => fallback;
+  assert.equal(coach.readFreeAllowance(() => undefined, readInt).kind, 'once');
+  assert.equal(coach.readFreeAllowance(() => 'yes', readInt).kind, 'once');
+  const daily = coach.readFreeAllowance((name) => (name === 'FREE_DAILY_PRACTICE_ENABLED' ? 'true' : undefined), readInt);
+  assert.deepEqual(daily, { kind: 'daily', ...coach.FREE_DAILY });
+  assert.equal(isFreePracticeOver({ messages: 5, sessions: 1 }, start, daily.messages, 2), false);
+  assert.equal(isFreePracticeOver({ messages: 5, sessions: 2 }, start, daily.messages, 2), true);
+});

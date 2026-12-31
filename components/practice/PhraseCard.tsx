@@ -2,21 +2,24 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, View } from 'react-native';
 
 import { HearButton } from '@/components/practice/HearButton';
+import { PhraseActions, type PhraseTools } from '@/components/practice/PhraseActions';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { brand, palette, radii, spacing } from '@/constants/theme';
 import type { ChatCoachCorrection } from '@/lib/ai/providers/types';
+import { directionStyle } from '@/lib/text/direction';
 import { highlightChange } from '@/lib/practice/phraseDiff';
 import type { PhrasePlayback } from '@/lib/tts/usePhrasePlayback';
 
 type Props = {
   correction: ChatCoachCorrection;
   playback?: PhrasePlayback;
+  tools?: PhraseTools;
 };
 
 /** What the learner said, a better version with only the change marked, and why. */
-export function PhraseCard({ correction, playback }: Props) {
-  const { original, improved, explanation } = correction;
+export function PhraseCard({ correction, playback, tools }: Props) {
+  const { original, improved, explanation, meaning } = correction;
 
   return (
     <View style={styles.wrap}>
@@ -37,7 +40,7 @@ export function PhraseCard({ correction, playback }: Props) {
             Try saying
           </VoxaText>
           <GlassPanel tone="lavender" style={styles.phrase}>
-            <VoxaText variant="lead" style={styles.improved}>
+            <VoxaText variant="lead" style={[styles.improved, directionStyle(improved)]}>
               {highlightChange(original ?? '', improved).map((segment, index) => (
                 <VoxaText
                   key={index}
@@ -47,6 +50,7 @@ export function PhraseCard({ correction, playback }: Props) {
                 </VoxaText>
               ))}
             </VoxaText>
+            {meaning ? <VoxaText variant="caption">{meaning}</VoxaText> : null}
           </GlassPanel>
         </>
       ) : null}
@@ -61,6 +65,7 @@ export function PhraseCard({ correction, playback }: Props) {
       ) : null}
 
       {improved && playback ? <HearButton text={improved} playback={playback} /> : null}
+      {improved && tools ? <PhraseActions correction={correction} tools={tools} /> : null}
     </View>
   );
 }

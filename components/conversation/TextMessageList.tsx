@@ -1,26 +1,35 @@
 import type { ComponentRef, ReactNode, RefObject } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { EnglishHelp } from '@/components/practice/EnglishHelp';
+import { HearButton } from '@/components/practice/HearButton';
+import { TextLink } from '@/components/ui/TextLink';
+import { TranslationHelp } from '@/components/practice/TranslationHelp';
 import { VoxaText } from '@/components/ui/VoxaText';
+import { COACHING_LANGUAGES, type LanguageCode } from '@/constants/languages';
 import { palette, radii, spacing } from '@/constants/theme';
+import type { PhrasePlayback } from '@/lib/tts/usePhrasePlayback';
 
 export type TextChatMessage = {
   id: string;
   role: 'user' | 'assistant';
   text: string;
-  /** What a Spanish or Mandarin line means. */
-  english?: string;
-  pinyin?: string;
+  /** What the line means, and the language that is written in. */
+  translation?: string;
+  translationLanguage?: LanguageCode;
+  /** How the line is read, in Latin letters. */
+  romanized?: string;
 };
 
 type Props = {
   messages: TextChatMessage[];
   listRef?: RefObject<ComponentRef<typeof ScrollView> | null>;
   footer?: ReactNode;
+  playback?: PhrasePlayback;
+  /** Opens a word-by-word explanation of one of the coach's lines. */
+  onBreakDown?: (text: string) => void;
 };
 
-export function TextMessageList({ messages, listRef, footer }: Props) {
+export function TextMessageList({ messages, listRef, footer, playback, onBreakDown }: Props) {
   if (messages.length === 0 && !footer) return null;
 
   return (
@@ -41,7 +50,17 @@ export function TextMessageList({ messages, listRef, footer }: Props) {
           <VoxaText variant="body" style={[styles.text, m.role === 'user' && styles.onSelected]}>
             {m.text}
           </VoxaText>
-          {m.english ? <EnglishHelp english={m.english} pinyin={m.pinyin} /> : null}
+          <TranslationHelp
+            translation={m.translation}
+            language={COACHING_LANGUAGES.find(({ code }) => code === m.translationLanguage)?.label}
+            romanized={m.romanized}
+          />
+          {m.role === 'assistant' && (playback?.available || onBreakDown) ? (
+            <View style={styles.actions}>
+              {playback ? <HearButton text={m.text} playback={playback} /> : null}
+              {onBreakDown ? <TextLink label="Break it down" onPress={() => onBreakDown(m.text)} /> : null}
+            </View>
+          ) : null}
         </View>
       ))}
       {footer ? <View style={styles.footer}>{footer}</View> : null}
@@ -82,6 +101,11 @@ const styles = StyleSheet.create({
     maxWidth: '92%',
     backgroundColor: palette.fill,
     borderColor: palette.line,
+  },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: spacing.lg,
   },
   onSelected: {
     color: palette.onSelected,

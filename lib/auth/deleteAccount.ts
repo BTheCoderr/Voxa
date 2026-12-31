@@ -5,6 +5,7 @@ import { keysToClearOnAccountDelete } from '@/lib/auth/localAccountData';
 import { appleUserId } from '@/lib/auth/providers';
 import { getAppleRevocationCode } from '@/lib/auth/socialSignIn';
 import { env } from '@/lib/env';
+import { forgetCoachingPreferences } from '@/lib/preferences/coaching';
 import { supabase } from '@/lib/supabase/client';
 
 /**
@@ -76,6 +77,7 @@ async function clearLocalAccountData(): Promise<void> {
   try {
     const keys = keysToClearOnAccountDelete(await AsyncStorage.getAllKeys());
     if (keys.length > 0) await AsyncStorage.multiRemove(keys);
+    forgetCoachingPreferences();
   } catch {
     // Ignore storage failures; the server-side deletion already succeeded.
   }

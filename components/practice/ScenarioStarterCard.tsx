@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { EnglishHelp } from '@/components/practice/EnglishHelp';
+import { TranslationHelp } from '@/components/practice/TranslationHelp';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
@@ -34,7 +34,7 @@ export function ScenarioStarterCard({ starter, onUseSuggestedReply }: Props) {
           <VoxaText variant="body">{suggestedUserReply}</VoxaText>
         </Pressable>
       ) : null}
-      {english ? <EnglishHelp english={english} /> : null}
+      {english ? <TranslationHelp translation={english} /> : null}
     </GlassPanel>
   );
 }

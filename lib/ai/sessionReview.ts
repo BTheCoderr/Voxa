@@ -12,6 +12,8 @@ const DEFAULT_FOCUS_BY_SCENARIO: Record<Scenario['id'], CoachSkillTag> = {
   customer_support: 'clarity',
   travel: 'vocabulary',
   dating: 'conversation_flow',
+  difficult_conversation: 'clarity',
+  custom: 'response_building',
 };
 
 export function fallbackSessionReview(

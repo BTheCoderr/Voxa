@@ -1,4 +1,5 @@
 import type { ChatCoachCorrection } from '../ai/providers/types';
+import type { LanguageCode } from '../../constants/languages';
 import type { ApiLearningPath } from '../realtime/learningPath';
 
 /** A practice that was cut off, for example because the phone closed the app. Kept on this phone only. */
@@ -9,7 +10,7 @@ export type UnfinishedPractice = {
   conversationId: string | null;
   situation: string;
   lessonId?: string;
-  messages: { id: string; role: 'user' | 'assistant'; text: string; english?: string; pinyin?: string }[];
+  messages: { id: string; role: 'user' | 'assistant'; text: string; translation?: string; translationLanguage?: LanguageCode; romanized?: string }[];
   corrections: ChatCoachCorrection[];
   correctionCount: number;
   elapsedSeconds: number;

@@ -1,3 +1,4 @@
+import { COACHING_LANGUAGES } from '@/constants/languages';
 import { AiConsentRequiredError, assertAiConsent } from '@/lib/ai/consent';
 import { COACH_GOAL_CHARS, trimCoachMessages } from '@/lib/ai/coachPayload';
 import { env } from '@/lib/env';
@@ -6,6 +7,7 @@ import type {
   ChatCoachMessage,
   ChatCoachRequest,
   ChatCoachResponse,
+  PhraseBreakdown,
   SessionCoachReview,
 } from '@/lib/ai/providers/types';
 
@@ -21,6 +23,20 @@ export class CoachRequestError extends Error {
     this.name = 'CoachRequestError';
     this.reason = reason;
   }
+}
+
+/** Older servers don't know `explain`. They answer the phrase instead, so there is no breakdown to show. */
+function readBreakdown(value: unknown, translation: string): PhraseBreakdown | undefined {
+  const raw = value as { parts?: unknown; grammar?: unknown } | null | undefined;
+  if (!raw || !Array.isArray(raw.parts)) return undefined;
+  const parts = (raw.parts as Partial<PhraseBreakdown['parts'][number]>[]).flatMap((part) =>
+    typeof part?.text === 'string' && typeof part.meaning === 'string'
+      ? [{ text: part.text, meaning: part.meaning, romanized: part.romanized }]
+      : [],
+  );
+  return parts.length
+    ? { translation, parts, grammar: typeof raw.grammar === 'string' ? raw.grammar : '' }
+    : undefined;
 }
 
 type ErrorBody = { error?: string; code?: string };
@@ -97,6 +113,9 @@ export async function fetchChatCoachReply(
     if (res.status === 401 || res.status === 403) {
       throw new CoachRequestError('Please sign in again.', reason);
     }
+    if (code === 'language_unavailable' && typeof err?.error === 'string') {
+      throw new CoachRequestError(err.error, reason);
+    }
     if (code === 'invalid_payload' || code === 'invalid_body') {
       throw new CoachRequestError('Could not send your message. Try again.', reason);
     }
@@ -136,6 +155,7 @@ export async function fetchChatCoachReply(
           original: typeof c.original === 'string' ? c.original : '',
           improved: typeof c.improved === 'string' ? c.improved : '',
           explanation: typeof c.explanation === 'string' ? c.explanation : '',
+          ...(typeof c.meaning === 'string' && c.meaning ? { meaning: c.meaning } : {}),
         }))
         .filter((c) => c.original || c.improved)
     : [];
@@ -164,8 +184,15 @@ export async function fetchChatCoachReply(
     reply,
     corrections: parsedCorrections,
     encouragement: typeof encouragement === 'string' ? encouragement : '',
-    replyEnglish: typeof json.replyEnglish === 'string' ? json.replyEnglish : undefined,
-    replyPinyin: typeof json.replyPinyin === 'string' ? json.replyPinyin : undefined,
+    replyTranslation: typeof json.replyTranslation === 'string' ? json.replyTranslation : undefined,
+    replyRomanized: typeof json.replyRomanized === 'string' ? json.replyRomanized : undefined,
+    suggestedReplies: Array.isArray(json.suggestedReplies)
+      ? json.suggestedReplies.filter((line): line is string => typeof line === 'string')
+      : undefined,
+    breakdown: readBreakdown(json.breakdown, reply),
+    coachingLanguage: COACHING_LANGUAGES.find(
+      ({ code }) => code === (json._meta as Record<string, unknown> | undefined)?.coachingLanguage,
+    )?.code,
     ...(review ? { review } : {}),
     providerUsed:
       typeof json._meta === 'object' &&
@@ -200,4 +227,18 @@ export async function fetchSessionCoachReview(
   }
 
   return { ...result, review: result.review };
+}
+
+/** Counts as one coach reply, like any other answer from the AI. */
+export async function fetchPhraseBreakdown(
+  input: Omit<ChatCoachRequest, 'mode' | 'messages'>,
+  phrase: string,
+  authToken: string,
+): Promise<PhraseBreakdown> {
+  const { breakdown } = await fetchChatCoachReply(
+    { ...input, mode: 'explain', messages: [{ role: 'user', content: phrase }] },
+    authToken,
+  );
+  if (!breakdown) throw new CoachRequestError('Voxa can’t break this line down right now.', 'no_breakdown');
+  return breakdown;
 }

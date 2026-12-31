@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { PhraseCard } from '@/components/practice/PhraseCard';
+import type { PhraseTools } from '@/components/practice/PhraseActions';
 import { VoiceWave } from '@/components/ui/VoiceWave';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
@@ -12,6 +13,7 @@ type Props = {
   review: SessionCoachReview;
   correction?: ChatCoachCorrection | null;
   playback?: PhrasePlayback;
+  tools?: PhraseTools;
   languageLabel: string;
   durationLabel: string;
   xpEarned: number;
@@ -24,6 +26,7 @@ export function CoachRecap({
   review,
   correction,
   playback,
+  tools,
   languageLabel,
   durationLabel,
   xpEarned,
@@ -44,7 +47,7 @@ export function CoachRecap({
       {correction?.improved ? (
         <View style={styles.section}>
           <VoxaText variant="title">One phrase to keep</VoxaText>
-          <PhraseCard correction={correction} playback={playback} />
+          <PhraseCard correction={correction} playback={playback} tools={tools} />
         </View>
       ) : null}
 

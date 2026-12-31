@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { LaunchLanguage } from '@/constants/scenarios';
+import { isLanguageAvailable } from '@/lib/languages/available';
 import type { UserLevel } from '@/lib/realtime/types';
 
 const LANGUAGE_KEY = '@voxa/preferences/v1/language';
@@ -10,7 +11,6 @@ export type LearningGoal = 'speaking_confidence' | 'work_english' | 'travel' | '
 
 export const DEFAULT_USER_LEVEL: UserLevel = 'intermediate';
 
-const VALID_LANGUAGES = new Set<LaunchLanguage>(['english_business', 'spanish', 'mandarin']);
 const VALID_LEVELS = new Set<UserLevel>(['beginner', 'intermediate', 'advanced']);
 
 export function isUserLevel(value: unknown): value is UserLevel {
@@ -21,8 +21,8 @@ type StoredPracticeLevels = Partial<Record<LaunchLanguage, UserLevel>>;
 
 export async function getPreferredLanguage(): Promise<LaunchLanguage | null> {
   const v = await AsyncStorage.getItem(LANGUAGE_KEY);
-  if (!v || !VALID_LANGUAGES.has(v as LaunchLanguage)) return null;
-  return v as LaunchLanguage;
+  // A language that this build doesn't offer stays saved, so it comes back with its switch.
+  return isLanguageAvailable(v) ? v : null;
 }
 
 export async function setPreferredLanguage(lang: LaunchLanguage): Promise<void> {
@@ -35,16 +35,7 @@ async function getStoredPracticeLevels(): Promise<StoredPracticeLevels> {
 
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const result: StoredPracticeLevels = {};
-
-    for (const language of VALID_LANGUAGES) {
-      const level = parsed[language];
-      if (typeof level === 'string' && VALID_LEVELS.has(level as UserLevel)) {
-        result[language] = level as UserLevel;
-      }
-    }
-
-    return result;
+    return Object.fromEntries(Object.entries(parsed).filter(([, level]) => isUserLevel(level)));
   } catch {
     return {};
   }

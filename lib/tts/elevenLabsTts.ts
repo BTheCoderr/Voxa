@@ -1,5 +1,6 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
+import type { DialectId } from '@/constants/languages';
 import { AI_CONSENT_NEEDED_MESSAGE, AiConsentRequiredError, assertAiConsent } from '@/lib/ai/consent';
 import { env } from '@/lib/env';
 import type { ApiLearningPath } from '@/lib/realtime/learningPath';
@@ -147,6 +148,7 @@ export async function fetchTtsAudio(
     text: string;
     scenarioId: string;
     learningPath: ApiLearningPath;
+    dialect?: DialectId;
     voiceId?: string;
   },
   authToken?: string,
@@ -169,6 +171,7 @@ export async function fetchTtsAudio(
       voiceId: input.voiceId ?? resolveVoiceId(input.learningPath),
       scenarioId: input.scenarioId,
       learningPath: input.learningPath,
+      dialect: input.dialect,
     }),
   });
 
@@ -222,7 +225,7 @@ function releasePlayer(player: AudioPlayer): void {
 }
 
 /** Play base64 MP3; stops any prior playback. */
-export async function playBase64Audio(audioBase64: string, contentType = 'audio/mpeg'): Promise<void> {
+export async function playBase64Audio(audioBase64: string, contentType = 'audio/mpeg', rate = 1): Promise<void> {
   await stopTtsPlayback();
 
   await setAudioModeAsync({
@@ -236,6 +239,8 @@ export async function playBase64Audio(audioBase64: string, contentType = 'audio/
   player.addListener('playbackStatusUpdate', (status) => {
     if (status.didJustFinish) releasePlayer(player);
   });
+  player.shouldCorrectPitch = true;
+  player.setPlaybackRate(rate);
   player.play();
 }
 

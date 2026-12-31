@@ -15,6 +15,8 @@ const SCENARIO_ICONS: Record<ScenarioId, IconName> = {
   customer_support: 'headset-outline',
   travel: 'map-outline',
   dating: 'heart-outline',
+  difficult_conversation: 'shield-half-outline',
+  custom: 'create-outline',
 };
 
 /** Saved sessions store the scenario as free text, so unknown ids get a neutral icon. */

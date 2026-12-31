@@ -6,14 +6,18 @@ import { palette, spacing } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics/track';
 
 type Props = {
-  english: string;
-  /** How a Mandarin line is read. */
-  pinyin?: string;
+  translation?: string;
+  /** What the translation is in. */
+  language?: string;
+  /** How the line is read, for example in pinyin. */
+  romanized?: string;
 };
 
 /** Hidden until someone asks, so they can try to understand the line first. */
-export function EnglishHelp({ english, pinyin }: Props) {
+export function TranslationHelp({ translation, language = 'English', romanized }: Props) {
   const [open, setOpen] = useState(false);
+  if (!translation && !romanized) return null;
+  const what = translation ? `in ${language}` : 'in Latin letters';
 
   return (
     <View>
@@ -21,18 +25,18 @@ export function EnglishHelp({ english, pinyin }: Props) {
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={() => {
-          if (!open) trackEvent('english_help_shown', { pinyin: Boolean(pinyin) });
+          if (!open) trackEvent('translation_shown', { language, romanized: Boolean(romanized) });
           setOpen(!open);
         }}
         style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}>
         <VoxaText variant="caption" style={styles.label}>
-          {open ? 'Hide English' : 'Show in English'}
+          {open ? `Hide ${translation ? language : 'Latin letters'}` : `Show ${what}`}
         </VoxaText>
       </Pressable>
       {open ? (
         <View style={styles.help} accessibilityLiveRegion="polite">
-          {pinyin ? <VoxaText variant="body">{pinyin}</VoxaText> : null}
-          <VoxaText variant="muted">{english}</VoxaText>
+          {romanized ? <VoxaText variant="body">{romanized}</VoxaText> : null}
+          {translation ? <VoxaText variant="muted">{translation}</VoxaText> : null}
         </View>
       ) : null}
     </View>

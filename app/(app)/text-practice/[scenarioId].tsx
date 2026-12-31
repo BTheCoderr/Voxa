@@ -16,10 +16,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TextCorrectionCards } from '@/components/conversation/TextCorrectionCards';
 import { TextMessageList, type TextChatMessage } from '@/components/conversation/TextMessageList';
+import { BeforeAndNow } from '@/components/practice/BeforeAndNow';
+import { BreakdownSheet } from '@/components/practice/BreakdownSheet';
 import { CoachRecap } from '@/components/practice/CoachRecap';
-import { HearButton } from '@/components/practice/HearButton';
 import { NextStepCard } from '@/components/practice/NextStepCard';
+import type { PhraseTools } from '@/components/practice/PhraseActions';
 import { PlusCard } from '@/components/practice/PlusCard';
+import { PracticeComposer } from '@/components/practice/PracticeComposer';
 import { PracticeFocusCard } from '@/components/practice/PracticeFocusCard';
 import { ScenarioStarterCard } from '@/components/practice/ScenarioStarterCard';
 import { useAiConsent } from '@/components/practice/useAiConsent';
@@ -29,16 +32,18 @@ import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { ChoiceSheet } from '@/components/ui/ChoiceSheet';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
+import { TextLink } from '@/components/ui/TextLink';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import type { Scenario, ScenarioId } from '@/constants/scenarios';
 import { getScenario } from '@/constants/scenarios';
 import { palette, spacing } from '@/constants/theme';
-import { CoachRequestError, fetchChatCoachReply, fetchSessionCoachReview } from '@/lib/ai/chatCoach';
-import { buildSessionGoal, COACH_MESSAGE_CHARS, SITUATION_CHARS } from '@/lib/ai/coachPayload';
+import { CoachRequestError, fetchChatCoachReply, fetchPhraseBreakdown, fetchSessionCoachReview } from '@/lib/ai/chatCoach';
+import { buildSessionGoal, SITUATION_CHARS } from '@/lib/ai/coachPayload';
 import { AI_CONSENT_NEEDED_MESSAGE } from '@/lib/ai/consent';
-import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers/types';
+import type { ChatCoachCorrection, ChatCoachRequest, SessionCoachReview } from '@/lib/ai/providers/types';
 import { fallbackSessionReview, sessionSummaryFromReview } from '@/lib/ai/sessionReview';
+import { trackOnce } from '@/lib/analytics/once';
 import { trackEvent } from '@/lib/analytics/track';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { hasGuestPracticed, isGuest, markGuestPracticed } from '@/lib/auth/guest';
@@ -57,9 +62,14 @@ import {
 } from '@/lib/learningPath/display';
 import { markLessonCompleted } from '@/lib/lessons/progress';
 import { syncLessons } from '@/lib/lessons/sync';
+import { trackFor } from '@/lib/languages/available';
+import { chosenDialect, useCoachingPreferences } from '@/lib/preferences/coaching';
 import { getPreferredLanguage, getPreferredLevel, setPreferredLevel } from '@/lib/preferences/storage';
 import { savePersonalizedMission } from '@/lib/practice/coachPlan';
+import type { RecentPractice } from '@/lib/practice/recentPractice';
+import { loadRecent, recordFinished, recordVisit } from '@/lib/practice/recentStorage';
 import { getScenarioStarter } from '@/lib/practice/scenarioStarter';
+import { useCoachNotes } from '@/lib/practice/useCoachNotes';
 import type { UnfinishedPractice } from '@/lib/practice/unfinishedPractice';
 import { clearUnfinished, loadUnfinished, saveUnfinished } from '@/lib/practice/unfinishedStorage';
 import { claimAfterPracticePaywall } from '@/lib/purchases/afterPractice';
@@ -142,19 +152,56 @@ function TextSessionActive({
     });
   }, [learningPath, scenario.id, userId]);
 
+  const language = fromApiLearningPath(learningPath);
+  const track = trackFor(language);
+  const coaching = useCoachingPreferences();
+  const dialect = chosenDialect(coaching, language);
+  const recentKey = `${scenario.id}:${learningPath}`;
+  const [recent, setRecent] = useState<RecentPractice[string] | null>(null);
+  useEffect(() => {
+    void loadRecent().then((all) => setRecent(all[recentKey] ?? null));
+  }, [recentKey]);
+  const notes = useCoachNotes(guest ? undefined : userId, learningPath);
+
   const starter = useMemo(
-    () => getScenarioStarter(scenario.id, fromApiLearningPath(learningPath)),
-    [learningPath, scenario.id],
+    () => getScenarioStarter(scenario.id, language, { dialect, visit: recent?.visits }),
+    [dialect, language, recent, scenario.id],
+  );
+
+  /** Everything the coach needs besides the conversation. */
+  const coachRequest = useMemo<Omit<ChatCoachRequest, 'mode' | 'messages'>>(
+    () => ({
+      scenarioId: scenario.id,
+      learningPath,
+      userLevel,
+      sessionGoal,
+      dialect,
+      coachMode: coaching.coachMode ?? undefined,
+      style: coaching.style ?? undefined,
+      coachingLanguage: coaching.coachingLanguage,
+      includeTranslation: track.code !== coaching.coachingLanguage,
+      includeRomanization: Boolean(track.romanization) && coaching.romanization,
+      suggestReplies: coaching.suggestReplies,
+      vowelMarks: coaching.vowelMarks,
+      remember: coaching.remember && notes ? notes : undefined,
+      avoid: recent?.questions,
+    }),
+    [coaching, dialect, learningPath, notes, recent, scenario.id, sessionGoal, track, userLevel],
   );
 
   const { requestAiConsent, consentScreen } = useAiConsent();
-  const playback = usePhrasePlayback({ accessToken, learningPath, scenarioId: scenario.id, requestAiConsent });
+  const playback = usePhrasePlayback({ accessToken, learningPath, dialect, scenarioId: scenario.id, requestAiConsent });
 
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<TextChatMessage[]>([]);
   const [latestCorrections, setLatestCorrections] = useState<ChatCoachCorrection[]>([]);
   const [latestEncouragement, setLatestEncouragement] = useState('');
   const [latestAssistantText, setLatestAssistantText] = useState('');
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [breakdownText, setBreakdownText] = useState<string | null>(null);
+  /** The learner's earlier line while they try it another way. */
+  const [retrying, setRetrying] = useState<string | null>(null);
+  const [comparison, setComparison] = useState<{ before: string; now: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [sessionActive, setSessionActive] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -272,6 +319,9 @@ function TextSessionActive({
     setSessionReviewCorrection(null);
     setSessionStats(null);
     setMessages([]);
+    setSuggestions([]);
+    setRetrying(null);
+    setComparison(null);
     setLatestCorrections([]);
     setLatestEncouragement('');
     setLatestAssistantText('');
@@ -303,13 +353,14 @@ function TextSessionActive({
     const opener = starter.firstAssistantMessage;
     const openerId = nextId('assistant');
     setMessages([
-      { id: openerId, role: 'assistant', text: opener, english: starter.openerEnglish, pinyin: starter.openerPinyin },
+      { id: openerId, role: 'assistant', text: opener, translation: starter.openerEnglish, romanized: starter.openerPinyin },
     ]);
     setLatestAssistantText(opener);
     void persistMessage('assistant', opener, openerId);
 
     setSessionActive(true);
     setStartedAt(Date.now());
+    void recordVisit(recentKey);
     trackEvent('text_session_started', {
       scenario_id: scenario.id,
       learning_path: learningPath,
@@ -323,6 +374,7 @@ function TextSessionActive({
     learningPath,
     lessonId,
     persistMessage,
+    recentKey,
     requestAiConsent,
     scenario.id,
     situation,
@@ -363,6 +415,8 @@ function TextSessionActive({
     setLimitReached(false);
     setLatestCorrections([]);
     setLatestEncouragement('');
+    setSuggestions([]);
+    setComparison(null);
     setBusy(true);
 
     const userIdMsg = nextId('user');
@@ -373,11 +427,7 @@ function TextSessionActive({
     try {
       const result = await fetchChatCoachReply(
         {
-          scenarioId: scenario.id,
-          learningPath,
-          userLevel,
-          sessionGoal,
-          includeEnglish: learningPath !== 'business_english',
+          ...coachRequest,
           messages: [...coachMessages, { role: 'user', content: text }],
         },
         accessToken,
@@ -389,13 +439,20 @@ function TextSessionActive({
         id: assistantId,
         role: 'assistant',
         text: result.reply,
-        english: result.replyEnglish,
-        pinyin: result.replyPinyin,
+        translation: result.replyTranslation,
+        translationLanguage: result.coachingLanguage,
+        romanized: result.replyRomanized,
       };
       setMessages((prev) => [...prev, assistantMsg]);
       setLatestCorrections(result.corrections);
       setLatestEncouragement(result.encouragement);
       setLatestAssistantText(result.reply);
+      setSuggestions(result.suggestedReplies ?? []);
+      if (retrying) {
+        setComparison({ before: retrying, now: text });
+        setRetrying(null);
+        trackEvent('correction_retried', { scenario_id: scenario.id, learning_path: learningPath });
+      }
       correctionCountRef.current += result.corrections.length;
       sessionCorrectionsRef.current = [...sessionCorrectionsRef.current, ...result.corrections].slice(-12);
       lastAiMetaRef.current = {
@@ -445,10 +502,10 @@ function TextSessionActive({
     scenario.id,
     learningPath,
     accessToken,
-    sessionGoal,
+    coachRequest,
+    retrying,
     situation,
     startedAt,
-    userLevel,
     plus,
     userId,
   ]);
@@ -497,10 +554,7 @@ function TextSessionActive({
       try {
         const aiReview = await fetchSessionCoachReview(
           {
-            scenarioId: scenario.id,
-            learningPath,
-            userLevel,
-            sessionGoal,
+            ...coachRequest,
             messages: messages.map((message) => ({
               role: message.role,
               content: message.text,
@@ -558,6 +612,8 @@ function TextSessionActive({
     }
 
     if (hadMessages) {
+      void recordFinished(recentKey, messages.filter((m) => m.role === 'assistant').map((m) => m.text));
+      void trackOnce('first_practice_completed', { scenario_id: scenario.id, learning_path: learningPath });
       if (guest) await markGuestPracticed();
       try {
         await addXpFromSession(xpEarned, { conversationId: cid ?? undefined, source: 'text_session' });
@@ -594,7 +650,27 @@ function TextSessionActive({
       coach_review: Boolean(review),
     });
     setReviewing(false);
-  }, [accessToken, addXpFromSession, guest, hasUserMessages, learningPath, messages, paywall, plus, scenario, sessionGoal, startedAt, userId, userLevel]);
+  }, [accessToken, addXpFromSession, coachRequest, guest, hasUserMessages, learningPath, messages, paywall, plus, recentKey, scenario, startedAt, userId, userLevel]);
+
+  // Leaving a practice before its recap. Only the number of lines is counted, never what they said.
+  const openLines = useRef<number | null>(null);
+  useEffect(() => {
+    openLines.current = sessionActive ? messages.filter((m) => m.role === 'user').length : null;
+  }, [messages, sessionActive]);
+  useEffect(
+    () => () => {
+      if (openLines.current === null || sessionEndedRef.current) return;
+      trackEvent('practice_abandoned', { scenario_id: scenario.id, user_line_count: openLines.current });
+    },
+    [scenario.id],
+  );
+
+  const phraseTools: PhraseTools = {
+    path: learningPath,
+    // A dialect the phone can't listen for has no locale. Another dialect's would write down wrong words.
+    locale: (track.dialects.find(({ id }) => id === dialect) ?? track).speechLocale,
+    pauseSeconds: coaching.listenPause,
+  };
 
   const leaveRecap = async () => {
     if (!guest && !plus && paywall?.config.openAfterFirstPractice && (await claimAfterPracticePaywall())) {
@@ -666,6 +742,12 @@ function TextSessionActive({
             </View>
           )}
 
+          <BreakdownSheet
+            text={breakdownText}
+            path={learningPath}
+            load={(line) => fetchPhraseBreakdown(coachRequest, line, accessToken)}
+            onClose={() => setBreakdownText(null)}
+          />
           <ChoiceSheet
             visible={levelSheet}
             title="Coach level"
@@ -687,6 +769,7 @@ function TextSessionActive({
                 review={sessionReview}
                 correction={sessionReviewCorrection}
                 playback={playback}
+                tools={phraseTools}
                 languageLabel={learningPathLabel(learningPath)}
                 durationLabel={formatDuration(sessionStats.durationSeconds)}
                 xpEarned={sessionStats.xpEarned}
@@ -721,8 +804,7 @@ function TextSessionActive({
                       natural.
                     </VoxaText>
                     <VoxaText variant="caption" style={styles.helperMuted}>
-                      Text practice — not full voice conversation. Tap &quot;Hear this response&quot; after a reply
-                      for optional playback.
+                      This is written practice, not a live voice call. You can hear any reply aloud.
                     </VoxaText>
                     {errorMessage ? (
                       <VoxaText variant="body" style={styles.error}>
@@ -767,6 +849,11 @@ function TextSessionActive({
                         <VoxaText variant="caption" style={styles.situationHint}>
                           Voxa uses this for this practice only. Leave out names and private details.
                         </VoxaText>
+                        <TextLink
+                          icon="options-outline"
+                          label="Coach settings"
+                          onPress={() => router.push('/(app)/coaching')}
+                        />
                         <VoxaButton
                           title={unfinished ? 'Start over' : 'Start text practice'}
                           variant={unfinished ? 'ghost' : 'primary'}
@@ -782,18 +869,38 @@ function TextSessionActive({
                   <TextMessageList
                     messages={messages}
                     listRef={listRef}
+                    playback={playback}
+                    onBreakDown={busy ? undefined : setBreakdownText}
                     footer={
                       <>
                         {hasUserMessages ? null : (
                           <ScenarioStarterCard starter={starter} onUseSuggestedReply={setDraft} />
                         )}
-                        <TextCorrectionCards items={latestCorrections} encouragement={latestEncouragement} playback={playback} />
-                        {latestAssistantText && !busy ? (
-                          <HearButton
-                            text={latestAssistantText}
-                            label="Hear this response"
-                            playback={playback}
-                          />
+                        <TextCorrectionCards
+                          items={latestCorrections}
+                          encouragement={latestEncouragement}
+                          playback={playback}
+                          tools={{
+                            ...phraseTools,
+                            onRetry: ({ original }) => {
+                              setRetrying(original);
+                              setDraft('');
+                            },
+                          }}
+                        />
+                        {comparison ? <BeforeAndNow {...comparison} /> : null}
+                        {suggestions.length > 0 && !busy ? (
+                          <View>
+                            <VoxaText variant="caption">Ideas for your next line</VoxaText>
+                            {suggestions.map((line) => (
+                              <TextLink
+                                key={line}
+                                label={line}
+                                accessibilityLabel={`Use this line: ${line}`}
+                                onPress={() => setDraft(line)}
+                              />
+                            ))}
+                          </View>
                         ) : null}
                         {playback.error ? (
                           <VoxaText variant="body" style={styles.ttsError}>
@@ -816,24 +923,16 @@ function TextSessionActive({
                         <VoxaText variant="body">Voxa is thinking…</VoxaText>
                       </View>
                     ) : null}
-                    <View style={styles.composer}>
-                      <TextInput
-                        value={draft}
-                        onChangeText={setDraft}
-                        maxLength={COACH_MESSAGE_CHARS}
-                        placeholder="Type or dictate your line…"
-                        placeholderTextColor={palette.textMuted}
-                        multiline
-                        style={styles.input}
-                        editable={!busy}
-                      />
-                      <VoxaButton
-                        title="Send"
-                        disabled={busy || !draft.trim()}
-                        onPress={() => void sendMessage()}
-                        containerStyle={styles.sendBtn}
-                      />
-                    </View>
+                    <PracticeComposer
+                      value={draft}
+                      onChange={setDraft}
+                      onSend={() => void sendMessage()}
+                      busy={busy}
+                      locale={phraseTools.locale}
+                      pauseSeconds={coaching.listenPause}
+                      retrying={retrying ?? undefined}
+                      onCancelRetry={() => setRetrying(null)}
+                    />
                     <VoxaButton
                       title={reviewing ? 'Building your recap…' : 'Finish session'}
                       variant="plain"
@@ -1028,11 +1127,6 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     gap: spacing.sm,
   },
-  composer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: spacing.sm,
-  },
   input: {
     flex: 1,
     minHeight: 56,
@@ -1046,7 +1140,6 @@ const styles = StyleSheet.create({
     color: palette.textPrimary,
     fontSize: 16,
   },
-  sendBtn: {},
   rowCenter: {
     flexDirection: 'row',
     alignItems: 'center',
