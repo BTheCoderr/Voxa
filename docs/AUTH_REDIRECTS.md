@@ -1,6 +1,8 @@
 # Voxa — Supabase authentication
 
-## Primary: email + password (beta testing)
+Apple and Google are in [SOCIAL_SIGN_IN.md](./SOCIAL_SIGN_IN.md).
+
+## Email + password
 
 **Default sign-in path** in the app (`app/(auth)/sign-in.tsx`):
 

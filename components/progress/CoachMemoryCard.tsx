@@ -7,6 +7,7 @@ import { getScenario, type ScenarioId } from '@/constants/scenarios';
 import { palette, radii, spacing } from '@/constants/theme';
 import type { LearnerCoachMemory } from '@/lib/progress/coachMemory';
 import { coachSkillLabel } from '@/lib/progress/coachSkills';
+import { t, tn } from '@/lib/i18n/core';
 
 type Props = {
   memory: LearnerCoachMemory;
@@ -20,17 +21,15 @@ export function CoachMemoryCard({ memory, languageLabel, onStartScenario }: Prop
     : null;
 
   return (
-    <GlassPanel style={styles.card} intensity={34}>
+    <GlassPanel style={styles.card}>
       <View style={styles.headerRow}>
         <View style={styles.headerCopy}>
-          <VoxaText variant="caption" style={styles.overline}>
-            Voxa remembers
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.overline}>{t('Voxa remembers')}</VoxaText>
           <VoxaText variant="title">{memory.headline}</VoxaText>
         </View>
         <View style={styles.memoryPill}>
           <VoxaText variant="caption" style={styles.memoryPillText}>
-            {memory.sessionsAnalyzed} {memory.sessionsAnalyzed === 1 ? 'session' : 'sessions'}
+            {tn(memory.sessionsAnalyzed, '{count} session', '{count} sessions')}
           </VoxaText>
         </View>
       </View>
@@ -42,10 +41,10 @@ export function CoachMemoryCard({ memory, languageLabel, onStartScenario }: Prop
       {memory.sessionsAnalyzed > 0 ? (
         <View style={styles.skillRow}>
           {memory.primaryFocus ? (
-            <SkillPill label="Focus" value={coachSkillLabel(memory.primaryFocus)} />
+            <SkillPill label={t('Focus')} value={coachSkillLabel(memory.primaryFocus)} />
           ) : null}
           {memory.strongestSkill ? (
-            <SkillPill label="Strength" value={coachSkillLabel(memory.strongestSkill)} />
+            <SkillPill label={t('Strength')} value={coachSkillLabel(memory.strongestSkill)} />
           ) : null}
         </View>
       ) : null}
@@ -56,32 +55,28 @@ export function CoachMemoryCard({ memory, languageLabel, onStartScenario }: Prop
         </VoxaText>
         <VoxaText variant="caption">
           {memory.confidence === 'established'
-            ? 'Established pattern'
+            ? t('Established pattern')
             : memory.confidence === 'forming'
-              ? 'Pattern forming'
-              : 'Memory starting'}
+              ? t('Pattern forming')
+              : t('Memory starting')}
         </VoxaText>
       </View>
 
       {primaryScenario ? (
-        <View style={styles.plan}>
-          <VoxaText variant="caption" style={styles.planLabel}>
-            This week
-          </VoxaText>
-          <VoxaText variant="lead" style={styles.planTitle}>
-            Practice {primaryScenario.title.toLowerCase()}
-          </VoxaText>
+        <GlassPanel tone="lavender" style={styles.plan}>
+          <VoxaText variant="caption" style={styles.planLabel}>{t('This week')}</VoxaText>
+          <VoxaText variant="lead" style={styles.planTitle}>{t('Practice: {scenario}', { scenario: t(primaryScenario.title) })}</VoxaText>
           <VoxaText variant="muted">
             {memory.primaryFocus
-              ? `Use this scenario to put extra reps into ${coachSkillLabel(memory.primaryFocus).toLowerCase()}.`
-              : primaryScenario.mission}
+              ? t('Use this scenario to put extra reps into {skill}.', { skill: coachSkillLabel(memory.primaryFocus).toLowerCase() })
+              : t(primaryScenario.mission)}
           </VoxaText>
           <VoxaButton
-            title="Practice this focus"
+            title={t('Practice this focus')}
             onPress={() => onStartScenario(primaryScenario.id)}
             containerStyle={styles.cta}
           />
-        </View>
+        </GlassPanel>
       ) : null}
     </GlassPanel>
   );
@@ -114,7 +109,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 1.3,
     marginBottom: spacing.xs,
@@ -124,11 +119,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    borderColor: palette.selectedLine,
+    backgroundColor: palette.selected,
   },
   memoryPillText: {
-    color: palette.cyan,
+    color: palette.selectedAccent,
     fontWeight: '700',
   },
   summary: {
@@ -144,9 +139,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     paddingHorizontal: spacing.sm,
     paddingVertical: 7,
-    backgroundColor: palette.frost,
+    backgroundColor: palette.fill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
+    borderColor: palette.line,
     gap: 2,
   },
   skillLabel: {
@@ -165,27 +160,27 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.frostStrong,
+    borderTopColor: palette.line,
   },
   pathLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
   },
   plan: {
     marginTop: spacing.lg,
     padding: spacing.md,
     borderRadius: radii.lg,
-    backgroundColor: 'rgba(56, 217, 255, 0.06)',
+    backgroundColor: palette.selected,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
+    borderColor: palette.selectedLine,
   },
   planLabel: {
-    color: palette.cyan,
+    color: palette.selectedAccent,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
   planTitle: {
-    color: palette.textPrimary,
+    color: palette.onSelected,
     fontWeight: '700',
     marginTop: 3,
     marginBottom: spacing.xs,

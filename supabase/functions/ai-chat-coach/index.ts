@@ -1,60 +1,76 @@
 /**
- * Voxa — Text AI coach (Groq primary, Gemini fallback). Keys are server-side only.
+ * Voxa — Text AI coach (Groq, with a second Groq model as backup; Gemini optional). Keys are server-side only.
  *
  * Secrets (Supabase Dashboard → Edge Functions → Secrets):
  *   VOXA_AI_PROVIDER  — "groq" (default) | "gemini"
+ *   GROQ_BACKUP_MODEL — optional, tried when GROQ_MODEL fails (default in models.ts)
+ *   GEMINI_BACKUP_ENABLED — "true" also lets Gemini answer when Groq fails (default off)
  *   GROQ_API_KEY        — primary when provider is groq (default)
  *   GEMINI_API_KEY      — fallback when groq fails; primary when provider is gemini
- *   GROQ_MODEL          — optional (default llama-3.1-8b-instant)
- *   GEMINI_MODEL        — optional (default gemini-2.0-flash-lite)
- *   AI_DAILY_MESSAGE_LIMIT — optional (default 20)
- *   AI_DAILY_SESSION_LIMIT — optional (default 5; sessions *started* per UTC day)
+ *   GROQ_MODEL          — optional (default in models.ts)
+ *   GEMINI_MODEL        — optional (default in models.ts)
+ *   FREE_PRACTICE_MESSAGE_LIMIT — optional; replies in the one free practice, recap included
+ *   FREE_DAILY_PRACTICE_ENABLED — "true" replaces that with an allowance that starts again each UTC day
+ *   FREE_DAILY_MESSAGE_LIMIT / FREE_DAILY_PRACTICE_LIMIT — optional, only for the daily allowance
+ *   FRENCH_ENABLED / ARABIC_ENABLED — "true" lets the app practice that language (default off)
+ *   FRENCH_DIALECTS / ARABIC_DIALECTS — optional, e.g. "egyptian,gulf"; without it only the first dialect
+ *   COACHING_LANGUAGES     — optional, e.g. "ar,es"; explanations are in English without it
+ *   PLUS_DAILY_MESSAGE_LIMIT / PLUS_DAILY_SESSION_LIMIT — optional, per UTC day
+ *                            Defaults are in limits.ts.
+ *   REVENUECAT_SECRET_KEY  — optional; without it nobody can go past the free practice
+ *   OLD_APPS_DAILY_LIMITS  — optional; "false" ends the daily limits of versions before 1.1.0
+ *   AI_DAILY_MESSAGE_LIMIT / AI_DAILY_SESSION_LIMIT — optional, only for those versions
  *   AI_MAX_INPUT_CHARS     — optional (default 1500)
  *   AI_MAX_OUTPUT_TOKENS   — optional (default 1024)
  *
- * POST requires a signed-in user JWT. Daily quotas enforced server-side.
+ * POST requires a signed-in user JWT. The free practice and Plus limits are enforced here.
  */
 
+import { detectRegister } from "../_shared/french.ts";
+import { checkLanguages } from "./languageCheck.ts";
+import { lookupPlus, PLUS_CHECK_FAILED_MESSAGE } from "../_shared/plus.ts";
 import { buildCoachSystemPrompt } from "./prompts.ts";
 import { callGeminiCoach } from "./providers/gemini.ts";
 import { callGroqCoach } from "./providers/groq.ts";
 import type { ChatCoachResponse } from "./providers/types.ts";
+import { helpTokens, planReplyHelp } from "./replyHelp.ts";
+import { type CoachRequest, parseCoachRequest, ValidationError } from "./request.ts";
+import { usesAnotherDialect } from "../_shared/languages.ts";
 import {
-  AI_DAILY_LIMIT_MESSAGE,
+  diagnosticsFlags,
+  normalizeProviderSecret,
+  normalizeProviderSecretOrThrow,
+  providerSecretHealth,
+} from "./envNormalize.ts";
+import {
+  FREE_PRACTICE,
+  FREE_USAGE_DATE,
+  isFreePracticeOver,
+  isOldAppDayOver,
+  isPlusDayOver,
+  LIMIT_MESSAGES,
+  OLD_APPS_DAILY,
+  OLD_APPS_LIMIT_MESSAGE,
+  PLUS_DAILY,
+  readFreeAllowance,
+} from "./limits.ts";
+import { type Attempt, planAttempts, type Provider } from "./models.ts";
+import { capacityMessage, classifyProviderFailure, shouldFallbackToSecondary } from "./providerErrors.ts";
+import {
+  countUserMessages,
   envInt,
-  getCompletedSessionsToday,
-  getDailyMessageCount,
-  getSessionsStartedToday,
-  incrementDailyMessageCount,
-  incrementDailySessionCount,
+  getUsage,
+  incrementMessages,
+  incrementSessions,
   isNewSessionStart,
-  resolveUserId,
+  resolveUser,
+  utcToday,
 } from "./usage.ts";
 
-const LEARNING_PATHS = new Set(["business_english", "spanish", "mandarin"]);
-const USER_LEVELS = new Set(["beginner", "intermediate", "advanced"]);
-const COACH_TIMEOUT_MS = 25_000;
-const DEFAULT_AI_DAILY_MESSAGE_LIMIT = 20;
-const DEFAULT_AI_DAILY_SESSION_LIMIT = 5;
+/** Per model. The app waits 60s, so up to three models have to fit inside that. */
+const COACH_TIMEOUT_MS = 18_000;
 const DEFAULT_AI_MAX_INPUT_CHARS = 1500;
 const DEFAULT_AI_MAX_OUTPUT_TOKENS = 1024;
-const MAX_SESSION_GOAL_CHARS = 400;
-
-type LearningPath = "business_english" | "spanish" | "mandarin";
-type UserLevel = "beginner" | "intermediate" | "advanced";
-type ProviderName = "gemini" | "groq";
-type CoachMode = "practice" | "review";
-
-type ChatMessage = { role: "user" | "assistant"; content: string };
-
-type CoachRequest = {
-  scenarioId: string;
-  learningPath: LearningPath;
-  userLevel: UserLevel;
-  mode: CoachMode;
-  sessionGoal?: string;
-  messages: ChatMessage[];
-};
 
 const corsHeaders: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -74,124 +90,7 @@ function errorResponse(message: string, status: number, code?: string): Response
   return jsonResponse(code ? { error: message, code } : { error: message }, status);
 }
 
-class ValidationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ValidationError";
-  }
-}
-
-function parseBody(raw: string, maxInputChars: number): CoachRequest {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new ValidationError("Invalid JSON body");
-  }
-
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new ValidationError("Body must be a JSON object");
-  }
-
-  const o = parsed as Record<string, unknown>;
-  const scenarioId = o.scenarioId;
-  const learningPath = o.learningPath;
-  const userLevel = o.userLevel;
-  const mode = o.mode;
-  const sessionGoal = o.sessionGoal;
-  const messages = o.messages;
-
-  if (typeof scenarioId !== "string" || !scenarioId.trim()) {
-    throw new ValidationError("`scenarioId` must be a non-empty string");
-  }
-  if (typeof learningPath !== "string" || !LEARNING_PATHS.has(learningPath)) {
-    throw new ValidationError(
-      "`learningPath` must be one of: business_english | spanish | mandarin",
-    );
-  }
-  if (typeof userLevel !== "string" || !USER_LEVELS.has(userLevel)) {
-    throw new ValidationError(
-      "`userLevel` must be one of: beginner | intermediate | advanced",
-    );
-  }
-  if (mode !== undefined && mode !== "practice" && mode !== "review") {
-    throw new ValidationError("`mode` must be practice or review");
-  }
-  if (
-    sessionGoal !== undefined &&
-    (typeof sessionGoal !== "string" || sessionGoal.trim().length > MAX_SESSION_GOAL_CHARS)
-  ) {
-    throw new ValidationError(`sessionGoal must be a string up to ${MAX_SESSION_GOAL_CHARS} characters`);
-  }
-  if (!Array.isArray(messages) || messages.length === 0) {
-    throw new ValidationError("`messages` must be a non-empty array");
-  }
-
-  const normalized: ChatMessage[] = [];
-  for (const m of messages) {
-    if (!m || typeof m !== "object" || Array.isArray(m)) {
-      throw new ValidationError("Each message must be an object");
-    }
-    const msg = m as Record<string, unknown>;
-    if (msg.role !== "user" && msg.role !== "assistant") {
-      throw new ValidationError("Message `role` must be user or assistant");
-    }
-    if (typeof msg.content !== "string" || !msg.content.trim()) {
-      throw new ValidationError("Message `content` must be a non-empty string");
-    }
-    if (msg.content.length > maxInputChars) {
-      throw new ValidationError(`Message exceeds ${maxInputChars} characters`);
-    }
-    normalized.push({ role: msg.role, content: msg.content.trim() });
-  }
-
-  return {
-    scenarioId: scenarioId.trim(),
-    learningPath: learningPath as LearningPath,
-    userLevel: userLevel as UserLevel,
-    mode: (mode === "review" ? "review" : "practice") as CoachMode,
-    ...(typeof sessionGoal === "string" && sessionGoal.trim()
-      ? { sessionGoal: sessionGoal.trim() }
-      : {}),
-    messages: normalized,
-  };
-}
-
-function resolvePrimaryProvider(): ProviderName {
-  const raw = Deno.env.get("VOXA_AI_PROVIDER")?.trim().toLowerCase();
-  if (raw === "gemini") return "gemini";
-  return "groq";
-}
-
-function resolveFallbackProvider(primary: ProviderName): ProviderName {
-  return primary === "gemini" ? "groq" : "gemini";
-}
-
-function providerConfigured(name: ProviderName): boolean {
-  if (name === "groq") return Boolean(Deno.env.get("GROQ_API_KEY")?.trim());
-  return Boolean(Deno.env.get("GEMINI_API_KEY")?.trim());
-}
-
-function isRetriableProviderError(e: unknown): boolean {
-  const msg = e instanceof Error ? e.message : String(e);
-  if (/timeout|timed out|abort/i.test(msg)) return true;
-  if (/\berror (401|403|429|500|502|503|504)\b/i.test(msg)) return true;
-  if (/fetch failed|network|econnreset|enotfound|socket hang up/i.test(msg)) return true;
-  if (/invalid api key|invalid_api_key|unauthorized|authentication/i.test(msg)) return true;
-  if (/rate.?limit|overloaded|unavailable|resource.?exhausted/i.test(msg)) return true;
-  return false;
-}
-
-/** Groq primary: also fall back on malformed model output (invalid JSON, missing reply). */
-function shouldFallbackToSecondary(e: unknown): boolean {
-  if (isRetriableProviderError(e)) return true;
-  if (e instanceof SyntaxError) return true;
-  const msg = e instanceof Error ? e.message : String(e);
-  if (/missing reply|invalid json|unexpected token|empty content|json\.parse|malformed/i.test(msg)) {
-    return true;
-  }
-  return false;
-}
+const readEnv = (name: string) => Deno.env.get(name);
 
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   const controller = new AbortController();
@@ -211,23 +110,65 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 async function callProvider(
-  name: ProviderName,
+  { provider: name, model }: Attempt,
   body: CoachRequest,
   systemPrompt: string,
   maxOutputTokens: number,
 ): Promise<ChatCoachResponse> {
-  const params = { ...body, systemPrompt, maxOutputTokens };
+  const params = {
+    scenarioId: body.scenarioId,
+    learningPath: body.learningPath,
+    userLevel: body.userLevel,
+    mode: body.mode,
+    messages: body.messages,
+    systemPrompt,
+    maxOutputTokens,
+    onTokens: (inputTokens: number, outputTokens: number) =>
+      console.log(JSON.stringify({
+        event: "ai_coach_tokens",
+        provider: name,
+        model,
+        mode: body.mode,
+        learningPath: body.learningPath,
+        inputTokens,
+        outputTokens,
+      })),
+  };
 
   if (name === "groq") {
-    const key = Deno.env.get("GROQ_API_KEY")?.trim();
-    if (!key) throw new Error("Missing GROQ_API_KEY");
-    const model = Deno.env.get("GROQ_MODEL")?.trim() || undefined;
+    const rawGroq = Deno.env.get("GROQ_API_KEY");
+    const normalizedGroq = normalizeProviderSecret(rawGroq, "GROQ_API_KEY");
+    if (normalizedGroq.ok && normalizedGroq.diagnostics) {
+      const d = normalizedGroq.diagnostics;
+      if (d.hadUtf8Bom || d.hadWrappingQuotes || d.hadLeadingOrTrailingWhitespace) {
+        console.warn(JSON.stringify({
+          event: "ai_coach_groq_key_normalized",
+          hadUtf8Bom: d.hadUtf8Bom,
+          hadWrappingQuotes: d.hadWrappingQuotes,
+          hadLeadingOrTrailingWhitespace: d.hadLeadingOrTrailingWhitespace,
+          lengthAfterNormalize: d.lengthAfterNormalize,
+        }));
+      }
+    }
+    const key = normalizeProviderSecretOrThrow(rawGroq, "GROQ_API_KEY");
     return callGroqCoach(params, key, model);
   }
 
-  const key = Deno.env.get("GEMINI_API_KEY")?.trim();
-  if (!key) throw new Error("Missing GEMINI_API_KEY");
-  const model = Deno.env.get("GEMINI_MODEL")?.trim() || undefined;
+  const rawGemini = Deno.env.get("GEMINI_API_KEY");
+  const normalizedGemini = normalizeProviderSecret(rawGemini, "GEMINI_API_KEY");
+  if (normalizedGemini.ok && normalizedGemini.diagnostics) {
+    const d = normalizedGemini.diagnostics;
+    if (d.hadUtf8Bom || d.hadWrappingQuotes || d.hadLeadingOrTrailingWhitespace) {
+      console.warn(JSON.stringify({
+        event: "ai_coach_gemini_key_normalized",
+        hadUtf8Bom: d.hadUtf8Bom,
+        hadWrappingQuotes: d.hadWrappingQuotes,
+        hadLeadingOrTrailingWhitespace: d.hadLeadingOrTrailingWhitespace,
+        lengthAfterNormalize: d.lengthAfterNormalize,
+      }));
+    }
+  }
+  const key = normalizeProviderSecretOrThrow(rawGemini, "GEMINI_API_KEY");
   return callGeminiCoach(params, key, model);
 }
 
@@ -235,59 +176,50 @@ async function runCoachWithFallback(
   body: CoachRequest,
   systemPrompt: string,
   maxOutputTokens: number,
-): Promise<{ result: ChatCoachResponse; providerUsed: ProviderName; usedFallback: boolean }> {
-  const primary = resolvePrimaryProvider();
-  const fallback = resolveFallbackProvider(primary);
+): Promise<{ result: ChatCoachResponse; providerUsed: Provider; usedFallback: boolean }> {
+  const attempts = planAttempts(readEnv, {
+    preferLargerModel: body.track.preferLargerModel || body.coachingLanguage === "ar",
+  });
+  if (attempts.length === 0) throw new Error("Server misconfiguration: no AI provider keys set");
 
-  if (!providerConfigured(primary)) {
-    if (providerConfigured(fallback)) {
-      console.warn(`Primary provider ${primary} not configured; using ${fallback}`);
-      const result = await withTimeout(
-        callProvider(fallback, body, systemPrompt, maxOutputTokens),
+  let lastError: unknown;
+  for (const [index, attempt] of attempts.entries()) {
+    try {
+      const answer = await withTimeout(
+        callProvider(attempt, body, systemPrompt, maxOutputTokens),
         COACH_TIMEOUT_MS,
       );
-      return { result, providerUsed: fallback, usedFallback: true };
+      const result = checkLanguages(answer, body);
+      if (usesAnotherDialect(result.reply, body.dialect?.id)) throw new Error("Coach response used another dialect");
+      return { result, providerUsed: attempt.provider, usedFallback: index > 0 };
+    } catch (e) {
+      console.warn(JSON.stringify({
+        event: "ai_coach_model_failed",
+        ...attempt,
+        failureClass: classifyProviderFailure(e),
+      }));
+      // A limit is the most useful reason to report, so a later failure does not replace it.
+      if (!capacityMessage(lastError)) lastError = e;
+      if (!shouldFallbackToSecondary(e)) break;
     }
-    throw new Error(`Server misconfiguration: no AI provider keys set`);
   }
-
-  try {
-    const result = await withTimeout(
-      callProvider(primary, body, systemPrompt, maxOutputTokens),
-      COACH_TIMEOUT_MS,
-    );
-    return { result, providerUsed: primary, usedFallback: false };
-  } catch (primaryError) {
-    if (!providerConfigured(fallback) || !shouldFallbackToSecondary(primaryError)) {
-      throw primaryError;
-    }
-    console.warn(
-      `Primary provider ${primary} failed; falling back to ${fallback}:`,
-      primaryError instanceof Error ? primaryError.message : primaryError,
-    );
-    const result = await withTimeout(
-      callProvider(fallback, body, systemPrompt, maxOutputTokens),
-      COACH_TIMEOUT_MS,
-    );
-    return { result, providerUsed: fallback, usedFallback: true };
-  }
+  throw lastError;
 }
 
 function healthResponse(): Response {
-  const primary = resolvePrimaryProvider();
-  const fallback = resolveFallbackProvider(primary);
-  const geminiConfigured = providerConfigured("gemini");
-  const groqConfigured = providerConfigured("groq");
+  const groq = providerSecretHealth(Deno.env.get("GROQ_API_KEY"));
+  const gemini = providerSecretHealth(Deno.env.get("GEMINI_API_KEY"));
+  const usable = planAttempts((name) => Deno.env.get(name))
+    .filter((a) => (a.provider === "groq" ? groq : gemini) === "ok");
 
   return jsonResponse({
-    ok: geminiConfigured || groqConfigured,
-    primaryProvider: primary,
-    fallbackProvider: fallback,
-    fallbackAvailable: providerConfigured(fallback),
-    providers: {
-      gemini: geminiConfigured ? "configured" : "missing",
-      groq: groqConfigured ? "configured" : "missing",
-    },
+    ok: usable.length > 0,
+    primaryProvider: usable[0]?.provider ?? "none",
+    fallbackProvider: usable[1]?.provider ?? "none",
+    fallbackAvailable: usable.length > 1,
+    models: usable.map((a) => a.model),
+    providers: { groq, gemini },
+    freePractice: readFreeAllowance(readEnv, envInt),
   });
 }
 
@@ -308,67 +240,73 @@ Deno.serve(async (req) => {
     return errorResponse("Method not allowed", 405, "method_not_allowed");
   }
 
-  const userId = await resolveUserId(req);
-  if (!userId) {
+  const user = await resolveUser(req);
+  if (!user) {
     return errorResponse("Sign in required to practice.", 401, "unauthorized");
   }
 
-  const dailyMessageLimit = envInt("AI_DAILY_MESSAGE_LIMIT", DEFAULT_AI_DAILY_MESSAGE_LIMIT);
-  const dailySessionLimit = envInt("AI_DAILY_SESSION_LIMIT", DEFAULT_AI_DAILY_SESSION_LIMIT);
+  const { id: userId } = user;
   const maxInputChars = envInt("AI_MAX_INPUT_CHARS", DEFAULT_AI_MAX_INPUT_CHARS);
   const maxOutputTokens = envInt("AI_MAX_OUTPUT_TOKENS", DEFAULT_AI_MAX_OUTPUT_TOKENS);
 
   let body: CoachRequest;
   try {
-    body = parseBody(await req.text(), maxInputChars);
+    body = parseCoachRequest(await req.text(), maxInputChars, readEnv);
   } catch (e) {
     if (e instanceof ValidationError) {
-      return errorResponse(e.message, 400, "invalid_payload");
+      return errorResponse(e.message, 400, e.code);
     }
     return errorResponse("Could not read request body", 400, "invalid_body");
   }
 
-  const messageCount = await getDailyMessageCount(userId);
-  if (messageCount === null) {
-    return errorResponse(
-      "The AI coach is temporarily unavailable. Try again in a moment.",
-      503,
-      "usage_quota_error",
-    );
-  }
-  if (messageCount >= dailyMessageLimit) {
-    console.log(JSON.stringify({
-      event: "ai_coach_daily_message_limit",
-      userId,
-      messageCount,
-      dailyMessageLimit,
-      scenarioId: body.scenarioId,
-    }));
-    return errorResponse(AI_DAILY_LIMIT_MESSAGE, 429, "ai_daily_limit");
-  }
+  const quotaError = () =>
+    errorResponse("The AI coach is temporarily unavailable. Try again in a moment.", 503, "usage_quota_error");
 
-  const startsNewSession = body.mode === "practice" && isNewSessionStart(body.messages);
-  if (startsNewSession) {
-    const started = await getSessionsStartedToday(userId);
-    const sessionsToday = started === "unsupported"
-      ? await getCompletedSessionsToday(userId)
-      : started;
-    if (sessionsToday === null) {
-      return errorResponse(
-        "The AI coach is temporarily unavailable. Try again in a moment.",
-        503,
-        "usage_quota_error",
-      );
+  const turn = {
+    mode: body.mode,
+    startsNewSession: body.mode === "practice" && isNewSessionStart(body.messages),
+  };
+  const free = readFreeAllowance(readEnv, envInt);
+  const oldApp = body.oldDailyLimits;
+  const freeDate = oldApp || free.kind === "daily" ? utcToday() : FREE_USAGE_DATE;
+  let usageDate = freeDate;
+  let onFreePractice = true;
+  let usage = await getUsage(userId, usageDate);
+  if (!usage) return quotaError();
+
+  const freeOver = oldApp
+    ? isOldAppDayOver(usage, turn, {
+      messages: envInt("AI_DAILY_MESSAGE_LIMIT", OLD_APPS_DAILY.messages),
+      sessions: envInt("AI_DAILY_SESSION_LIMIT", OLD_APPS_DAILY.sessions),
+    })
+    : isFreePracticeOver(usage, turn, free.messages, free.practices);
+  if (freeOver) {
+    const plus = await lookupPlus(userId, Deno.env.get("REVENUECAT_SECRET_KEY"));
+    if (plus === "unknown") return errorResponse(PLUS_CHECK_FAILED_MESSAGE, 503, "plan_check_failed");
+    const freeUsed = free.kind === "daily" ? LIMIT_MESSAGES.freeDailyUsed : LIMIT_MESSAGES.freeUsed;
+    let limitMessage = oldApp
+      ? OLD_APPS_LIMIT_MESSAGE
+      : turn.startsNewSession
+      ? freeUsed
+      : LIMIT_MESSAGES.freeEnding;
+    let limited = plus === "inactive";
+
+    if (plus === "active") {
+      onFreePractice = false;
+      usageDate = utcToday();
+      usage = await getUsage(userId, usageDate);
+      if (!usage) return quotaError();
+      limitMessage = LIMIT_MESSAGES.plus;
+      limited = isPlusDayOver(usage, turn, {
+        messages: envInt("PLUS_DAILY_MESSAGE_LIMIT", PLUS_DAILY.messages),
+        sessions: envInt("PLUS_DAILY_SESSION_LIMIT", PLUS_DAILY.sessions),
+      });
     }
-    if (sessionsToday >= dailySessionLimit) {
-      console.log(JSON.stringify({
-        event: "ai_coach_daily_session_limit",
-        userId,
-        sessionsToday,
-        dailySessionLimit,
-        scenarioId: body.scenarioId,
-      }));
-      return errorResponse(AI_DAILY_LIMIT_MESSAGE, 429, "ai_daily_limit");
+
+    if (limited) {
+      console.log(JSON.stringify({ event: "ai_coach_limit", userId, plus, ...usage, scenarioId: body.scenarioId }));
+      // Released apps show the message only for this code, so it covers the free practice too.
+      return errorResponse(limitMessage, 429, "ai_daily_limit");
     }
   }
 
@@ -379,29 +317,30 @@ Deno.serve(async (req) => {
     scenarioId: body.scenarioId,
     learningPath: body.learningPath,
     mode: body.mode,
-    messageCountToday: messageCount,
+    onFreePractice,
+    oldApp,
+    messageCount: usage.messages,
     userMessagesInPayload: body.messages.filter((m) => m.role === "user").length,
     inputChars: lastUserMessage?.content.length ?? 0,
+    dialect: body.dialect?.id ?? null,
+    coachMode: body.coachMode?.id ?? null,
+    coachingLanguage: body.coachingLanguage,
     hasSessionGoal: Boolean(body.sessionGoal),
     sessionGoalChars: body.sessionGoal?.length ?? 0,
   }));
 
-  const systemPrompt = buildCoachSystemPrompt(
-    body.scenarioId,
-    body.learningPath,
-    body.userLevel,
-    body.mode,
-    body.sessionGoal,
-  );
+  const help = planReplyHelp(body);
+  const systemPrompt = buildCoachSystemPrompt(body);
 
   try {
     const { result, providerUsed, usedFallback } = await runCoachWithFallback(
       body,
       systemPrompt,
-      maxOutputTokens,
+      maxOutputTokens + helpTokens(help),
     );
-    await incrementDailyMessageCount(userId);
-    if (startsNewSession) await incrementDailySessionCount(userId);
+    await incrementMessages(userId, usageDate);
+    const finishedFreePractice = body.mode === "review" && countUserMessages(body.messages) >= FREE_PRACTICE.minLines;
+    if (onFreePractice && !oldApp ? finishedFreePractice : turn.startsNewSession) await incrementSessions(userId, usageDate);
     console.log(JSON.stringify({
       event: "ai_coach_success",
       userId,
@@ -409,20 +348,28 @@ Deno.serve(async (req) => {
       mode: body.mode,
       providerUsed,
       usedFallback,
-      messageCountAfter: messageCount + 1,
+      messageCountAfter: usage.messages + 1,
       replyLength: result.reply.length,
+      frenchRegister: body.track.id === "french" ? detectRegister(result.reply) : undefined,
+      translated: help.translateTo ? Boolean(result.replyTranslation) : null,
     }));
     return jsonResponse({
       ...result,
-      _meta: { providerUsed, usedFallback },
+      _meta: { providerUsed, usedFallback, coachingLanguage: body.coachingLanguage },
     });
   } catch (e) {
     console.error(JSON.stringify({
       event: "ai_coach_provider_error",
       userId,
       scenarioId: body.scenarioId,
-      message: e instanceof Error ? e.message : String(e),
+      failureClass: classifyProviderFailure(e),
+      groqKeyFlags: diagnosticsFlags(Deno.env.get("GROQ_API_KEY")),
+      geminiKeyFlags: diagnosticsFlags(Deno.env.get("GEMINI_API_KEY")),
+      // The provider's own text can quote the conversation, so only the status is logged.
+      status: e instanceof Error ? Number(e.message.match(/\berror (\d{3})\b/i)?.[1]) || null : null,
     }));
+    const atCapacity = capacityMessage(e);
+    if (atCapacity) return errorResponse(atCapacity, 429, "ai_capacity");
     return errorResponse(
       "The AI coach is temporarily unavailable. Try again in a moment.",
       502,

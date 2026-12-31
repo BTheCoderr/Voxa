@@ -1,11 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 
 import { GlassPanel } from '@/components/ui/GlassPanel';
+import { VoiceWave } from '@/components/ui/VoiceWave';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import type { Scenario } from '@/constants/scenarios';
-import { palette, radii, spacing } from '@/constants/theme';
+import { plumPalette, radii, spacing } from '@/constants/theme';
 import type { PersonalizedMission } from '@/lib/practice/coachPlan';
+import { t, tn } from '@/lib/i18n/core';
 
 type Props = {
   scenario: Scenario;
@@ -25,24 +27,25 @@ export function DailyCoachCard({
   onStart,
 }: Props) {
   return (
-    <GlassPanel style={styles.shell} intensity={34}>
+    <GlassPanel tone="plum" style={styles.shell}>
+      <VoiceWave style={styles.wave} />
       <View style={styles.topRow}>
-        <View>
+        <View style={styles.heading}>
           <VoxaText variant="caption" style={styles.overline}>
-            {personalizedMission ? 'Coach recommendation' : "Today's mission"}
+            {personalizedMission ? t('Coach recommendation') : t('Today’s practice')}
           </VoxaText>
-          <VoxaText variant="title" style={styles.title}>
+          <VoxaText variant="title">
             {personalizedMission
               ? personalizedMission.title
               : completedToday
-                ? 'Keep the momentum going'
-                : scenario.title}
+                ? t('Keep the momentum going')
+                : t(scenario.title)}
           </VoxaText>
         </View>
 
-        <View style={[styles.statusPill, completedToday && styles.statusDone]}>
+        <View style={styles.pill}>
           <VoxaText variant="caption" style={styles.statusText}>
-            {personalizedMission ? 'Personalized' : completedToday ? 'Done today' : `${scenario.durationMin} min`}
+            {personalizedMission ? t('Personalized') : completedToday ? t('Done today') : t('{durationMin} min', { durationMin: scenario.durationMin })}
           </VoxaText>
         </View>
       </View>
@@ -51,26 +54,26 @@ export function DailyCoachCard({
         {personalizedMission
           ? personalizedMission.instruction
           : completedToday
-            ? `You already practiced today. A second round can reinforce ${scenario.focus.toLowerCase()}.`
-            : scenario.mission}
+            ? t('You already practiced today. A second round can reinforce this: {focus}.', { focus: t(scenario.focus) })
+            : t(scenario.mission)}
       </VoxaText>
 
       <View style={styles.metaRow}>
-        <View style={styles.metaPill}>
+        <View style={styles.pill}>
           <VoxaText variant="caption">{languageLabel}</VoxaText>
         </View>
-        <View style={styles.metaPill}>
-          <VoxaText variant="caption">{personalizedMission?.focus ?? scenario.focus}</VoxaText>
+        <View style={styles.pill}>
+          <VoxaText variant="caption">{personalizedMission?.focus ?? t(scenario.focus)}</VoxaText>
         </View>
         {streak > 0 ? (
-          <View style={styles.metaPill}>
-            <VoxaText variant="caption">{streak} day streak</VoxaText>
+          <View style={styles.pill}>
+            <VoxaText variant="caption">{tn(streak, '{count} day streak', '{count} day streak')}</VoxaText>
           </View>
         ) : null}
       </View>
 
       <VoxaButton
-        title={personalizedMission ? 'Practice coach recommendation' : completedToday ? 'Practice again' : 'Start today’s mission'}
+        title={completedToday && !personalizedMission ? t('Practice again') : t('Start practice')}
         onPress={onStart}
         containerStyle={styles.cta}
       />
@@ -81,7 +84,13 @@ export function DailyCoachCard({
 const styles = StyleSheet.create({
   shell: {
     marginTop: spacing.lg,
-    borderRadius: radii.xl,
+    padding: spacing.lg,
+  },
+  wave: {
+    alignSelf: 'center',
+    width: '112%',
+    marginTop: -spacing.xs,
+    marginBottom: spacing.xs,
   },
   topRow: {
     flexDirection: 'row',
@@ -89,32 +98,26 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
   },
-  overline: {
-    color: palette.cyan,
-    letterSpacing: 1.5,
-    textTransform: 'uppercase',
-    marginBottom: spacing.xs,
+  heading: {
+    flex: 1,
   },
-  title: {
-    maxWidth: 230,
+  overline: {
+    color: plumPalette.accent,
+    fontWeight: '700',
+    marginBottom: 2,
   },
   body: {
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
   },
-  statusPill: {
+  pill: {
     borderRadius: radii.full,
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
-  },
-  statusDone: {
-    borderColor: 'rgba(92, 255, 181, 0.45)',
-    backgroundColor: 'rgba(92, 255, 181, 0.08)',
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: plumPalette.line,
   },
   statusText: {
-    color: palette.textSecondary,
+    color: plumPalette.textPrimary,
     fontWeight: '700',
   },
   metaRow: {
@@ -122,14 +125,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.xs,
     marginTop: spacing.md,
-  },
-  metaPill: {
-    borderRadius: radii.full,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
   },
   cta: {
     marginTop: spacing.lg,

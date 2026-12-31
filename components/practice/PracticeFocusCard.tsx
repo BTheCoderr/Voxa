@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   focus?: string | null;
@@ -16,18 +17,16 @@ export function PracticeFocusCard({ focus, mission }: Props) {
   if (!cleanFocus && !cleanMission) return null;
 
   return (
-    <GlassPanel style={styles.card} intensity={34}>
-      <VoxaText variant="caption" style={styles.overline}>
-        Coach focus
-      </VoxaText>
+    <GlassPanel tone="lavender" style={styles.card}>
+      <VoxaText variant="caption" style={styles.overline}>{t('Coach focus')}</VoxaText>
       {cleanFocus ? (
         <VoxaText variant="lead" style={styles.focus}>
-          {cleanFocus}
+          {t(cleanFocus)}
         </VoxaText>
       ) : null}
       {cleanMission ? (
         <VoxaText variant="muted" style={cleanFocus ? styles.mission : undefined}>
-          {cleanMission}
+          {t(cleanMission)}
         </VoxaText>
       ) : null}
     </GlassPanel>
@@ -37,17 +36,15 @@ export function PracticeFocusCard({ focus, mission }: Props) {
 const styles = StyleSheet.create({
   card: {
     borderRadius: radii.lg,
-    borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.06)',
   },
   overline: {
-    color: palette.cyan,
+    color: palette.selectedAccent,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: spacing.xs,
   },
   focus: {
-    color: palette.textPrimary,
+    color: palette.onSelected,
     fontWeight: '700',
   },
   mission: {

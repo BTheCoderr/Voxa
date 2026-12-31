@@ -1,35 +1,44 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SocialSignIn } from '@/components/auth/SocialSignIn';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, spacing } from '@/constants/theme';
+import { TRANSPARENT_HEADER_HEIGHT, palette, radii, spacing } from '@/constants/theme';
 import { formatAuthError, validateEmail, validatePassword } from '@/lib/auth/authErrors';
 import {
   getAuthMagicLinkRedirectUrl,
   getPasswordRecoveryRedirectUrl,
 } from '@/lib/auth/magicLinkRedirect';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { isGuest } from '@/lib/auth/guest';
 import { trackEvent } from '@/lib/analytics/track';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase/client';
+import { t } from '@/lib/i18n/core';
 
 type AuthMode = 'sign_in' | 'sign_up';
 
 export default function SignInScreen() {
   const insets = useSafeAreaInsets();
-  const [mode, setMode] = useState<AuthMode>('sign_in');
+  const params = useLocalSearchParams<{ mode?: string; next?: string }>();
+  // Only our own event pages, because anyone can write a link that opens this screen.
+  const home = /^\/event\/[a-z0-9-]+$/.test(params.next ?? '') ? (params.next as `/event/${string}`) : '/';
+  const { user } = useAuth();
+  const [mode, setMode] = useState<AuthMode>(params.mode === 'sign_up' ? 'sign_up' : 'sign_in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,6 +46,7 @@ export default function SignInScreen() {
   const [showAltSignIn, setShowAltSignIn] = useState(false);
 
   const isSignIn = mode === 'sign_in';
+  const handleSocialDone = useCallback(() => router.replace(home), [home]);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
@@ -46,7 +56,7 @@ export default function SignInScreen() {
 
   const handlePasswordAuth = async () => {
     if (!env.supabaseConfigured) {
-      Alert.alert('Supabase not configured', 'Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.');
+      Alert.alert(t('Supabase not configured'), t('Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.'));
       return;
     }
 
@@ -78,11 +88,33 @@ export default function SignInScreen() {
           return;
         }
         trackEvent('sign_in_completed', { method: 'password' });
-        router.replace('/');
+        router.replace(home);
         return;
       }
 
-      trackEvent('sign_up_started', { method: 'password' });
+      const guest = isGuest(user);
+      trackEvent('sign_up_started', { method: 'password', guest });
+      if (guest) {
+        // Adds a login to the temporary account, so the first practice is kept.
+        const { data: updated, error: updateError } = await supabase.auth.updateUser(
+          { email: trimmedEmail, password },
+          { emailRedirectTo: getAuthMagicLinkRedirectUrl() },
+        );
+        if (updateError) {
+          setFieldError(formatAuthError(updateError, 'sign_up'));
+          return;
+        }
+        const confirmed = !isGuest(updated.user);
+        trackEvent('sign_up_completed', { method: 'password', confirmed, guest });
+        if (confirmed) {
+          await supabase.auth.refreshSession();
+          router.replace(home);
+        } else {
+          Alert.alert(t('Check your email'), t('Open the confirmation link on this phone to finish your account.'));
+        }
+        return;
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: trimmedEmail,
         password,
@@ -94,14 +126,14 @@ export default function SignInScreen() {
 
       if (data.session) {
         trackEvent('sign_up_completed', { method: 'password', confirmed: true });
-        router.replace('/');
+        router.replace(home);
         return;
       }
 
       trackEvent('sign_up_completed', { method: 'password', confirmed: false });
       Alert.alert(
-        'Check your email',
-        'We sent a confirmation link. After confirming, sign in with your password here.',
+        t('Check your email'),
+        t('We sent a confirmation link. After confirming, sign in with your password here.'),
       );
     } finally {
       setBusy(false);
@@ -110,7 +142,7 @@ export default function SignInScreen() {
 
   const handleForgotPassword = async () => {
     if (!env.supabaseConfigured) {
-      Alert.alert('Supabase not configured', 'Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.');
+      Alert.alert(t('Supabase not configured'), t('Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.'));
       return;
     }
 
@@ -130,13 +162,13 @@ export default function SignInScreen() {
       });
 
       if (error) {
-        setFieldError('Could not send the reset email right now. Try again.');
+        setFieldError(t('Could not send the reset email right now. Try again.'));
         return;
       }
 
       Alert.alert(
-        'Check your email',
-        'If an account exists for that address, Voxa sent a password reset link.',
+        t('Check your email'),
+        t('If an account exists for that address, Voxa sent a password reset link.'),
       );
     } finally {
       setBusy(false);
@@ -145,7 +177,7 @@ export default function SignInScreen() {
 
   const handleMagicLink = async () => {
     if (!env.supabaseConfigured) {
-      Alert.alert('Supabase not configured', 'Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.');
+      Alert.alert(t('Supabase not configured'), t('Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.'));
       return;
     }
 
@@ -161,7 +193,6 @@ export default function SignInScreen() {
 
     const redirectTo = getAuthMagicLinkRedirectUrl();
     if (__DEV__) {
-      // eslint-disable-next-line no-console
       console.log('[auth] signInWithOtp emailRedirectTo →', redirectTo);
     }
 
@@ -177,16 +208,16 @@ export default function SignInScreen() {
     }
 
     trackEvent('sign_in_completed', { method: 'magic_link' });
-    Alert.alert('Check your email', 'We sent a sign-in link. Open it on this device to finish signing in.');
+    Alert.alert(t('Check your email'), t('We sent a sign-in link. Open it on this device to finish signing in.'));
   };
 
   const primaryLabel = busy
     ? isSignIn
-      ? 'Signing in…'
-      : 'Creating account…'
+      ? t('Signing in…')
+      : t('Creating account…')
     : isSignIn
-      ? 'Sign in'
-      : 'Create account';
+      ? t('Sign in')
+      : t('Create account');
 
   return (
     <GradientBackground>
@@ -194,19 +225,24 @@ export default function SignInScreen() {
         style={styles.flex}
         behavior={Platform.select({ ios: 'padding', android: undefined })}
         keyboardVerticalOffset={insets.top + 8}>
-        <View style={[styles.wrap, { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.lg }]}>
-          <VoxaText variant="title">{isSignIn ? 'Sign in' : 'Create account'}</VoxaText>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[
+            styles.wrap,
+            { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.lg },
+          ]}>
+          <VoxaText variant="title">{isSignIn ? t('Sign in') : t('Create account')}</VoxaText>
           <VoxaText variant="body">
             {isSignIn
-              ? 'Use your email and password to continue. No redirect links required.'
-              : 'Create a test account to save progress across sessions.'}
+              ? t('Welcome back. Your practice and progress are saved to your account.')
+              : t('Your account saves your progress and comes with one free practice.')}
           </VoxaText>
 
           {!env.supabaseConfigured ? (
-            <VoxaText variant="body" style={styles.warn}>
-              Supabase is not configured in this build. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.
-            </VoxaText>
+            <VoxaText variant="body" style={styles.warn}>{t('Supabase is not configured in this build. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.')}</VoxaText>
           ) : null}
+
+          <SocialSignIn disabled={busy} onBusy={setBusy} onDone={handleSocialDone} onError={setFieldError} />
 
           <View style={styles.modeRow}>
             <Pressable
@@ -214,18 +250,14 @@ export default function SignInScreen() {
               accessibilityState={{ selected: isSignIn }}
               onPress={() => switchMode('sign_in')}
               style={[styles.modeChip, isSignIn && styles.modeChipActive]}>
-              <VoxaText variant="caption" style={[styles.modeLabel, isSignIn && styles.modeLabelActive]}>
-                Sign in
-              </VoxaText>
+              <VoxaText variant="caption" style={[styles.modeLabel, isSignIn && styles.modeLabelActive]}>{t('Sign in')}</VoxaText>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ selected: !isSignIn }}
               onPress={() => switchMode('sign_up')}
               style={[styles.modeChip, !isSignIn && styles.modeChipActive]}>
-              <VoxaText variant="caption" style={[styles.modeLabel, !isSignIn && styles.modeLabelActive]}>
-                Create account
-              </VoxaText>
+              <VoxaText variant="caption" style={[styles.modeLabel, !isSignIn && styles.modeLabelActive]}>{t('Create account')}</VoxaText>
             </Pressable>
           </View>
 
@@ -239,7 +271,7 @@ export default function SignInScreen() {
             autoComplete="email"
             keyboardType="email-address"
             placeholderTextColor={palette.textMuted}
-            placeholder="you@domain.com"
+            placeholder={t('you@domain.com')}
             style={styles.input}
           />
 
@@ -253,7 +285,7 @@ export default function SignInScreen() {
             autoComplete={isSignIn ? 'password' : 'password-new'}
             secureTextEntry
             placeholderTextColor={palette.textMuted}
-            placeholder={isSignIn ? 'Password' : 'Password (6+ characters)'}
+            placeholder={isSignIn ? t('Password') : t('Password (6+ characters)')}
             style={styles.input}
             onSubmitEditing={() => void handlePasswordAuth()}
           />
@@ -264,9 +296,7 @@ export default function SignInScreen() {
               onPress={() => void handleForgotPassword()}
               disabled={busy || !email.trim() || !env.supabaseConfigured}
               style={styles.forgotPassword}>
-              <VoxaText variant="caption" style={styles.forgotPasswordLabel}>
-                Forgot password?
-              </VoxaText>
+              <VoxaText variant="caption" style={styles.forgotPasswordLabel}>{t('Forgot password?')}</VoxaText>
             </Pressable>
           ) : null}
 
@@ -278,7 +308,8 @@ export default function SignInScreen() {
 
           <VoxaButton
             title={primaryLabel}
-            disabled={busy || !email.trim() || !password || !env.supabaseConfigured}
+            loading={busy}
+            disabled={ !email.trim() || !password || !env.supabaseConfigured}
             onPress={() => void handlePasswordAuth()}
           />
 
@@ -287,14 +318,14 @@ export default function SignInScreen() {
             onPress={() => setShowAltSignIn((v) => !v)}
             style={styles.altToggle}>
             <VoxaText variant="caption" style={styles.altToggleLabel}>
-              {showAltSignIn ? 'Hide other sign-in options' : 'Other sign-in options'}
+              {showAltSignIn ? t('Hide other sign-in options') : t('Other sign-in options')}
             </VoxaText>
           </Pressable>
 
           {showAltSignIn ? (
             <VoxaButton
               variant="ghost"
-              title={busy ? 'Sending…' : 'Email me a magic link (optional)'}
+              title={busy ? t('Sending…') : t('Email me a magic link (optional)')}
               disabled={busy || !email.trim() || !env.supabaseConfigured}
               onPress={() => void handleMagicLink()}
             />
@@ -302,8 +333,8 @@ export default function SignInScreen() {
 
           <BetaDisclaimer compact />
 
-          <VoxaButton variant="ghost" title="Back" onPress={() => router.back()} containerStyle={styles.back} />
-        </View>
+          <VoxaButton variant="ghost" title={t('Back')} onPress={() => router.back()} containerStyle={styles.back} />
+        </ScrollView>
       </KeyboardAvoidingView>
     </GradientBackground>
   );
@@ -314,13 +345,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   wrap: {
-    flex: 1,
-    paddingHorizontal: spacing.xl,
+    flexGrow: 1,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   warn: {
-    color: palette.cyan,
-    opacity: 0.95,
+    color: palette.accent,
   },
   modeRow: {
     flexDirection: 'row',
@@ -331,29 +361,31 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    minHeight: 48,
+    justifyContent: 'center',
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: palette.controlLine,
+    backgroundColor: palette.fill,
     alignItems: 'center',
   },
   modeChipActive: {
-    borderColor: palette.cyan,
-    backgroundColor: 'rgba(56, 217, 255, 0.12)',
+    borderColor: palette.selectedAccent,
+    backgroundColor: palette.selected,
   },
   modeLabel: {
     color: palette.textMuted,
   },
   modeLabelActive: {
-    color: palette.textPrimary,
+    color: palette.onSelected,
   },
   input: {
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderWidth: 1,
+    borderColor: palette.controlLine,
+    backgroundColor: palette.fill,
     color: palette.textPrimary,
     fontSize: 16,
   },
@@ -371,7 +403,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   forgotPasswordLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
   },
   altToggle: {

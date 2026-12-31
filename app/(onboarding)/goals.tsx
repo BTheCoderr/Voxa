@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
@@ -10,56 +11,58 @@ import { GlassPanel } from '@/components/ui/GlassPanel';
 import { palette, radii, spacing } from '@/constants/theme';
 import type { LearningGoal } from '@/lib/preferences/storage';
 import { setLearningGoal } from '@/lib/preferences/storage';
+import { t } from '@/lib/i18n/core';
 
 const GOALS: { id: LearningGoal; title: string; body: string }[] = [
   {
     id: 'speaking_confidence',
-    title: 'Speak aloud without freezing',
-    body: 'Warm ups, gentle pacing, and “you’ve got this” coaching.',
+    title: t('Speak up without freezing'),
+    body: t('Warm ups, gentle pacing, and “you’ve got this” coaching.'),
   },
   {
     id: 'work_english',
-    title: 'Sound capable at work',
-    body: 'Meetings, updates, and polite clarity under pressure.',
+    title: t('Sound capable at work'),
+    body: t('Meetings, updates, and polite clarity under pressure.'),
   },
   {
     id: 'travel',
-    title: 'Move through the world',
-    body: 'Airports, hotels, transit — fewer awkward stalls.',
+    title: t('Move through the world'),
+    body: t('Airports, hotels, transit — fewer awkward stalls.'),
   },
   {
     id: 'interviews',
-    title: 'Interview with composure',
-    body: 'Crisp answers, recoveries, and confident follow-ups.',
+    title: t('Interview with composure'),
+    body: t('Crisp answers, recoveries, and confident follow-ups.'),
   },
 ];
 
 export default function GoalsScreen() {
+  const insets = useSafeAreaInsets();
   const [selected, setSelected] = useState<LearningGoal | null>(null);
 
   return (
     <GradientBackground>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <VoxaText variant="caption" style={styles.overline}>
-            Step 2 of 4
-          </VoxaText>
-          <VoxaText variant="title">What do you want to feel better at?</VoxaText>
-          <VoxaText variant="body">Pick the outcome that matches your next 30 days — you can change this anytime.</VoxaText>
+          <VoxaText variant="caption" style={styles.overline}>{t('Step 2 of 4')}</VoxaText>
+          <VoxaText variant="title">{t('What do you want to feel better at?')}</VoxaText>
+          <VoxaText variant="body">{t('Pick the outcome that matches your next 30 days — you can change this anytime.')}</VoxaText>
         </View>
 
         <View style={styles.list}>
           {GOALS.map((goal) => {
             const active = selected === goal.id;
             return (
-              <Pressable key={goal.id} onPress={() => setSelected(goal.id)} style={styles.row}>
+              <Pressable
+                key={goal.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                onPress={() => setSelected(goal.id)} style={styles.row}>
                 <GlassPanel
+                  tone={active ? 'lavender' : 'ivory'}
                   style={[
                     styles.card,
-                    active && {
-                      borderColor: palette.cyan,
-                      borderWidth: 1,
-                    },
+                    active && styles.cardActive,
                   ]}>
                   <VoxaText variant="title" style={styles.goalTitle}>
                     {goal.title}
@@ -72,7 +75,7 @@ export default function GoalsScreen() {
         </View>
 
         <VoxaButton
-          title="Continue"
+          title={t('Continue')}
           disabled={!selected}
           onPress={async () => {
             if (!selected) return;
@@ -88,9 +91,7 @@ export default function GoalsScreen() {
 
 const styles = StyleSheet.create({
   scroll: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xxl,
-    paddingBottom: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.lg,
   },
   header: {
@@ -107,7 +108,11 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
   },
   card: {
-    borderRadius: radii.lg,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  cardActive: {
+    borderColor: palette.selectedAccent,
   },
   goalTitle: {
     marginBottom: spacing.xs,

@@ -1,0 +1,144 @@
+{
+ "note": "Written by Claude as examples of the behaviour Voxa aims for. These are not replies from the live coach, and no fluent speaker has checked them yet.",
+ "learningPath": "business_english",
+ "interactions": [
+  {
+   "id": "english-for-fr-1",
+   "level": "beginner",
+   "scenarioId": "restaurant",
+   "explainedIn": "fr",
+   "coach": "Hi there! What can I get for you?",
+   "learner": "I want a coffee, please.",
+   "corrections": [
+    {
+     "original": "I want a coffee",
+     "improved": "I’d like a coffee",
+     "explanation": "« I want » est direct. « I’d like » correspond à « je voudrais »."
+    }
+   ],
+   "reply": "Sure. Would you like milk with that?",
+   "replyMeans": "Bien sûr. Vous voulez du lait avec ?",
+   "reviewFor": "Is the French explanation natural and polite (vous)?"
+  },
+  {
+   "id": "english-for-fr-2",
+   "level": "beginner",
+   "scenarioId": "small_talk",
+   "explainedIn": "fr",
+   "coach": "How old are you?",
+   "learner": "I have thirty years.",
+   "corrections": [
+    {
+     "original": "I have thirty years",
+     "improved": "I’m thirty",
+     "explanation": "En anglais, l’âge se dit avec « be » et non avec « have »."
+    }
+   ],
+   "reply": "Nice. Do you work near here?",
+   "replyMeans": "Super. Vous travaillez près d’ici ?",
+   "reviewFor": "Is the comparison with French clear to a beginner?"
+  },
+  {
+   "id": "english-for-fr-3",
+   "level": "beginner",
+   "scenarioId": "travel",
+   "explainedIn": "fr",
+   "coach": "Hello, can I help you?",
+   "learner": "Yes. I am here since two days.",
+   "corrections": [
+    {
+     "original": "I am here since two days",
+     "improved": "I’ve been here for two days",
+     "explanation": "Pour une durée qui continue, l’anglais emploie « have been » avec « for »."
+    }
+   ],
+   "reply": "Welcome! What would you like to see today?",
+   "replyMeans": "Bienvenue ! Qu’aimeriez-vous voir aujourd’hui ?",
+   "reviewFor": "Is one rule at a time enough here?"
+  },
+  {
+   "id": "english-for-fr-4",
+   "level": "intermediate",
+   "scenarioId": "job_interview",
+   "explainedIn": "fr",
+   "coach": "Tell me about your last job.",
+   "learner": "I assisted to many meetings with clients.",
+   "corrections": [
+    {
+     "original": "I assisted to many meetings",
+     "improved": "I attended many meetings",
+     "explanation": "Faux ami : « assister à » se dit « attend ». « Assist » veut dire « aider »."
+    }
+   ],
+   "reply": "What did you learn from those meetings?",
+   "replyMeans": "Qu’avez-vous appris lors de ces réunions ?",
+   "reviewFor": "Is the false friend explained in the clearest way?"
+  },
+  {
+   "id": "english-for-fr-5",
+   "level": "intermediate",
+   "scenarioId": "business_meeting",
+   "explainedIn": "fr",
+   "coach": "Do you agree with this plan?",
+   "learner": "Actually we have three people, so it is too much work.",
+   "corrections": [
+    {
+     "original": "Actually we have three people",
+     "improved": "At the moment we have three people",
+     "explanation": "Faux ami : « actually » veut dire « en fait ». « Actuellement » se dit « at the moment » ou « currently »."
+    }
+   ],
+   "reply": "I see. How many people would you need?",
+   "replyMeans": "Je vois. De combien de personnes auriez-vous besoin ?",
+   "reviewFor": "Could the learner have meant “en fait”? Should the coach ask first?"
+  },
+  {
+   "id": "english-for-fr-6",
+   "level": "intermediate",
+   "scenarioId": "customer_support",
+   "explainedIn": "fr",
+   "coach": "What seems to be the problem?",
+   "learner": "I ordered it last week and I didn't receive it yet.",
+   "corrections": [
+    {
+     "original": "I didn't receive it yet",
+     "improved": "I haven’t received it yet",
+     "explanation": "Avec « yet », on emploie « have » + participe passé."
+    }
+   ],
+   "reply": "I’m sorry about that. Do you have your order number?",
+   "replyMeans": "J’en suis désolé. Avez-vous votre numéro de commande ?",
+   "reviewFor": "American English accepts the learner’s line. Should it be corrected?"
+  },
+  {
+   "id": "english-for-fr-7",
+   "level": "advanced",
+   "scenarioId": "networking",
+   "explainedIn": "fr",
+   "coach": "What brings you to this event?",
+   "learner": "I'm looking to meet people who work in renewable energy.",
+   "corrections": [],
+   "reply": "You’re in the right place. Which part of the field interests you most?",
+   "replyMeans": "Vous êtes au bon endroit. Quel aspect du domaine vous intéresse le plus ?",
+   "reviewFor": "Nothing is corrected. Is that right?"
+  },
+  {
+   "id": "english-for-fr-8",
+   "level": "advanced",
+   "scenarioId": "difficult_conversation",
+   "explainedIn": "fr",
+   "coach": "You seem annoyed with me.",
+   "learner": "I'm not annoyed, but I would have appreciated that you tell me before.",
+   "corrections": [
+    {
+     "original": "I would have appreciated that you tell me before",
+     "improved": "I would have appreciated it if you’d told me before",
+     "explanation": "Après « appreciate », l’anglais dit « it if », et non « that »."
+    }
+   ],
+   "reply": "That’s fair. What would have helped you most?",
+   "replyMeans": "C’est juste. Qu’est-ce qui vous aurait le plus aidé ?",
+   "reviewFor": "Is the French translation “C’est juste” natural here?"
+  }
+ ]
+}

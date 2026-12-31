@@ -5,8 +5,14 @@
  *   ELEVENLABS_API_KEY — required (ElevenLabs API key, usually starts with sk_)
  *   ELEVENLABS_MODEL   — optional (default eleven_multilingual_v2)
  *   ELEVENLABS_DEFAULT_VOICE_ID — optional (default Rachel premade voice)
- *   TTS_DAILY_REQUEST_LIMIT — optional per-user requests per UTC day (default 60)
- *   TTS_DAILY_CHAR_LIMIT    — optional per-user characters per UTC day (default 15000)
+ *   FREE_TTS_REQUEST_LIMIT / FREE_TTS_CHAR_LIMIT — optional, for good for each account
+ *   FREE_DAILY_PRACTICE_ENABLED — the same switch as ai-chat-coach; free plays then restart daily
+ *   PLUS_TTS_DAILY_REQUEST_LIMIT / PLUS_TTS_DAILY_CHAR_LIMIT — optional, per UTC day
+ *                             Defaults are in quota.ts.
+ *   OLD_APPS_DAILY_LIMITS — the same switch as ai-chat-coach, for versions before 1.1.0
+ *   TTS_DAILY_REQUEST_LIMIT / TTS_DAILY_CHAR_LIMIT — optional, only for those versions
+ *   FRENCH_ENABLED / ARABIC_ENABLED and their _DIALECTS — the same switches as ai-chat-coach
+ *   REVENUECAT_SECRET_KEY   — optional; without it nobody can go past the free plays
  *
  * GET ?health=1 — safe status (no keys exposed)
  * POST { "text": "Voice test" } — minimal test (scenarioId/learningPath optional)
@@ -17,34 +23,60 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-import {
-  consumeTtsQuota,
-  DEFAULT_TTS_DAILY_CHAR_LIMIT,
-  DEFAULT_TTS_DAILY_REQUEST_LIMIT,
-} from "./quota.ts";
+import { usesOldDailyLimits } from "../_shared/appVersion.ts";
+import { enabledDialects, isTrackEnabled, LANGUAGE_TRACKS } from "../_shared/languages.ts";
+import { lookupPlus, PLUS_CHECK_FAILED_MESSAGE } from "../_shared/plus.ts";
+import { consumeTtsQuota, FREE_TTS, FREE_USAGE_DATE, OLD_APPS_TTS_DAILY, PLUS_TTS_DAILY, type TtsLimits } from "./quota.ts";
 
 function envInt(name: string, fallback: number): number {
   const n = Number.parseInt(Deno.env.get(name)?.trim() ?? "", 10);
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
-async function reserveTtsQuota(userId: string, chars: number) {
+function limitsFromEnv(prefix: string, defaults: TtsLimits): TtsLimits {
+  return {
+    maxRequests: envInt(`${prefix}_REQUEST_LIMIT`, defaults.maxRequests),
+    maxChars: envInt(`${prefix}_CHAR_LIMIT`, defaults.maxChars),
+  };
+}
+
+async function reserveTtsQuota(userId: string, chars: number, oldApp: boolean) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")?.trim();
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim();
-  if (!supabaseUrl || !serviceRoleKey) return "unavailable" as const;
+  if (!supabaseUrl || !serviceRoleKey) return { decision: "unavailable" as const };
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  return consumeTtsQuota(async (args) => {
-    const { data, error } = await admin.rpc("consume_tts_quota", args);
-    return { data, error };
-  }, {
-    userId,
-    usageDate: new Date().toISOString().slice(0, 10),
-    chars,
-    maxRequests: envInt("TTS_DAILY_REQUEST_LIMIT", DEFAULT_TTS_DAILY_REQUEST_LIMIT),
-    maxChars: envInt("TTS_DAILY_CHAR_LIMIT", DEFAULT_TTS_DAILY_CHAR_LIMIT),
-  });
+  const consume = (usageDate: string, limits: TtsLimits) =>
+    consumeTtsQuota(async (args) => {
+      const { data, error } = await admin.rpc("consume_tts_quota", args);
+      return { data, error };
+    }, { userId, usageDate, chars, ...limits });
+
+  /** Gives the play back when the provider fails, so a failure never uses one up. */
+  const refundOn = (usageDate: string) => async () => {
+    const { error } = await admin.rpc("refund_tts_quota", { p_user_id: userId, p_usage_date: usageDate, p_chars: chars });
+    if (error) console.warn(JSON.stringify({ event: "elevenlabs_tts_refund_failed", code: error.code ?? null }));
+  };
+
+  const today = new Date().toISOString().slice(0, 10);
+  // With the daily free practice on, the free plays start again each day too.
+  const dailyFree = Deno.env.get("FREE_DAILY_PRACTICE_ENABLED")?.trim().toLowerCase() === "true";
+  const freeDate = oldApp || dailyFree ? today : FREE_USAGE_DATE;
+  const free = await consume(
+    freeDate,
+    oldApp ? limitsFromEnv("TTS_DAILY", OLD_APPS_TTS_DAILY) : limitsFromEnv("FREE_TTS", FREE_TTS),
+  );
+  if (free !== "limited") return { decision: free, refund: refundOn(freeDate) };
+
+  const plus = await lookupPlus(userId, Deno.env.get("REVENUECAT_SECRET_KEY"));
+  if (plus === "unknown") return { decision: "plan_check_failed" as const };
+  // Older versions have a text for the daily limit only.
+  if (plus === "inactive") return { decision: oldApp ? "limited" as const : "free_used" as const };
+  return {
+    decision: await consume(today, limitsFromEnv("PLUS_TTS_DAILY", PLUS_TTS_DAILY)),
+    refund: refundOn(today),
+  };
 }
 
 const MAX_TEXT_CHARS = 500;
@@ -54,15 +86,17 @@ const DEFAULT_MODEL = "eleven_flash_v2_5";
 const DEFAULT_VOICE_ID = "EXAVITQu4vr4xnSDxMaL";
 const ELEVENLABS_TTS_BASE = "https://api.elevenlabs.io/v1/text-to-speech";
 
-const LEARNING_PATHS = new Set(["business_english", "spanish", "mandarin"]);
-
-type LearningPath = "business_english" | "spanish" | "mandarin";
+const readEnv = (name: string) => Deno.env.get(name);
 
 type TtsRequest = {
   text: string;
   voiceId?: string;
   scenarioId: string;
-  learningPath: LearningPath;
+  learningPath: string;
+  oldDailyLimits: boolean;
+  dialect?: string;
+  /** Only for the languages behind a switch, so released ones sound as they always did. */
+  languageCode?: string;
 };
 
 const corsHeaders: Record<string, string> = {
@@ -98,7 +132,7 @@ function safeKeyPrefix(key: string): string {
   return `${trimmed.slice(0, 3)}***`;
 }
 
-async function resolveUserId(req: Request): Promise<string | null> {
+async function resolveUser(req: Request): Promise<{ id: string } | null> {
   const raw = req.headers.get("Authorization")?.trim();
   if (!raw?.toLowerCase().startsWith("bearer ")) return null;
   const token = raw.slice(7).trim();
@@ -112,7 +146,8 @@ async function resolveUserId(req: Request): Promise<string | null> {
   });
   try {
     const { data, error } = await client.auth.getUser();
-    return error || !data.user ? null : data.user.id;
+    if (error || !data.user) return null;
+    return { id: data.user.id };
   } catch {
     return null;
   }
@@ -153,18 +188,14 @@ function parseBody(raw: string): TtsRequest {
       ? scenarioId.trim()
       : "voice_test";
 
-  const resolvedLearningPath =
-    typeof learningPath === "string" && LEARNING_PATHS.has(learningPath)
-      ? (learningPath as LearningPath)
-      : "business_english";
-
-  if (
-    learningPath !== undefined &&
-    (typeof learningPath !== "string" || !LEARNING_PATHS.has(learningPath))
-  ) {
-    throw new ValidationError(
-      "`learningPath` must be one of: business_english | spanish | mandarin",
-    );
+  const track = LANGUAGE_TRACKS.find(({ id }) => id === (learningPath ?? "business_english"));
+  if (!track) {
+    throw new ValidationError(`\`learningPath\` must be one of: ${LANGUAGE_TRACKS.map(({ id }) => id).join(" | ")}`);
+  }
+  const dialects = enabledDialects(track, readEnv);
+  const dialect = o.dialect === undefined ? dialects[0] : dialects.find(({ id }) => id === o.dialect);
+  if (!isTrackEnabled(track, readEnv) || (o.dialect !== undefined && !dialect)) {
+    throw new ValidationError("Voice playback isn't available for this language yet.");
   }
 
   if (voiceId !== undefined && (typeof voiceId !== "string" || !voiceId.trim())) {
@@ -175,7 +206,10 @@ function parseBody(raw: string): TtsRequest {
     text: text.trim(),
     voiceId: typeof voiceId === "string" ? voiceId.trim() : undefined,
     scenarioId: resolvedScenarioId,
-    learningPath: resolvedLearningPath,
+    learningPath: track.id,
+    oldDailyLimits: usesOldDailyLimits(o, readEnv),
+    dialect: dialect?.id,
+    languageCode: track.switchName ? track.code : undefined,
   };
 }
 
@@ -232,6 +266,7 @@ async function callElevenLabsTts(
   voiceId: string,
   model: string,
   text: string,
+  languageCode?: string,
 ): Promise<Response> {
   const url = `${ELEVENLABS_TTS_BASE}/${encodeURIComponent(voiceId)}`;
   return fetch(url, {
@@ -244,6 +279,8 @@ async function callElevenLabsTts(
     body: JSON.stringify({
       text,
       model_id: model,
+      // Without it, a short French or Arabic line can be read with English sounds.
+      ...(languageCode ? { language_code: languageCode } : {}),
     }),
   });
 }
@@ -278,8 +315,8 @@ Deno.serve(async (req) => {
     return errorResponse("Method not allowed", 405, "method_not_allowed");
   }
 
-  const userId = await resolveUserId(req);
-  if (!userId) {
+  const user = await resolveUser(req);
+  if (!user) {
     return errorResponse("Sign in required. Please sign in again.", 401, "unauthorized");
   }
 
@@ -301,13 +338,19 @@ Deno.serve(async (req) => {
     return errorResponse("Could not read request body", 400, "invalid_body");
   }
 
-  const quota = await reserveTtsQuota(userId, body.text.length);
+  const { decision: quota, refund } = await reserveTtsQuota(user.id, body.text.length, body.oldDailyLimits);
+  if (quota === "free_used") {
+    return errorResponse("You've used your free voice plays. Voxa Plus has more every day.", 429, "tts_free_used");
+  }
   if (quota === "limited") {
     return errorResponse(
       "You've reached today's voice playback limit. Try again tomorrow.",
       429,
       "tts_daily_limit",
     );
+  }
+  if (quota === "plan_check_failed") {
+    return errorResponse(PLUS_CHECK_FAILED_MESSAGE, 503, "plan_check_failed");
   }
   if (quota === "unavailable") {
     console.error(JSON.stringify({ event: "elevenlabs_tts_quota_unavailable" }));
@@ -331,11 +374,12 @@ Deno.serve(async (req) => {
     model,
     scenarioId: body.scenarioId,
     learningPath: body.learningPath,
+    dialect: body.dialect ?? null,
     textLength: body.text.length,
   }));
 
   try {
-    const res = await callElevenLabsTts(apiKey, voiceId, model, body.text);
+    const res = await callElevenLabsTts(apiKey, voiceId, model, body.text, body.languageCode);
 
     if (!res.ok) {
       const providerErr = await readProviderError(res);
@@ -344,10 +388,11 @@ Deno.serve(async (req) => {
         hasKey: true,
         keyPrefix: safeKeyPrefix(apiKey),
         providerStatus: providerErr.status,
-        providerErrorCode: providerErr.errorCode ?? null,
+        providerErrorCode: providerErr.providerCode ?? null,
         voiceId,
         model,
       }));
+      await refund?.();
 
       if (providerErr.status === 401 || providerErr.status === 403) {
         return errorResponse(
@@ -410,6 +455,7 @@ Deno.serve(async (req) => {
       keyPrefix: safeKeyPrefix(apiKey),
       errorName: e instanceof Error ? e.name : "unknown",
     }));
+    await refund?.();
     return errorResponse("Voice playback failed.", 502, "tts_error");
   }
 });

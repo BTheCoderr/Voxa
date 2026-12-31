@@ -10,7 +10,10 @@ import {
   recordSessionCompleted,
   writeLocalProgressMirror,
 } from '@/lib/progress/storage';
+import { currentStreak } from '@/lib/progress/streak';
 import { supabase } from '@/lib/supabase/client';
+
+const SLOW_CONNECTION_MS = 2500;
 
 export function useProgress(): {
   progress: LocalProgressSnapshot | null;
@@ -28,12 +31,19 @@ export function useProgress(): {
   const refresh = useCallback(async () => {
     try {
       if (env.supabaseConfigured && user?.id) {
+        // A slow connection shows the numbers kept on the phone first, and the account's when they arrive.
+        const slow = setTimeout(() => {
+          void loadLocalProgress().then((local) => {
+            setProgress((current) => current ?? local);
+            setProgressHydrated(true);
+          });
+        }, SLOW_CONNECTION_MS);
         try {
           const remote = await getUserProgress(supabase, user.id);
           if (remote) {
             const snap: LocalProgressSnapshot = {
               xp: remote.total_xp,
-              streak: remote.current_streak,
+              streak: currentStreak(remote.current_streak, remote.last_activity_date),
               lastDay: remote.last_activity_date,
             };
             setProgress(snap);
@@ -42,6 +52,8 @@ export function useProgress(): {
           }
         } catch {
           /* fall through */
+        } finally {
+          clearTimeout(slow);
         }
       }
       setProgress(await loadLocalProgress());
@@ -69,7 +81,7 @@ export function useProgress(): {
         if (remote) {
           const snap: LocalProgressSnapshot = {
             xp: remote.total_xp,
-            streak: remote.current_streak,
+            streak: currentStreak(remote.current_streak, remote.last_activity_date),
             lastDay: remote.last_activity_date,
           };
           setProgress(snap);
@@ -78,7 +90,6 @@ export function useProgress(): {
         trackEvent('xp_earned', {
           amount: xp,
           source: opts?.source ?? 'voice_session',
-          conversation_id: opts?.conversationId ?? null,
           sync: 'supabase',
         });
         return;
@@ -89,7 +100,6 @@ export function useProgress(): {
       trackEvent('xp_earned', {
         amount: xp,
         source: opts?.source ?? 'voice_session',
-        conversation_id: opts?.conversationId ?? null,
         sync: 'local',
       });
     },

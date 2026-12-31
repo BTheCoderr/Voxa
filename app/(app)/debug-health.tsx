@@ -8,7 +8,7 @@ import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { spacing } from '@/constants/theme';
+import { spacing, TRANSPARENT_HEADER_HEIGHT } from '@/constants/theme';
 import { fetchCoachHealth } from '@/lib/ai/coachHealth';
 import { isVoicePracticeMode } from '@/lib/ai/mode';
 import { useAuth } from '@/lib/auth/AuthContext';
@@ -143,7 +143,7 @@ function DebugHealthContent() {
       <ScrollView
         contentContainerStyle={[
           styles.wrap,
-          { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.xl },
+          { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.xl },
         ]}>
         <VoxaText variant="caption" style={styles.over}>
           Diagnostics
@@ -237,7 +237,7 @@ function Row({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   wrap: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   over: {

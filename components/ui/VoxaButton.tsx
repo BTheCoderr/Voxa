@@ -1,13 +1,16 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, Text, type PressableProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, type PressableProps, type TextStyle, type ViewStyle } from 'react-native';
 
-import { gradients, palette, radii, typography } from '@/constants/theme';
+import { useSurfaceColors } from '@/components/ui/surfaceTone';
+import { palette, radii, typography } from '@/constants/theme';
+import { isRightToLeft } from '@/lib/text/direction';
 
-type Variant = 'primary' | 'ghost' | 'subtle';
+type Variant = 'primary' | 'ghost' | 'subtle' | 'plain';
 
 type Props = PressableProps & {
   title: string;
   variant?: Variant;
+  /** Shows a spinner beside the title and blocks repeat taps. */
+  loading?: boolean;
   containerStyle?: ViewStyle;
   textStyle?: TextStyle;
 };
@@ -15,116 +18,76 @@ type Props = PressableProps & {
 export function VoxaButton({
   title,
   variant = 'primary',
+  loading = false,
   disabled,
   containerStyle,
   textStyle,
   ...rest
 }: Props) {
-  const isDisabled = Boolean(disabled);
-
-  if (variant === 'primary') {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        disabled={isDisabled}
-        style={({ pressed }) => [
-          styles.base,
-          pressed && !isDisabled && styles.pressed,
-          isDisabled && styles.disabled,
-          containerStyle,
-        ]}
-        {...rest}>
-        <LinearGradient
-          colors={isDisabled ? ['#2A355E', '#2A355E'] : [...gradients.accent]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.gradient}>
-          <Text style={[styles.primaryLabel, textStyle]}>{title}</Text>
-        </LinearGradient>
-      </Pressable>
-    );
-  }
-
-  if (variant === 'ghost') {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        disabled={isDisabled}
-        style={({ pressed }) => [
-          styles.ghost,
-          pressed && !isDisabled && styles.pressed,
-          isDisabled && styles.disabled,
-          containerStyle,
-        ]}
-        {...rest}>
-        <Text style={[styles.ghostLabel, textStyle]}>{title}</Text>
-      </Pressable>
-    );
-  }
+  const colors = useSurfaceColors();
+  const isDisabled = Boolean(disabled) || loading;
+  const labelColor = variant === 'ghost' || variant === 'plain' ? colors.textPrimary : palette.onAction;
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
       style={({ pressed }) => [
-        styles.subtle,
+        styles.base,
+        styles[variant],
+        variant === 'ghost' && { borderColor: colors.controlLine },
         pressed && !isDisabled && styles.pressed,
-        isDisabled && styles.disabled,
+        isDisabled && !loading && styles.disabled,
         containerStyle,
       ]}
       {...rest}>
-      <Text style={[styles.subtleLabel, textStyle]}>{title}</Text>
+      {loading ? <ActivityIndicator color={labelColor} /> : null}
+      <Text
+        style={[
+          styles.label,
+          { color: labelColor },
+          textStyle,
+          isRightToLeft(title) && styles.rtl,
+        ]}>
+        {title}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: radii.full,
-    overflow: 'hidden',
-  },
-  gradient: {
-    paddingVertical: 14,
+    minHeight: 48,
+    flexDirection: 'row',
+    gap: 10,
+    paddingVertical: 12,
     paddingHorizontal: 18,
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.full,
   },
-  primaryLabel: {
-    color: palette.void,
-    fontSize: typography.sizes.body,
-    fontWeight: '600',
-    letterSpacing: 0.2,
+  primary: {
+    minHeight: 56,
+    backgroundColor: palette.action,
   },
   ghost: {
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: radii.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: 'transparent',
-    alignItems: 'center',
+    borderWidth: 1,
   },
-  ghostLabel: {
-    color: palette.textPrimary,
-    fontSize: typography.sizes.body,
-    fontWeight: '600',
+  plain: {},
+  rtl: {
+    writingDirection: 'rtl',
   },
   subtle: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: radii.md,
-    backgroundColor: palette.frost,
-    alignItems: 'center',
+    backgroundColor: palette.selected,
   },
-  subtleLabel: {
-    color: palette.textSecondary,
-    fontSize: typography.sizes.caption,
-    fontWeight: '600',
+  label: {
+    fontSize: typography.sizes.body,
+    fontWeight: '700',
+    textAlign: 'center',
   },
   pressed: {
-    transform: [{ scale: 0.99 }],
-    opacity: 0.92,
+    transform: [{ scale: 0.98 }],
   },
   disabled: {
     opacity: 0.45,

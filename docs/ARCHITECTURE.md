@@ -2,7 +2,7 @@
 
 ## Product spine
 
-Voxa is **conversation-first**: the realtime voice session is the hero experience. Onboarding exists only to reduce friction into the first successful speak-aloud moment. Progress (streak, XP) reinforces habit without cartoon gamification.
+Voxa is **conversation-first**: a typed or dictated practice with the coach is the main experience, with replies read aloud. The realtime voice session is built but switched off (`EXPO_PUBLIC_AI_MODE`). Onboarding exists only to reduce friction into the first practice. Progress (streak, XP) reinforces habit without cartoon gamification.
 
 ## High-level layers
 
@@ -11,10 +11,10 @@ Voxa is **conversation-first**: the realtime voice session is the hero experienc
 | **App (Expo Router)** | Navigation, screen composition, route-level loading states |
 | **Design system** | Color, type, spacing, glass surfaces, motion tokens |
 | **Feature modules** | Onboarding, scenarios, conversation (realtime), history, progress |
-| **Services** | Supabase (auth + data), OpenAI Realtime (voice), PostHog, RevenueCat |
-| **Sync / offline-first (MVP)** | AsyncStorage for onboarding + local progress; Supabase as source of truth when signed in |
+| **Services** | Supabase (auth, data and the `ai-chat-coach` function), Groq with a Gemini backup, ElevenLabs, OpenAI Realtime (off), PostHog, RevenueCat |
+| **Sync / offline-first (MVP)** | AsyncStorage for onboarding, local progress and one unfinished practice; Supabase as source of truth when signed in |
 
-## Runtime data flow (voice)
+## Runtime data flow (voice, switched off)
 
 ```mermaid
 sequenceDiagram
@@ -33,24 +33,18 @@ sequenceDiagram
 ## Navigation map
 
 - **Bootstrap** (`app/index.tsx`): routes to onboarding or main tabs based on local onboarding flag and optional auth.
-- **Onboarding stack** (`app/(onboarding)`): welcome → language → goals → microphone copy → handoff to sign-in or home.
-- **Main shell** (`app/(app)/(tabs)`): scenarios home, progress, profile.
+- **Onboarding stack** (`app/(onboarding)`): welcome → language → level → goals → microphone copy → handoff to sign-in or home.
+- **Main shell** (`app/(app)/(tabs)`): home, library, progress, profile.
 - **Modals / stacks** (`app/(app)`): scenario detail route, conversation session, history.
 
-## Supabase (intended schema, not yet migrated)
+## Supabase
 
-Minimum tables for MVP:
-
-- `profiles` — `user_id`, display name, locale, `xp`, `streak_current`, `streak_best`, `last_session_at`
-- `conversations` — `id`, `user_id`, `scenario_id`, `language`, `started_at`, `ended_at`, `summary_json` (optional)
-- `conversation_turns` — optional normalized log for replay; alternatively store blob in `conversations`
-
-Row Level Security on all user-owned tables (`auth.uid()`).
+The schema is in `supabase/migrations`. Every user-owned table has Row Level Security on `auth.uid()`.
 
 ## Observability & monetization
 
 - **PostHog** — funnel: onboarding completion, first session start, session length, subscription state
-- **RevenueCat** — entitlement gating for premium scenarios / longer sessions (wire in `lib/purchases`)
+- **RevenueCat** — the `voxa_plus` entitlement, see [VOXA_PLUS.md](VOXA_PLUS.md) (in `lib/purchases`)
 
 ## Security notes
 

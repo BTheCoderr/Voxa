@@ -24,15 +24,15 @@ export default function WebAuthCallbackBridge() {
   }, []);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-mesh px-6 text-center text-text">
-      <p className="font-[family-name:var(--font-display)] text-xl font-semibold">Sign-in redirect</p>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-plum px-6 text-center text-text">
+      <p className="text-xl font-semibold">Sign-in redirect</p>
       <p className="mt-4 max-w-md text-sm text-textSecondary">{status}</p>
       <a
         href={deeplink}
-        className="mt-8 rounded-full bg-gradient-cta px-8 py-3 text-sm font-semibold text-void shadow-glow">
+        className="mt-8 rounded-full bg-apricot px-8 py-3 text-sm font-semibold text-plum">
         Open Voxa
       </a>
-      <Link href="/" className="mt-6 text-sm text-cyan hover:underline">
+      <Link href="/" className="mt-6 text-sm text-apricot hover:underline">
         Back to home
       </Link>
     </main>

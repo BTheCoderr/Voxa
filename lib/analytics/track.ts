@@ -12,3 +12,16 @@ export function trackEvent(name: string, properties?: Record<string, JsonType>):
     /* ignore analytics failures */
   }
 }
+
+/** Reports a crash the app caught itself, and sends it right away in case the person closes the app. */
+export function reportCrash(error: Error): void {
+  try {
+    const client = getAnalyticsPosthog();
+    if (!client) return;
+    client.captureException(error, { source: 'error_boundary' });
+    client.capture('app_error_boundary', { name: error.name });
+    void client.flush().catch(() => undefined);
+  } catch {
+    /* ignore analytics failures */
+  }
+}

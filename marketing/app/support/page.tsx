@@ -1,38 +1,54 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { LegalPage, LegalSection, SupportEmail } from '@/components/legal-page';
+
 export const metadata: Metadata = {
   title: 'Support — Voxa',
-  description: 'Contact and support for Voxa.',
+  description: 'Get help with Voxa, Voxa Plus and your account.',
 };
 
 export default function SupportPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <p className="text-xs font-medium uppercase tracking-wider text-cyan">Help</p>
-      <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold text-text">Support</h1>
-      <div className="glass mt-10 rounded-2xl p-8">
-        <p className="text-sm text-textSecondary">
-          For beta access, product questions, or press, reach out at:
-        </p>
-        <p className="mt-4">
-          <a href="mailto:support@voxa.app" className="text-lg font-medium text-cyan hover:underline">
-            support@voxa.app
-          </a>
-        </p>
-        <p className="mt-4 text-xs text-textMuted">
-          (Placeholder address — replace with your real inbox or forwarding through your domain.)
-        </p>
-        <p className="mt-8 text-sm text-textSecondary">
-          Technical issues with TestFlight builds may require including your iOS version and a short screen recording
-          (if applicable).
-        </p>
-      </div>
-      <p className="mt-8">
-        <Link href="/" className="text-cyan hover:underline">
-          ← Back to home
-        </Link>
+    <LegalPage title="Support">
+      <p>
+        Write to <SupportEmail />. For a problem in the app, include your iPhone model, iOS version, and what you were
+        doing when it happened. Never send your password.
       </p>
-    </div>
+
+      <LegalSection title="Change or cancel Voxa Plus">
+        <p>
+          On iPhone, open Settings, tap your name, then Subscriptions, then Voxa. You can also open Voxa Plus from
+          Profile in the app. Deleting the app or your account does not cancel a subscription.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Paid, but Voxa Plus isn’t on">
+        <p>
+          Open the Voxa Plus screen from Profile and tap Restore purchases. Use the same Voxa account and the same
+          Apple Account you bought it with.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Refunds">
+        <p>
+          Apple handles refunds for App Store purchases. Ask at{' '}
+          <a href="https://reportaproblem.apple.com" className="text-apricot hover:underline">
+            reportaproblem.apple.com
+          </a>
+          .
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Delete your account">
+        <p>
+          In the app, open Profile and choose Delete account. The{' '}
+          <Link href="/privacy/" className="text-apricot hover:underline">
+            privacy policy
+          </Link>{' '}
+          explains what is removed.
+        </p>
+      </LegalSection>
+    </LegalPage>
   );
 }

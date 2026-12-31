@@ -1,5 +1,7 @@
 import { Stack } from 'expo-router';
 
+import { palette } from '@/constants/theme';
+
 export default function LegalLayout() {
   return (
     <Stack
@@ -7,7 +9,7 @@ export default function LegalLayout() {
         headerShown: true,
         headerTransparent: true,
         headerTitle: '',
-        headerTintColor: '#F4F7FF',
+        headerTintColor: palette.textPrimary,
         animation: 'slide_from_right',
       }}
     />

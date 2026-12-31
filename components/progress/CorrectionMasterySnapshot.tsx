@@ -5,6 +5,7 @@ import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
 import type { CorrectionMasterySummary } from '@/lib/progress/correctionMastery';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   mastery: CorrectionMasterySummary;
@@ -19,12 +20,10 @@ export function CorrectionMasterySnapshot({ mastery, onOpen }: Props) {
     null;
 
   return (
-    <GlassPanel style={styles.card} intensity={34}>
+    <GlassPanel style={styles.card}>
       <View style={styles.topRow}>
         <View style={styles.copy}>
-          <VoxaText variant="caption" style={styles.overline}>
-            Correction mastery
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.overline}>{t('Correction mastery')}</VoxaText>
           <VoxaText variant="title">{mastery.headline}</VoxaText>
         </View>
         <View style={styles.countPill}>
@@ -39,21 +38,21 @@ export function CorrectionMasterySnapshot({ mastery, onOpen }: Props) {
       </VoxaText>
 
       <View style={styles.metrics}>
-        <Metric label="Active" value={mastery.recurringCount + mastery.newCount} />
-        <Metric label="Improving" value={mastery.improvingCount} />
-        <Metric label="Mastered" value={mastery.masteredCount} />
+        <Metric label={t('Active')} value={mastery.recurringCount + mastery.newCount} />
+        <Metric label={t('Improving')} value={mastery.improvingCount} />
+        <Metric label={t('Mastered')} value={mastery.masteredCount} />
       </View>
 
       {topPattern ? (
         <View style={styles.topPattern}>
           <VoxaText variant="caption" style={styles.patternLabel}>
             {topPattern.status === 'recurring'
-              ? 'Needs another rep'
+              ? t('Needs another rep')
               : topPattern.status === 'improving'
-                ? 'Getting quieter'
+                ? t('Getting quieter')
                 : topPattern.status === 'mastered'
-                  ? 'Mastered for now'
-                  : 'New correction'}
+                  ? t('Mastered for now')
+                  : t('New correction')}
           </VoxaText>
           <VoxaText variant="lead" style={styles.patternPhrase}>
             {topPattern.targetPhrase}
@@ -63,7 +62,7 @@ export function CorrectionMasterySnapshot({ mastery, onOpen }: Props) {
       ) : null}
 
       <VoxaButton
-        title={mastery.patterns.length > 0 ? 'Open correction mastery' : 'See how mastery works'}
+        title={mastery.patterns.length > 0 ? t('Open correction mastery') : t('See how mastery works')}
         onPress={onOpen}
         containerStyle={styles.cta}
       />
@@ -96,7 +95,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 1.2,
     marginBottom: spacing.xs,
@@ -108,11 +107,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    borderColor: palette.selectedLine,
+    backgroundColor: palette.selected,
   },
   countText: {
-    color: palette.cyan,
+    color: palette.selectedAccent,
     fontWeight: '800',
   },
   summary: {
@@ -128,8 +127,8 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderColor: palette.line,
+    backgroundColor: palette.fill,
   },
   metricValue: {
     color: palette.textPrimary,
@@ -139,11 +138,11 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.frostStrong,
+    borderTopColor: palette.line,
     gap: 3,
   },
   patternLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.7,
     fontWeight: '700',

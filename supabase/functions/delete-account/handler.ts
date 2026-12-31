@@ -14,6 +14,7 @@
 export const USER_OWNED_TABLES: ReadonlyArray<{ table: string; userColumn: string }> = [
   { table: "corrections", userColumn: "user_id" },
   { table: "conversation_messages", userColumn: "user_id" },
+  { table: "lesson_completions", userColumn: "user_id" },
   { table: "streak_events", userColumn: "user_id" },
   { table: "conversations", userColumn: "user_id" },
   { table: "user_progress", userColumn: "user_id" },
@@ -32,6 +33,8 @@ export type DeleteAccountDeps = {
   deleteRows: (table: string, column: string, userId: string) => Promise<DbError>;
   /** Hard-deletes the auth user. Returns an error message, or null on success. */
   deleteAuthUser: (userId: string) => Promise<string | null>;
+  /** Disconnects Voxa from the person's Apple account. False when it isn't set up or Apple refuses. */
+  revokeApple?: (code: string) => Promise<boolean>;
   log?: (entry: Record<string, unknown>) => void;
 };
 
@@ -90,9 +93,11 @@ export function createDeleteAccountHandler(deps: DeleteAccountDeps) {
     }
 
     let confirmation: unknown;
+    let appleCode: unknown;
     try {
       const parsed = JSON.parse(await req.text()) as Record<string, unknown> | null;
       confirmation = parsed && typeof parsed === "object" ? parsed.confirmation : undefined;
+      appleCode = parsed && typeof parsed === "object" ? parsed.appleAuthorizationCode : undefined;
     } catch {
       confirmation = undefined;
     }
@@ -116,7 +121,14 @@ export function createDeleteAccountHandler(deps: DeleteAccountDeps) {
       return errorResponse(GENERIC_FAILURE, 500, "delete_auth_failed");
     }
 
+    // Last, so a failed deletion leaves Apple sign-in working. It never undoes a deletion.
+    let appleRevoked = false;
+    if (typeof appleCode === "string" && appleCode && deps.revokeApple) {
+      appleRevoked = await deps.revokeApple(appleCode).catch(() => false);
+      if (!appleRevoked) log({ event: "delete_account_apple_revoke_failed" });
+    }
+
     log({ event: "delete_account_success" });
-    return jsonResponse({ deleted: true });
+    return jsonResponse({ deleted: true, appleRevoked });
   };
 }

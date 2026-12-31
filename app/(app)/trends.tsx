@@ -1,7 +1,6 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LanguagePathPicker } from '@/components/practice/LanguagePathPicker';
@@ -11,7 +10,7 @@ import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import type { LaunchLanguage } from '@/constants/scenarios';
-import { palette, radii, spacing } from '@/constants/theme';
+import { palette, radii, spacing, TRANSPARENT_HEADER_HEIGHT } from '@/constants/theme';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { getProgressTrendData } from '@/lib/db/conversations';
 import { DEFAULT_LAUNCH_LANGUAGE, launchLanguageLabel } from '@/lib/learningPath/display';
@@ -22,6 +21,7 @@ import {
 } from '@/lib/progress/progressTrends';
 import { toApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
+import { t, tn } from '@/lib/i18n/core';
 
 export default function TrendsScreen() {
   const insets = useSafeAreaInsets();
@@ -50,7 +50,7 @@ export default function TrendsScreen() {
         );
         setTrends(buildProgressTrends(data));
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not load progress trends.');
+        setError(e instanceof Error ? e.message : t('Could not load progress trends.'));
       } finally {
         setLoading(false);
       }
@@ -79,7 +79,7 @@ export default function TrendsScreen() {
     return (
       <GradientBackground>
         <View style={styles.center}>
-          <ActivityIndicator color={palette.cyan} />
+          <ActivityIndicator color={palette.accent} />
         </View>
       </GradientBackground>
     );
@@ -88,13 +88,11 @@ export default function TrendsScreen() {
   if (!user) {
     return (
       <GradientBackground>
-        <View style={[styles.center, { paddingHorizontal: spacing.xl }]}>
-          <VoxaText variant="title">Sign in to see your trends.</VoxaText>
-          <VoxaText variant="muted" style={styles.centerCopy}>
-            Progress Trends compares completed practice history, so it needs synced sessions.
-          </VoxaText>
+        <View style={[styles.center, { paddingHorizontal: spacing.lg }]}>
+          <VoxaText variant="title">{t('Sign in to see your trends.')}</VoxaText>
+          <VoxaText variant="muted" style={styles.centerCopy}>{t('Progress Trends compares completed practice history, so it needs synced sessions.')}</VoxaText>
           <VoxaButton
-            title="Go to profile"
+            title={t('Go to profile')}
             onPress={() => router.replace('/(app)/(tabs)/profile')}
           />
         </View>
@@ -107,21 +105,15 @@ export default function TrendsScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.container,
-          { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xxl },
+          { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.xxl },
         ]}
         showsVerticalScrollIndicator={false}>
-        <VoxaText variant="caption" style={styles.overline}>
-          Progress trends
-        </VoxaText>
-        <VoxaText variant="hero">See what is changing.</VoxaText>
-        <VoxaText variant="body" style={styles.intro}>
-          Voxa compares equally sized recent and earlier practice windows. Every statement below shows the evidence it came from.
-        </VoxaText>
+        <VoxaText variant="caption" style={styles.overline}>{t('Progress trends')}</VoxaText>
+        <VoxaText variant="hero">{t('See what is changing.')}</VoxaText>
+        <VoxaText variant="body" style={styles.intro}>{t('Voxa compares equally sized recent and earlier practice windows. Every statement below shows the evidence it came from.')}</VoxaText>
 
         <View style={styles.pathHeader}>
-          <VoxaText variant="lead" style={styles.sectionTitle}>
-            Practice path
-          </VoxaText>
+          <VoxaText variant="lead" style={styles.sectionTitle}>{t('Practice path')}</VoxaText>
           <VoxaText variant="caption">{launchLanguageLabel(language)}</VoxaText>
         </View>
         <LanguagePathPicker
@@ -135,8 +127,8 @@ export default function TrendsScreen() {
 
         {loading ? (
           <View style={styles.loading}>
-            <ActivityIndicator color={palette.cyan} />
-            <VoxaText variant="muted">Comparing recent and earlier practice…</VoxaText>
+            <ActivityIndicator color={palette.accent} />
+            <VoxaText variant="muted">{t('Comparing recent and earlier practice…')}</VoxaText>
           </View>
         ) : null}
 
@@ -144,7 +136,7 @@ export default function TrendsScreen() {
           <GlassPanel style={styles.errorCard}>
             <VoxaText variant="body">{error}</VoxaText>
             <VoxaButton
-              title="Retry"
+              title={t('Retry')}
               onPress={() => void load(language)}
               containerStyle={styles.retry}
             />
@@ -153,10 +145,8 @@ export default function TrendsScreen() {
 
         {!loading && !error && trends ? (
           <>
-            <GlassPanel style={styles.summaryCard} intensity={34}>
-              <VoxaText variant="caption" style={styles.summaryOverline}>
-                Comparison window
-              </VoxaText>
+            <GlassPanel style={styles.summaryCard}>
+              <VoxaText variant="caption" style={styles.summaryOverline}>{t('Comparison window')}</VoxaText>
               <VoxaText variant="title">{trends.headline}</VoxaText>
               <VoxaText variant="body" style={styles.summaryCopy}>
                 {trends.summary}
@@ -166,25 +156,25 @@ export default function TrendsScreen() {
                   <VoxaText variant="lead" style={styles.windowValue}>
                     {trends.windowSize}
                   </VoxaText>
-                  <VoxaText variant="caption">recent sessions</VoxaText>
+                  <VoxaText variant="caption">{t('recent sessions')}</VoxaText>
                 </View>
                 <View style={styles.windowTile}>
                   <VoxaText variant="lead" style={styles.windowValue}>
                     {trends.windowSize}
                   </VoxaText>
-                  <VoxaText variant="caption">earlier sessions</VoxaText>
+                  <VoxaText variant="caption">{t('earlier sessions')}</VoxaText>
                 </View>
               </View>
             </GlassPanel>
 
             {!trends.ready ? (
               <GlassPanel style={styles.emptyCard}>
-                <VoxaText variant="lead" style={styles.cardTitle}>
-                  More history needed
-                </VoxaText>
-                <VoxaText variant="muted">
-                  {trends.sessionsAvailable} completed sessions are available on this path. Voxa starts comparing once it can build two equal windows of at least three sessions.
-                </VoxaText>
+                <VoxaText variant="lead" style={styles.cardTitle}>{t('More history needed')}</VoxaText>
+                <VoxaText variant="muted">{tn(
+                  trends.sessionsAvailable,
+                  '{count} completed session is available on this path. Voxa starts comparing once it can build two equal windows of at least three sessions.',
+                  '{count} completed sessions are available on this path. Voxa starts comparing once it can build two equal windows of at least three sessions.',
+                )}</VoxaText>
               </GlassPanel>
             ) : (
               <View style={styles.trendList}>
@@ -202,17 +192,13 @@ export default function TrendsScreen() {
 
                     <View style={styles.compare}>
                       <View style={styles.compareTile}>
-                        <VoxaText variant="caption" style={styles.compareLabel}>
-                          Recent
-                        </VoxaText>
+                        <VoxaText variant="caption" style={styles.compareLabel}>{t('Recent')}</VoxaText>
                         <VoxaText variant="lead" style={styles.recentValue}>
                           {item.recentLabel}
                         </VoxaText>
                       </View>
                       <View style={styles.compareTile}>
-                        <VoxaText variant="caption" style={styles.compareLabel}>
-                          Earlier
-                        </VoxaText>
+                        <VoxaText variant="caption" style={styles.compareLabel}>{t('Earlier')}</VoxaText>
                         <VoxaText variant="lead">
                           {item.earlierLabel}
                         </VoxaText>
@@ -226,24 +212,16 @@ export default function TrendsScreen() {
             {trends.ready &&
             (trends.recentReviewedCount < 2 || trends.earlierReviewedCount < 2) ? (
               <GlassPanel style={styles.methodCard}>
-                <VoxaText variant="caption" style={styles.summaryOverline}>
-                  Skill trends are still unlocking
-                </VoxaText>
-                <VoxaText variant="muted">
-                  Older practice happened before Voxa started saving structured Coach Recaps. Range, correction activity, and difficulty can still be compared now; focus and strength trends will appear as newer reviewed sessions accumulate.
-                </VoxaText>
+                <VoxaText variant="caption" style={styles.summaryOverline}>{t('Skill trends are still unlocking')}</VoxaText>
+                <VoxaText variant="muted">{t('Older practice happened before Voxa started saving structured Coach Recaps. Range, correction activity, and difficulty can still be compared now; focus and strength trends will appear as newer reviewed sessions accumulate.')}</VoxaText>
               </GlassPanel>
             ) : null}
           </>
         ) : null}
 
         <GlassPanel style={styles.methodCard}>
-          <VoxaText variant="caption" style={styles.summaryOverline}>
-            What these trends mean
-          </VoxaText>
-          <VoxaText variant="muted">
-            Trends describe what appeared in saved sessions. They are not grades, language-proficiency tests, or guarantees that a skill has permanently improved. Scenario mix and practice difficulty can change the amount of coaching you receive.
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.summaryOverline}>{t('What these trends mean')}</VoxaText>
+          <VoxaText variant="muted">{t('Trends describe what appeared in saved sessions. They are not grades, language-proficiency tests, or guarantees that a skill has permanently improved. Scenario mix and practice difficulty can change the amount of coaching you receive.')}</VoxaText>
         </GlassPanel>
 
         <BetaDisclaimer compact />
@@ -253,7 +231,7 @@ export default function TrendsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: spacing.xl },
+  container: { paddingHorizontal: spacing.lg },
   center: {
     flex: 1,
     justifyContent: 'center',
@@ -262,7 +240,7 @@ const styles = StyleSheet.create({
   },
   centerCopy: { textAlign: 'center', maxWidth: 330 },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     letterSpacing: 1.5,
     textTransform: 'uppercase',
     marginBottom: spacing.xs,
@@ -287,7 +265,7 @@ const styles = StyleSheet.create({
   retry: { marginTop: spacing.md },
   summaryCard: { marginTop: spacing.xl, borderRadius: radii.xl },
   summaryOverline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: spacing.xs,
@@ -299,8 +277,8 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderColor: palette.line,
+    backgroundColor: palette.fill,
   },
   windowValue: { color: palette.textPrimary, fontWeight: '800' },
   emptyCard: { marginTop: spacing.lg },
@@ -308,7 +286,7 @@ const styles = StyleSheet.create({
   trendList: { marginTop: spacing.xl, gap: spacing.md },
   trendCard: { borderRadius: radii.lg },
   itemLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.7,
     fontWeight: '700',
@@ -321,14 +299,14 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderColor: palette.line,
+    backgroundColor: palette.fill,
   },
   compareLabel: {
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginBottom: 2,
   },
-  recentValue: { color: palette.cyan },
+  recentValue: { color: palette.accent },
   methodCard: { marginTop: spacing.xl, borderRadius: radii.lg },
 });

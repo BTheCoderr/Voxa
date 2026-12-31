@@ -3,27 +3,27 @@
 
 [![Mobile CI](https://github.com/BTheCoderr/Voxa/actions/workflows/mobile-ci.yml/badge.svg)](https://github.com/BTheCoderr/Voxa/actions/workflows/mobile-ci.yml)
 ![App Store](https://img.shields.io/badge/App%20Store-Live-000000?logo=apple)
-![Expo](https://img.shields.io/badge/Expo-54-000020?logo=expo)
-![React Native](https://img.shields.io/badge/React%20Native-0.81-61DAFB?logo=react)
+![Expo](https://img.shields.io/badge/Expo-58-000020?logo=expo)
+![React Native](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
 
 **App Store:** https://apps.apple.com/app/voxa-ai-speaking-practice/id6771445659
 
 
 <!-- repo-intro:start -->
-**Project snapshot:** Voxa is a mobile-first AI speaking-practice app for iOS and Android. It combines realistic conversation scenarios, realtime voice, lower-cost text/dictation practice, structured corrections, daily missions, progress tracking, and synced practice history.
+**Project snapshot:** Voxa is a mobile-first AI speaking-practice app for iOS and Android. It combines realistic conversation scenarios, typed or dictated practice with spoken replies, structured corrections, daily missions, progress tracking, and synced practice history.
 
-**What it demonstrates:** Expo / React Native · TypeScript · OpenAI Realtime · Groq + Gemini fallback · Supabase · ElevenLabs · RevenueCat integration foundation · PostHog · EAS/TestFlight release engineering.
+**What it demonstrates:** Expo / React Native · TypeScript · Groq with a Gemini backup · OpenAI Realtime (built, switched off) · Supabase · ElevenLabs · RevenueCat subscriptions · PostHog · EAS/TestFlight release engineering.
 <!-- repo-intro:end -->
 
-> **Practice real conversations out loud.**
+> **Practice before it matters.**
 
 <!-- portfolio-visuals:start -->
 <p align="center">
   <img src="./assets/images/icon.png" alt="Voxa app icon" width="150" />
 </p>
 
-<p align="center"><strong>Realtime speaking practice for work, travel, and everyday conversations.</strong></p>
+<p align="center"><strong>Conversation practice for work, travel, and everyday conversations.</strong></p>
 <!-- portfolio-visuals:end -->
 
 Voxa is designed for the conversations that are hard to rehearse alone: interviews, meetings, travel, networking, small talk, customer support, restaurants, and dating.
@@ -37,8 +37,8 @@ Instead of turning speaking practice into another classroom-style lesson, Voxa p
 - daily speaking mission
 - scenario-based sessions with a clear skill focus and goal
 - Business English, Spanish, and Mandarin learning paths
-- voice-first realtime conversations
-- lower-cost text + dictation practice
+- typed or dictated practice, with replies read aloud
+- a realtime voice mode that is built but switched off
 - structured corrections without turning every response into a grade
 - per-language Beginner / Intermediate / Advanced coaching difficulty
 - targeted replay from saved coaching focus and correction history
@@ -54,7 +54,6 @@ Instead of turning speaking practice into another classroom-style lesson, Voxa p
 - evidence-based Adaptive Difficulty recommendations
 - factual recent-vs-earlier Progress Trends
 - respectful in-app Come-back nudges with daily dismissal + opt-out
-- local-first progress before account creation
 
 ### Product operations
 
@@ -87,7 +86,7 @@ Provider secret keys do not belong in the public mobile bundle. Realtime, text-g
 
 Voxa uses different AI paths for different product needs rather than forcing every interaction through the most expensive mode.
 
-- **Realtime voice:** OpenAI Realtime for natural speech-to-speech practice.
+- **Realtime voice (switched off):** OpenAI Realtime for speech-to-speech practice.
 - **Text coaching:** Groq as the primary lower-cost path with Gemini fallback.
 - **Voice playback:** ElevenLabs through a server-side function.
 - **Diagnostics:** dedicated health/configuration surfaces help testers distinguish provider outages from client bugs.
@@ -98,10 +97,10 @@ That split keeps the experience flexible while giving the product multiple cost/
 
 | Layer | Technology |
 | --- | --- |
-| Mobile | Expo 54, React Native 0.81, Expo Router |
+| Mobile | Expo 58, React Native 0.88, Expo Router |
 | Language | TypeScript |
 | Auth + data | Supabase |
-| Realtime voice | OpenAI Realtime |
+| Realtime voice (off) | OpenAI Realtime |
 | Text AI | Groq + Gemini fallback |
 | TTS | ElevenLabs |
 | Local persistence | AsyncStorage / SecureStore |

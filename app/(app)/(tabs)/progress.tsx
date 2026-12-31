@@ -1,18 +1,23 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AdaptiveDifficultyCard } from '@/components/progress/AdaptiveDifficultyCard';
 import { CoachMemoryCard } from '@/components/progress/CoachMemoryCard';
 import { CorrectionMasterySnapshot } from '@/components/progress/CorrectionMasterySnapshot';
+import { PracticeWeekCard } from '@/components/progress/PracticeWeekCard';
+import { WeeklyGoalCard } from '@/components/progress/WeeklyGoalCard';
 import { ProgressTrendsSnapshot } from '@/components/progress/ProgressTrendsSnapshot';
 import { WeeklyCoachPlanCard } from '@/components/progress/WeeklyCoachPlanCard';
+import { scenarioIcon } from '@/components/scenario/scenarioIcons';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
+import { BrandHeader } from '@/components/ui/BrandHeader';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { ScreenLoading } from '@/components/ui/ScreenStates';
+import { SettingRow } from '@/components/ui/SettingRow';
+import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import type { LaunchLanguage, ScenarioId } from '@/constants/scenarios';
 import { palette, radii, spacing } from '@/constants/theme';
@@ -20,10 +25,13 @@ import { openScenarioPractice } from '@/lib/ai/openPractice';
 import { useAuth } from '@/lib/auth/AuthContext';
 import {
   getAdaptiveDifficultyData,
+  getCompletedSessionTimes,
+  getConversationHistory,
   getCorrectionMasteryData,
   getProgressTrendData,
   getRecentReviewedConversations,
   type AdaptiveDifficultyData,
+  type ConversationHistoryItem,
 } from '@/lib/db/conversations';
 import { DEFAULT_LAUNCH_LANGUAGE, launchLanguageLabel } from '@/lib/learningPath/display';
 import {
@@ -41,23 +49,28 @@ import {
   type CorrectionMasterySummary,
 } from '@/lib/progress/correctionMastery';
 import { getCoachLevel } from '@/lib/progress/levels';
+import { buildPracticeWeek, type PracticeWeek } from '@/lib/progress/practiceWeek';
 import {
   buildProgressTrends,
   type ProgressTrendSummary,
 } from '@/lib/progress/progressTrends';
 import {
+  getLocalWeekBounds,
   loadWeeklyCoachPlan,
   type WeeklyCoachPlan,
   type WeeklyCoachPlanItem,
 } from '@/lib/progress/weeklyCoachPlan';
 import { toApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
+import { buildWeekSummary } from '@/lib/progress/weekSummary';
 import { useProgress } from '@/lib/progress/useProgress';
 import type { UserLevel } from '@/lib/realtime/types';
+import { t, tn } from '@/lib/i18n/core';
+import { useScreenReady } from '@/lib/perf/perf';
 
 export default function ProgressScreen() {
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
+  const userId = useAuth().user?.id;
   const { progress, progressHydrated } = useProgress();
   const [coachMemory, setCoachMemory] = useState<LearnerCoachMemory | null>(null);
   const [correctionMastery, setCorrectionMastery] =
@@ -70,12 +83,50 @@ export default function ProgressScreen() {
   const [progressTrends, setProgressTrends] = useState<ProgressTrendSummary | null>(null);
   const [memoryLanguage, setMemoryLanguage] = useState<LaunchLanguage>(DEFAULT_LAUNCH_LANGUAGE);
 
+  const [practiceWeek, setPracticeWeek] = useState<PracticeWeek | null>(null);
+  const [lastWeek, setLastWeek] = useState<PracticeWeek | null>(null);
+  const [recentSessions, setRecentSessions] = useState<ConversationHistoryItem[]>([]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      if (!userId) {
+        setPracticeWeek(null);
+        setRecentSessions([]);
+        return;
+      }
+
+      void (async () => {
+        try {
+          const { start, end } = getLocalWeekBounds();
+          const lastStart = new Date(start);
+          lastStart.setDate(lastStart.getDate() - 7);
+          const [times, lastTimes, history] = await Promise.all([
+            getCompletedSessionTimes(supabase, userId, start.toISOString(), end.toISOString()),
+            getCompletedSessionTimes(supabase, userId, lastStart.toISOString(), start.toISOString()),
+            getConversationHistory(supabase, userId, 12),
+          ]);
+          if (!active) return;
+          setPracticeWeek(buildPracticeWeek(times, start));
+          setLastWeek(buildPracticeWeek(lastTimes, lastStart));
+          setRecentSessions(history.filter((item) => item.status === 'completed').slice(0, 3));
+        } catch (error) {
+          console.warn('loadPracticeWeek', error);
+        }
+      })();
+
+      return () => {
+        active = false;
+      };
+    }, [userId]),
+  );
+
   useFocusEffect(
     useCallback(() => {
       let active = true;
 
       void (async () => {
-        if (!user) {
+        if (!userId) {
           if (active) {
             setCoachMemory(null);
             setCorrectionMastery(null);
@@ -94,30 +145,30 @@ export default function ProgressScreen() {
           const [rows, masteryData, loadedWeeklyPlan, loadedAdaptiveData, loadedTrendData] = await Promise.all([
             getRecentReviewedConversations(
               supabase,
-              user.id,
+              userId,
               learningPath,
               10,
             ),
             getCorrectionMasteryData(
               supabase,
-              user.id,
+              userId,
               learningPath,
               30,
             ),
             loadWeeklyCoachPlan(
               supabase,
-              user.id,
+              userId,
               learningPath,
             ),
             getAdaptiveDifficultyData(
               supabase,
-              user.id,
+              userId,
               learningPath,
               8,
             ),
             getProgressTrendData(
               supabase,
-              user.id,
+              userId,
               learningPath,
               10,
             ),
@@ -149,11 +200,13 @@ export default function ProgressScreen() {
       return () => {
         active = false;
       };
-    }, [user?.id]),
+    }, [userId]),
   );
 
+  useScreenReady('progress', progressHydrated);
+
   if (!progressHydrated) {
-    return <ScreenLoading message="Loading progress…" />;
+    return <ScreenLoading message={t('Loading progress…')} />;
   }
 
   const xp = progress?.xp ?? 0;
@@ -169,26 +222,56 @@ export default function ProgressScreen() {
           { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xxl },
         ]}
         showsVerticalScrollIndicator={false}>
-        <VoxaText variant="caption" style={styles.overline}>
-          Your momentum
-        </VoxaText>
-        <VoxaText variant="hero">Keep showing up.</VoxaText>
-        <VoxaText variant="body" style={styles.intro}>
-          Voxa rewards completed practice, not perfect answers. The goal is to make speaking feel more automatic over time.
-        </VoxaText>
+        <BrandHeader />
+        <VoxaText variant="hero" accessibilityRole="header" style={styles.headline}>{t('Your progress')}</VoxaText>
 
-        <GlassPanel style={styles.levelCard} intensity={34}>
+        {userId && practiceWeek ? (
+          <>
+            <VoxaText variant="lead" style={styles.weekTitle}>{t('This week')}</VoxaText>
+            <PracticeWeekCard week={practiceWeek} />
+            <View style={styles.goal}>
+              <WeeklyGoalCard
+                week={practiceWeek}
+                summary={buildWeekSummary(practiceWeek, lastWeek, correctionMastery?.patterns ?? [])}
+              />
+            </View>
+          </>
+        ) : null}
+
+        {userId && recentSessions.length > 0 ? (
+          <View style={styles.recent}>
+            <VoxaText variant="title">{t('Recent practice')}</VoxaText>
+            {recentSessions.map((session) => (
+              <SettingRow
+                key={session.id}
+                icon={scenarioIcon(session.scenario_id)}
+                label={t(session.scenario_title)}
+                onPress={() =>
+                  router.push({
+                    pathname: '/(app)/history/[conversationId]',
+                    params: { conversationId: session.id },
+                  })
+                }
+              />
+            ))}
+            <VoxaButton
+              title={t('Practice today')}
+              onPress={() => router.push('/(app)/(tabs)')}
+              containerStyle={styles.practice}
+            />
+          </View>
+        ) : null}
+
+        <GlassPanel style={styles.levelCard}>
           <View style={styles.levelTop}>
             <View style={styles.levelCopy}>
-              <VoxaText variant="caption">Coach stage</VoxaText>
+              <VoxaText variant="caption">{t('Coach stage')}</VoxaText>
               <VoxaText variant="title" style={styles.levelName}>
                 {level.current.name}
               </VoxaText>
             </View>
             <View style={styles.xpPill}>
-              <VoxaText variant="caption" style={styles.xpPillText}>
-                {xp} XP
-              </VoxaText>
+              <VoxaText variant="caption" style={styles.xpPillText}>{t('{xp} XP', { xp })}</VoxaText>
             </View>
           </View>
 
@@ -199,46 +282,40 @@ export default function ProgressScreen() {
             accessible
             accessibilityLabel={
               level.next
-                ? `${Math.round(level.progress * 100)} percent of the way to ${level.next.name}`
-                : 'Top Voxa level reached'
+                ? t('{progress} percent of the way to {name}', { progress: Math.round(level.progress * 100), name: level.next.name })
+                : t('Top Voxa level reached')
             }>
             <View style={[styles.fill, { width: progressWidth }]} />
           </View>
 
           <VoxaText variant="caption" style={styles.levelFootnote}>
             {level.next
-              ? `${level.remainingXp} XP to ${level.next.name}`
-              : 'Top level reached — keep the habit alive.'}
+              ? t('{remainingXp} XP to {name}', { remainingXp: level.remainingXp, name: level.next.name })
+              : t('Top level reached — keep the habit alive.')}
           </VoxaText>
         </GlassPanel>
 
         <View style={styles.row}>
           <GlassPanel style={styles.tile}>
-            <VoxaText variant="caption" style={styles.metricLabel}>
-              Streak
-            </VoxaText>
+            <VoxaText variant="caption" style={styles.metricLabel}>{t('Streak')}</VoxaText>
             <VoxaText variant="hero" style={styles.metricValue}>
               {streak}
             </VoxaText>
-            <VoxaText variant="muted">practice days</VoxaText>
+            <VoxaText variant="muted">{t('practice days')}</VoxaText>
           </GlassPanel>
 
           <GlassPanel style={styles.tile}>
-            <VoxaText variant="caption" style={styles.metricLabel}>
-              Lifetime
-            </VoxaText>
+            <VoxaText variant="caption" style={styles.metricLabel}>{t('Lifetime')}</VoxaText>
             <VoxaText variant="hero" style={styles.metricValue}>
               {xp}
             </VoxaText>
-            <VoxaText variant="muted">total XP</VoxaText>
+            <VoxaText variant="muted">{t('total XP')}</VoxaText>
           </GlassPanel>
         </View>
 
-        {user && progressTrends ? (
+        {userId && progressTrends ? (
           <>
-            <VoxaText variant="lead" style={styles.sectionTitle}>
-              Progress trends
-            </VoxaText>
+            <VoxaText variant="lead" style={styles.sectionTitle}>{t('Progress trends')}</VoxaText>
             <ProgressTrendsSnapshot
               trends={progressTrends}
               onOpen={() => router.push('/(app)/trends')}
@@ -246,11 +323,9 @@ export default function ProgressScreen() {
           </>
         ) : null}
 
-        {user && difficultyRecommendation ? (
+        {userId && difficultyRecommendation ? (
           <>
-            <VoxaText variant="lead" style={styles.sectionTitle}>
-              Practice difficulty
-            </VoxaText>
+            <VoxaText variant="lead" style={styles.sectionTitle}>{t('Practice difficulty')}</VoxaText>
             <AdaptiveDifficultyCard
               recommendation={difficultyRecommendation}
               onApplySuggested={() => {
@@ -268,20 +343,18 @@ export default function ProgressScreen() {
           </>
         ) : null}
 
-        {user && weeklyPlan ? (
+        {userId && weeklyPlan ? (
           <>
-            <VoxaText variant="lead" style={styles.sectionTitle}>
-              This week
-            </VoxaText>
+            <VoxaText variant="lead" style={styles.sectionTitle}>{t('Your weekly plan')}</VoxaText>
             <WeeklyCoachPlanCard
               plan={weeklyPlan}
               languageLabel={launchLanguageLabel(memoryLanguage)}
               levelLabel={
                 practiceLevel === 'beginner'
-                  ? 'Beginner'
+                  ? t('Beginner')
                   : practiceLevel === 'advanced'
-                    ? 'Advanced'
-                    : 'Intermediate'
+                    ? t('Advanced')
+                    : t('Intermediate')
               }
               onStart={(item: WeeklyCoachPlanItem) =>
                 openScenarioPractice(item.scenarioId, memoryLanguage, {
@@ -293,11 +366,9 @@ export default function ProgressScreen() {
           </>
         ) : null}
 
-        {user && coachMemory ? (
+        {userId && coachMemory ? (
           <>
-            <VoxaText variant="lead" style={styles.sectionTitle}>
-              Your coaching pattern
-            </VoxaText>
+            <VoxaText variant="lead" style={styles.sectionTitle}>{t('Your coaching pattern')}</VoxaText>
             <CoachMemoryCard
               memory={coachMemory}
               languageLabel={launchLanguageLabel(memoryLanguage)}
@@ -308,11 +379,9 @@ export default function ProgressScreen() {
           </>
         ) : null}
 
-        {user && correctionMastery ? (
+        {userId && correctionMastery ? (
           <>
-            <VoxaText variant="lead" style={styles.sectionTitle}>
-              Things you’re mastering
-            </VoxaText>
+            <VoxaText variant="lead" style={styles.sectionTitle}>{t('Things you’re mastering')}</VoxaText>
             <CorrectionMasterySnapshot
               mastery={correctionMastery}
               onOpen={() => router.push('/(app)/mastery')}
@@ -320,38 +389,32 @@ export default function ProgressScreen() {
           </>
         ) : null}
 
-        <VoxaText variant="lead" style={styles.sectionTitle}>
-          What matters here
-        </VoxaText>
+        <VoxaText variant="lead" style={styles.sectionTitle}>{t('What matters here')}</VoxaText>
 
         <GlassPanel style={styles.coachCard}>
           <ProgressPrinciple
             number="01"
-            title="Consistency"
-            body={streak > 0 ? `You’re on a ${streak}-day run. Protect the habit before chasing longer sessions.` : 'Start with one short session. A repeatable habit beats one marathon practice day.'}
+            title={t('Consistency')}
+            body={streak > 0 ? tn(streak, 'You’re on a {count}-day run. One missed day doesn’t end it.', 'You’re on a {count}-day run. One missed day doesn’t end it.') : t('Start with one short session. A repeatable habit beats one marathon practice day.')}
           />
           <View style={styles.divider} />
           <ProgressPrinciple
             number="02"
-            title="Range"
-            body="Rotate scenarios. Interview confidence and casual conversation use different muscles."
+            title={t('Range')}
+            body={t('Rotate scenarios. Interview confidence and casual conversation use different muscles.')}
           />
           <View style={styles.divider} />
           <ProgressPrinciple
             number="03"
-            title="Recovery"
-            body="Getting stuck is part of practice. Rephrase, ask for clarification, and keep the conversation moving."
+            title={t('Recovery')}
+            body={t('Getting stuck is part of practice. Rephrase, ask for clarification, and keep the conversation moving.')}
           />
         </GlassPanel>
 
-        {!user ? (
+        {!userId ? (
           <GlassPanel style={styles.syncCard}>
-            <VoxaText variant="lead" style={styles.syncTitle}>
-              Keep this progress across devices
-            </VoxaText>
-            <VoxaText variant="muted">
-              Sign in from Profile when you want your XP, streak, and conversation history synced to your account.
-            </VoxaText>
+            <VoxaText variant="lead" style={styles.syncTitle}>{t('Keep this progress across devices')}</VoxaText>
+            <VoxaText variant="muted">{t('Sign in from Profile when you want your XP, streak, and conversation history synced to your account.')}</VoxaText>
           </GlassPanel>
         ) : null}
 
@@ -378,18 +441,25 @@ function ProgressPrinciple({ number, title, body }: { number: string; title: str
 }
 
 const styles = StyleSheet.create({
+  goal: {
+    marginTop: spacing.md,
+  },
   container: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
   },
-  overline: {
-    color: palette.cyan,
-    letterSpacing: 1.6,
-    textTransform: 'uppercase',
-    marginBottom: spacing.xs,
+  headline: {
+    marginTop: spacing.md,
   },
-  intro: {
-    marginTop: spacing.sm,
-    maxWidth: 350,
+  weekTitle: {
+    fontWeight: '700',
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  recent: {
+    marginTop: spacing.xl,
+  },
+  practice: {
+    marginTop: spacing.lg,
   },
   levelCard: {
     marginTop: spacing.xl,
@@ -414,24 +484,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.cyanMuted,
-    backgroundColor: 'rgba(56, 217, 255, 0.08)',
+    borderColor: palette.selectedLine,
+    backgroundColor: palette.selected,
   },
   xpPillText: {
-    color: palette.cyan,
+    color: palette.selectedAccent,
     fontWeight: '700',
   },
   track: {
     height: 8,
     borderRadius: radii.full,
     overflow: 'hidden',
-    backgroundColor: palette.frostStrong,
+    backgroundColor: palette.line,
     marginTop: spacing.lg,
   },
   fill: {
     height: '100%',
     borderRadius: radii.full,
-    backgroundColor: palette.cyan,
+    backgroundColor: palette.accent,
   },
   levelFootnote: {
     marginTop: spacing.sm,
@@ -467,7 +537,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   principleNumber: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
     width: 24,
   },
@@ -481,7 +551,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: palette.frostStrong,
+    backgroundColor: palette.line,
     marginVertical: spacing.sm,
   },
   syncCard: {

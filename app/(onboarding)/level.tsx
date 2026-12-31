@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PracticeLevelPicker } from '@/components/practice/PracticeLevelPicker';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
@@ -15,8 +16,10 @@ import {
   setPreferredLevel,
 } from '@/lib/preferences/storage';
 import type { UserLevel } from '@/lib/realtime/types';
+import { t } from '@/lib/i18n/core';
 
 export default function LevelScreen() {
+  const insets = useSafeAreaInsets();
   const [level, setLevel] = useState<UserLevel>(DEFAULT_USER_LEVEL);
   const [ready, setReady] = useState(false);
 
@@ -29,15 +32,11 @@ export default function LevelScreen() {
 
   return (
     <GradientBackground>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <VoxaText variant="caption" style={styles.overline}>
-            Step 3 of 4
-          </VoxaText>
-          <VoxaText variant="title">How much challenge feels right?</VoxaText>
-          <VoxaText variant="body">
-            Pick a starting point. Voxa can suggest a change later, but it will never switch your level without you.
-          </VoxaText>
+          <VoxaText variant="caption" style={styles.overline}>{t('Step 3 of 4')}</VoxaText>
+          <VoxaText variant="title">{t('How much challenge feels right?')}</VoxaText>
+          <VoxaText variant="body">{t('Pick a starting point. Voxa can suggest a change later, but it will never switch your level without you.')}</VoxaText>
         </View>
 
         <GlassPanel style={styles.card}>
@@ -45,7 +44,7 @@ export default function LevelScreen() {
         </GlassPanel>
 
         <VoxaButton
-          title="Continue"
+          title={t('Continue')}
           disabled={!ready}
           onPress={async () => {
             const language = await getPreferredLanguage();
@@ -63,9 +62,7 @@ export default function LevelScreen() {
 
 const styles = StyleSheet.create({
   scroll: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xxl,
-    paddingBottom: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.lg,
   },
   header: { gap: spacing.sm },

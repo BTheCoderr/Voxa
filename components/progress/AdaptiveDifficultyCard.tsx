@@ -8,6 +8,7 @@ import {
   practiceLevelLabel,
   type DifficultyRecommendation,
 } from '@/lib/progress/adaptiveDifficulty';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   recommendation: DifficultyRecommendation;
@@ -18,10 +19,8 @@ export function AdaptiveDifficultyCard({ recommendation, onApplySuggested }: Pro
   const hasSuggestion = Boolean(recommendation.suggestedLevel);
 
   return (
-    <GlassPanel style={styles.card} intensity={34}>
-      <VoxaText variant="caption" style={styles.overline}>
-        Adaptive difficulty
-      </VoxaText>
+    <GlassPanel style={styles.card}>
+      <VoxaText variant="caption" style={styles.overline}>{t('Adaptive difficulty')}</VoxaText>
       <VoxaText variant="title">{recommendation.headline}</VoxaText>
       <VoxaText variant="body" style={styles.summary}>
         {recommendation.summary}
@@ -32,23 +31,21 @@ export function AdaptiveDifficultyCard({ recommendation, onApplySuggested }: Pro
           <VoxaText variant="lead" style={styles.metricValue}>
             {recommendation.sessionsAnalyzed}
           </VoxaText>
-          <VoxaText variant="caption">recent sessions</VoxaText>
+          <VoxaText variant="caption">{t('recent sessions')}</VoxaText>
         </View>
         <View style={styles.metric}>
           <VoxaText variant="lead" style={styles.metricValue}>
             {recommendation.userTurnsAnalyzed}
           </VoxaText>
-          <VoxaText variant="caption">learner turns</VoxaText>
+          <VoxaText variant="caption">{t('learner turns')}</VoxaText>
         </View>
       </View>
 
-      <VoxaText variant="caption" style={styles.note}>
-        Current: {practiceLevelLabel(recommendation.currentLevel)}. Voxa uses saved corrections only as one practice signal—not as a test score.
-      </VoxaText>
+      <VoxaText variant="caption" style={styles.note}>{t('Current: {level}. Voxa uses saved corrections only as one practice signal—not as a test score.', { level: practiceLevelLabel(recommendation.currentLevel) })}</VoxaText>
 
       {hasSuggestion && recommendation.suggestedLevel ? (
         <VoxaButton
-          title={`Switch to ${practiceLevelLabel(recommendation.suggestedLevel)}`}
+          title={t('Switch to {level}', { level: practiceLevelLabel(recommendation.suggestedLevel) })}
           onPress={onApplySuggested}
           containerStyle={styles.button}
         />
@@ -60,7 +57,7 @@ export function AdaptiveDifficultyCard({ recommendation, onApplySuggested }: Pro
 const styles = StyleSheet.create({
   card: { borderRadius: radii.xl },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     textTransform: 'uppercase',
     letterSpacing: 1,
     marginBottom: spacing.xs,
@@ -71,11 +68,11 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: spacing.sm,
     borderRadius: radii.md,
-    backgroundColor: palette.frost,
+    backgroundColor: palette.fill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
+    borderColor: palette.line,
   },
   metricValue: { color: palette.textPrimary, fontWeight: '800' },
-  note: { marginTop: spacing.md, opacity: 0.8 },
+  note: { marginTop: spacing.md },
   button: { marginTop: spacing.lg },
 });

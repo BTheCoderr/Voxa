@@ -4,15 +4,16 @@ import { GlassPanel } from '@/components/ui/GlassPanel';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, spacing } from '@/constants/theme';
 import { isVoicePracticeMode } from '@/lib/ai/mode';
+import { t } from '@/lib/i18n/core';
 
 export function PracticeModeFraming() {
   if (isVoicePracticeMode()) {
     return (
       <GlassPanel style={styles.panel}>
         <ModeRow
-          badge="Live"
-          title="Live Voice Practice"
-          body="Speak naturally — AI responds with voice in real time. Built for real conversation pressure."
+          badge={t('Live')}
+          title={t('Live Voice Practice')}
+          body={t('Speak naturally — AI responds with voice in real time. Built for real conversation pressure.')}
           muted
         />
       </GlassPanel>
@@ -22,22 +23,15 @@ export function PracticeModeFraming() {
   return (
     <GlassPanel style={styles.panel}>
       <ModeRow
-        badge="Free"
-        title="Text Practice"
-        body="Type or dictate. AI replies in text with gentle corrections. Saves XP and history."
+        badge={t('Type')}
+        title={t('Text Practice')}
+        body={t('Type or dictate. AI replies in text with gentle corrections. Saves XP and history.')}
       />
       <View style={styles.divider} />
       <ModeRow
-        badge="Optional"
-        title="Text Practice + Voice Playback"
-        body='Tap "Hear this response" to listen to a reply — not full voice conversation.'
-      />
-      <View style={styles.divider} />
-      <ModeRow
-        badge="Voice mode"
-        title="Live Voice Practice"
-        body="Full speech-to-speech practice is built into Voxa and can be enabled in supported release builds."
-        muted
+        badge={t('Listen')}
+        title={t('Text Practice + Voice Playback')}
+        body={t('Tap "Hear this response" to listen to a reply — not full voice conversation.')}
       />
     </GlassPanel>
   );
@@ -88,9 +82,9 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    backgroundColor: palette.frost,
+    backgroundColor: palette.fill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
+    borderColor: palette.line,
     marginTop: 2,
   },
   badgeText: {
@@ -106,7 +100,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: palette.frostStrong,
+    backgroundColor: palette.line,
     marginVertical: spacing.xs,
   },
 });

@@ -1,6 +1,7 @@
 {
   "cli": {
-    "version": ">= 14.0.0"
+    "version": ">= 14.0.0",
+    "appVersionSource": "local"
   },
   "build": {
     "development": {
@@ -8,24 +9,42 @@
       "distribution": "internal",
       "ios": {
         "simulator": false,
-        "resourceClass": "m-medium"
+        "resourceClass": "m-medium",
+        "image": "sdk-58"
       },
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_FRENCH_ENABLED": "true",
+        "EXPO_PUBLIC_ARABIC_ENABLED": "true",
+        "EXPO_PUBLIC_COACHING_LANGUAGES": "fr,ar",
+        "EXPO_PUBLIC_INTERFACE_LANGUAGES": "fr,ar"
       },
       "channel": "development"
     },
     "preview": {
       "distribution": "internal",
       "ios": {
-        "resourceClass": "m-medium"
+        "resourceClass": "m-medium",
+        "image": "sdk-58"
       },
       "channel": "preview"
     },
+    "language-review": {
+      "extends": "preview",
+      "env": {
+        "EXPO_PUBLIC_FRENCH_ENABLED": "true",
+        "EXPO_PUBLIC_ARABIC_ENABLED": "true",
+        "EXPO_PUBLIC_COACHING_LANGUAGES": "fr,ar",
+        "EXPO_PUBLIC_INTERFACE_LANGUAGES": "fr,ar"
+      },
+      "channel": "language-review"
+    },
     "production": {
-      "autoIncrement": true,
       "ios": {
-        "resourceClass": "m-medium"
+        "resourceClass": "m-medium",
+        "image": "sdk-58"
       },
       "channel": "production"
     }

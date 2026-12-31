@@ -56,7 +56,6 @@ function buildAuthRedirect(path: 'auth/callback'): string {
   const envOverride = process.env.EXPO_PUBLIC_AUTH_REDIRECT_NATIVE?.trim();
   if (envOverride && path === 'auth/callback') {
     if (__DEV__) {
-      // eslint-disable-next-line no-console
       console.log('[auth] emailRedirectTo (EXPO_PUBLIC_AUTH_REDIRECT_NATIVE)', envOverride);
     }
     return envOverride;
@@ -69,9 +68,7 @@ function buildAuthRedirect(path: 'auth/callback'): string {
     : normalizeCustomSchemeRedirect(fromExpo, scheme);
 
   if (__DEV__) {
-    // eslint-disable-next-line no-console
     console.log('[auth] redirect Linking.createURL (raw) →', fromExpo);
-    // eslint-disable-next-line no-console
     console.log('[auth] redirect →', redirectTo);
   }
 

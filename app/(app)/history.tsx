@@ -16,17 +16,18 @@ import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, spacing } from '@/constants/theme';
+import { palette, spacing, TRANSPARENT_HEADER_HEIGHT } from '@/constants/theme';
 import { useAuth } from '@/lib/auth/AuthContext';
 import type { ConversationHistoryItem } from '@/lib/db/conversations';
 import { getConversationHistory } from '@/lib/db/conversations';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase/client';
+import { dateLocale, t } from '@/lib/i18n/core';
 
 function formatSessionWhen(iso: string): string {
   try {
     const d = new Date(iso);
-    return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return d.toLocaleString(dateLocale(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   } catch {
     return iso;
   }
@@ -53,7 +54,7 @@ export default function HistoryScreen() {
       const rows = await getConversationHistory(supabase, user.id);
       setItems(rows);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load history');
+      setError(e instanceof Error ? e.message : t('Could not load history'));
     } finally {
       setLoading(false);
     }
@@ -76,7 +77,7 @@ export default function HistoryScreen() {
   if (!initialized) {
     return (
       <GradientBackground>
-        <View style={[styles.container, { paddingTop: insets.top + spacing.xl }]}>
+        <View style={[styles.container, { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT }]}>
           <ActivityIndicator />
         </View>
       </GradientBackground>
@@ -86,39 +87,33 @@ export default function HistoryScreen() {
   if (!user || !canSync) {
     return (
       <GradientBackground>
-        <View style={[styles.container, { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.lg }]}>
-          <VoxaText variant="caption" style={styles.overline}>
-            Practice journal
-          </VoxaText>
-          <VoxaText variant="hero" style={styles.title}>
-            Your conversations.
-          </VoxaText>
+        <View style={[styles.container, { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.lg }]}>
+          <VoxaText variant="caption" style={styles.overline}>{t('Practice journal')}</VoxaText>
+          <VoxaText variant="hero" style={styles.title}>{t('Your conversations.')}</VoxaText>
           {!user ? (
-            <VoxaText variant="body">
-              Sign in to sync transcripts, summaries, and session history to your account. Your XP can still stay local until then.
-            </VoxaText>
+            <VoxaText variant="body">{t('Sign in to sync transcripts, summaries, and session history to your account. Your XP can still stay local until then.')}</VoxaText>
           ) : (
-            <VoxaText variant="body">Cloud history is unavailable in this build because Supabase is not configured.</VoxaText>
+            <VoxaText variant="body">{t('Cloud history is unavailable in this build because Supabase is not configured.')}</VoxaText>
           )}
 
           {!user ? (
             <PolishedEmptyState
-              title="Sign in to keep your journal"
-              body="Create an account when you want your practice history to stay consistent across installs and devices."
-              footnote="You can sign in from the Profile tab."
+              title={t('Sign in to keep your journal')}
+              body={t('Create an account when you want your practice history to stay consistent across installs and devices.')}
+              footnote={t('You can sign in from the Profile tab.')}
               compact
             />
           ) : (
             <PolishedEmptyState
-              title="Cloud history unavailable"
-              body="This install is missing the Supabase environment keys required for synced session history."
-              footnote="Builders: set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY."
+              title={t('Cloud history unavailable')}
+              body={t('This install is missing the Supabase environment keys required for synced session history.')}
+              footnote={t('Builders: set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.')}
               compact
             />
           )}
 
           <VoxaButton
-            title={!user ? 'Go to profile' : 'Practice'}
+            title={!user ? t('Go to profile') : t('Practice')}
             onPress={() => router.replace(!user ? '/(app)/(tabs)/profile' : '/(app)/(tabs)')}
           />
         </View>
@@ -128,19 +123,15 @@ export default function HistoryScreen() {
 
   return (
     <GradientBackground>
-      <View style={[styles.container, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg }]}>
-        <VoxaText variant="caption" style={styles.overline}>
-          Practice journal
-        </VoxaText>
-        <VoxaText variant="hero" style={styles.title}>
-          Your conversations.
-        </VoxaText>
-        <VoxaText variant="body">Recent practice sessions, newest first.</VoxaText>
+      <View style={[styles.container, { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.lg }]}>
+        <VoxaText variant="caption" style={styles.overline}>{t('Practice journal')}</VoxaText>
+        <VoxaText variant="hero" style={styles.title}>{t('Your conversations.')}</VoxaText>
+        <VoxaText variant="body">{t('Recent practice sessions, newest first.')}</VoxaText>
 
         {error ? (
           <GlassPanel style={styles.empty}>
             <VoxaText variant="body">{error}</VoxaText>
-            <VoxaButton title="Retry" onPress={() => void load()} containerStyle={styles.retry} />
+            <VoxaButton title={t('Retry')} onPress={() => void load()} containerStyle={styles.retry} />
           </GlassPanel>
         ) : null}
 
@@ -158,17 +149,17 @@ export default function HistoryScreen() {
           ListEmptyComponent={
             !loading ? (
               <PolishedEmptyState
-                title="Your practice journal starts here"
-                body="After a completed session, summaries and session notes appear here so you can see what you practiced."
-                footnote="Finish one scenario on the Practice tab, then come back for your first entry."
+                title={t('Your practice journal starts here')}
+                body={t('After a completed session, summaries and session notes appear here so you can see what you practiced.')}
+                footnote={t('Finish one scenario in the Library, then come back for your first entry.')}
                 compact
               />
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Open coaching journal entry for ${item.scenario_title}`}
+              accessibilityLabel={t('Open coaching journal entry for {scenario_title}', { scenario_title: t(item.scenario_title) })}
               onPress={() =>
                 router.push({
                   pathname: '/(app)/history/[conversationId]',
@@ -179,22 +170,20 @@ export default function HistoryScreen() {
               <GlassPanel style={styles.card}>
                 <View style={styles.cardTop}>
                   <VoxaText variant="caption" style={styles.cardMeta}>
-                    {formatSessionWhen(item.started_at)} · {item.status}
-                    {item.xp_awarded > 0 ? ` · +${item.xp_awarded} XP` : ''}
+                    {formatSessionWhen(item.started_at)} · {item.status === 'completed' ? t('Completed') : t('Ended')}
+                    {item.xp_awarded > 0 ? ` · ${t('+{xp} XP', { xp: item.xp_awarded })}` : ''}
                   </VoxaText>
-                  <VoxaText variant="caption" style={styles.openLabel}>
-                    Open
-                  </VoxaText>
+                  <VoxaText variant="caption" style={styles.openLabel}>{t('Open')}</VoxaText>
                 </View>
                 <VoxaText variant="lead" style={styles.cardTitle}>
-                  {item.scenario_title}
+                  {t(item.scenario_title)}
                 </VoxaText>
                 {item.summary ? <VoxaText variant="muted">{item.summary}</VoxaText> : null}
                 <View style={styles.cardFoot}>
                   <VoxaText variant="caption" style={styles.recapBadge}>
-                    {item.coach_review ? 'Coach recap saved' : 'Session summary'}
+                    {item.coach_review ? t('Coach recap saved') : t('Session summary')}
                   </VoxaText>
-                  <VoxaText variant="caption">Review & practice again →</VoxaText>
+                  <VoxaText variant="caption">{t('Review & practice again')}</VoxaText>
                 </View>
               </GlassPanel>
             </Pressable>
@@ -203,7 +192,7 @@ export default function HistoryScreen() {
 
         <BetaDisclaimer compact />
 
-        <VoxaButton title="Practice" onPress={() => router.replace('/(app)/(tabs)')} />
+        <VoxaButton title={t('Practice')} onPress={() => router.replace('/(app)/(tabs)')} />
       </View>
     </GradientBackground>
   );
@@ -212,14 +201,14 @@ export default function HistoryScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   title: {
     marginTop: spacing.xs,
   },
   overline: {
-    color: palette.cyan,
+    color: palette.accent,
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
@@ -248,7 +237,6 @@ const styles = StyleSheet.create({
   },
   cardMeta: {
     marginBottom: spacing.xs,
-    opacity: 0.85,
   },
   cardTitle: {
     color: palette.textPrimary,
@@ -256,20 +244,20 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   openLabel: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
   },
   cardFoot: {
     marginTop: spacing.md,
     paddingTop: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.frostStrong,
+    borderTopColor: palette.line,
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: spacing.md,
   },
   recapBadge: {
-    color: palette.cyan,
+    color: palette.accent,
     fontWeight: '700',
   },
   loader: {

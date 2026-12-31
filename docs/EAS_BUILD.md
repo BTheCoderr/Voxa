@@ -172,7 +172,7 @@ Optional:
 |--------|------------|
 | **App icons** | `icon.png` and Android `adaptiveIcon.foregroundImage` must be **square** (e.g. 1024×1024). `expo-doctor` fails if they are not. |
 | **Expo Go** | Voice uses **custom native code** — use **development** or **production** EAS builds, not Expo Go. |
-| **Plugin not applied** | `app.json` must list `@edkimmel/expo-audio-stream/app.plugin.js` and `expo-audio`. Run a **clean** EAS build after changing plugins. |
+| **Plugin not applied** | `app.json` must list `expo-audio` with `enableBackgroundPlayback: false`, because the plugin turns background audio on by default. Do not list the `@edkimmel/expo-audio-stream` plugin: it declares iOS background audio, which Voxa does not use. Its native module still autolinks. Run a **clean** EAS build after changing plugins. |
 | **iOS mic denied** | `NSMicrophoneUsageDescription` is set in `app.json`. User must tap **Allow**; if blocked, reset **Settings → Privacy → Microphone**. |
 | **Simulator** | **development** profile sets `simulator: false` for iOS — use a **real device** for mic / Realtime. |
 | **Stale prebuild** | If you ever run `expo prebuild` locally, don’t mix ad-hoc `ios/` edits with EAS unless you commit the `ios` folder; this repo is **managed** workflow-friendly. |
@@ -186,9 +186,11 @@ Optional:
 | **Marketing version** | `app.json` → `expo.version` (e.g. `1.0.0`) | User-facing version string. Bump when you ship meaningful releases. |
 | **iOS build number** | `app.json` → `expo.ios.buildNumber` | Must **increase** for every App Store / TestFlight upload. |
 | **Android versionCode** | `app.json` → `expo.android.versionCode` | Integer; increment every Play upload. |
-| **EAS autoIncrement** | `eas.json` → `production.autoIncrement: true` | Lets EAS bump iOS build number (requires Apple API key / ASC setup per Expo docs). |
+| **Source** | `eas.json` → `cli.appVersionSource: local` | The numbers in `app.json` are the ones that get built. |
 
-If `autoIncrement` is disabled, bump **`buildNumber`** / **`versionCode`** manually in **app.json** before each store upload.
+Before each upload, run **`npm run check:app -- path/to/Voxa.ipa`** on the finished build. It fails when code in the app needs a permission text that is missing, which is what Apple refuses as ITMS-90683.
+
+Bump **`buildNumber`** / **`versionCode`** manually in **app.json** before each store upload.
 
 ---
 
@@ -198,7 +200,7 @@ If `autoIncrement` is disabled, bump **`buildNumber`** / **`versionCode`** manua
 |---------|-----|
 | **development** | Expo Dev Client, internal dist, **no** iOS simulator (device + native audio). |
 | **preview** | Internal QA builds without TestFlight. |
-| **production** | Store / TestFlight; **autoIncrement** enabled for iOS. |
+| **production** | Store / TestFlight. Build number from `app.json`. |
 
 ---
 

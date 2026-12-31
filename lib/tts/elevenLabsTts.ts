@@ -1,9 +1,13 @@
-import { Audio } from 'expo-av';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
+import type { DialectId } from '@/constants/languages';
+import { AI_CONSENT_NEEDED_MESSAGE, AiConsentRequiredError, assertAiConsent } from '@/lib/ai/consent';
 import { env } from '@/lib/env';
 import type { ApiLearningPath } from '@/lib/realtime/learningPath';
 import { supabase } from '@/lib/supabase/client';
 import { resolveVoiceId, textForTts, VOXA_VOICE_TEST_SENTENCE } from '@/lib/tts/voices';
+import { t } from '../i18n/core.ts';
+import { perf } from '@/lib/perf/perf';
 
 export type TtsResponse = {
   audioBase64: string;
@@ -22,31 +26,35 @@ export type TtsHealthStatus = {
 type ErrorBody = { error?: string; code?: string; message?: string };
 
 const TTS_DAILY_LIMIT_MESSAGE = "You've reached today's voice playback limit. Try again tomorrow.";
+const TTS_FREE_USED_MESSAGE = "You've used your free voice plays. Voxa Plus has more every day.";
 
 /** User-facing TTS error copy — maps thrown errors without exposing keys. */
 export function getTtsUserErrorMessage(error: unknown): string {
+  if (error instanceof AiConsentRequiredError) return t(AI_CONSENT_NEEDED_MESSAGE);
+
   const raw = error instanceof Error ? error.message : String(error);
 
   if (raw.includes('not set up')) {
-    return 'Voice playback is not set up yet.';
+    return t('Voice playback is not set up yet.');
   }
   if (raw.includes('Voice key is not configured correctly')) {
-    return 'Voice key is not configured correctly.';
+    return t('Voice key is not configured correctly.');
   }
   if (
     raw.includes('ElevenLabs credits') ||
     raw.includes('paid plan') ||
     raw.includes('tts_provider_quota')
   ) {
-    return 'Voice playback needs ElevenLabs credits or a paid plan.';
+    return t('Voice playback needs ElevenLabs credits or a paid plan.');
   }
   if (raw.includes('sign in again')) {
-    return 'Please sign in again.';
+    return t('Please sign in again.');
   }
+  if (raw === TTS_FREE_USED_MESSAGE) return t(raw);
   if (raw.includes('voice playback limit')) {
-    return TTS_DAILY_LIMIT_MESSAGE;
+    return t(TTS_DAILY_LIMIT_MESSAGE);
   }
-  return 'Could not play voice right now.';
+  return t('Could not play voice right now.');
 }
 
 function buildAuthHeaders(accessToken: string): Record<string, string> {
@@ -81,6 +89,10 @@ function throwTtsHttpError(res: Response, json: ErrorBody | undefined, raw: stri
 
   if (res.status === 401 || res.status === 403) {
     throw new Error('Please sign in again.');
+  }
+
+  if (code === 'tts_free_used') {
+    throw new Error(TTS_FREE_USED_MESSAGE);
   }
 
   if (code === 'tts_daily_limit') {
@@ -138,6 +150,7 @@ export async function fetchTtsAudio(
     text: string;
     scenarioId: string;
     learningPath: ApiLearningPath;
+    dialect?: DialectId;
     voiceId?: string;
   },
   authToken?: string,
@@ -151,6 +164,8 @@ export async function fetchTtsAudio(
     throw new Error('Please sign in again.');
   }
 
+  const failed = (reason: string) => perf.count('network_failure', { service: 'voice', reason });
+  await assertAiConsent();
   const res = await fetch(env.elevenLabsTtsUrl, {
     method: 'POST',
     headers: buildAuthHeaders(accessToken),
@@ -159,7 +174,13 @@ export async function fetchTtsAudio(
       voiceId: input.voiceId ?? resolveVoiceId(input.learningPath),
       scenarioId: input.scenarioId,
       learningPath: input.learningPath,
+      dialect: input.dialect,
+      // Without it, the server gives the daily limits of versions that can't sell Plus.
+      plusReady: true,
     }),
+  }).catch((e: unknown) => {
+    failed('network');
+    throw e;
   });
 
   const raw = await res.text();
@@ -171,6 +192,7 @@ export async function fetchTtsAudio(
   }
 
   if (!res.ok) {
+    if (res.status >= 500) failed(`http_${res.status}`);
     throwTtsHttpError(res, json, raw);
   }
 
@@ -199,48 +221,44 @@ export async function fetchTtsTestAudio(authToken?: string): Promise<TtsResponse
   );
 }
 
-let activeSound: Audio.Sound | null = null;
+let activePlayer: AudioPlayer | null = null;
 
-/** Play base64 MP3; stops any prior playback. */
-export async function playBase64Audio(audioBase64: string, contentType = 'audio/mpeg'): Promise<void> {
-  if (activeSound) {
-    try {
-      await activeSound.stopAsync();
-      await activeSound.unloadAsync();
-    } catch {
-      /* ignore */
-    }
-    activeSound = null;
-  }
-
-  await Audio.setAudioModeAsync({
-    allowsRecordingIOS: false,
-    playsInSilentModeIOS: true,
-    shouldDuckAndroid: true,
-    playThroughEarpieceAndroid: false,
-  });
-
-  const { sound } = await Audio.Sound.createAsync(
-    { uri: `data:${contentType};base64,${audioBase64}` },
-    { shouldPlay: true },
-  );
-  activeSound = sound;
-
-  sound.setOnPlaybackStatusUpdate((status) => {
-    if (status.isLoaded && status.didJustFinish) {
-      void sound.unloadAsync();
-      if (activeSound === sound) activeSound = null;
-    }
-  });
-}
-
-export async function stopTtsPlayback(): Promise<void> {
-  if (!activeSound) return;
+function releasePlayer(player: AudioPlayer): void {
+  if (activePlayer === player) activePlayer = null;
   try {
-    await activeSound.stopAsync();
-    await activeSound.unloadAsync();
+    player.pause();
+    player.remove();
   } catch {
     /* ignore */
   }
-  activeSound = null;
+}
+
+/** Play base64 MP3; stops any prior playback. */
+export async function playBase64Audio(
+  audioBase64: string,
+  contentType = 'audio/mpeg',
+  rate = 1,
+  onSound?: () => void,
+): Promise<void> {
+  await stopTtsPlayback();
+
+  await setAudioModeAsync({
+    allowsRecording: false,
+    playsInSilentMode: true,
+    interruptionMode: 'duckOthers',
+  });
+
+  const player = createAudioPlayer({ uri: `data:${contentType};base64,${audioBase64}` });
+  activePlayer = player;
+  player.addListener('playbackStatusUpdate', (status) => {
+    if (status.playing || status.didJustFinish) onSound?.();
+    if (status.didJustFinish) releasePlayer(player);
+  });
+  player.shouldCorrectPitch = true;
+  player.setPlaybackRate(rate);
+  player.play();
+}
+
+export async function stopTtsPlayback(): Promise<void> {
+  if (activePlayer) releasePlayer(activePlayer);
 }

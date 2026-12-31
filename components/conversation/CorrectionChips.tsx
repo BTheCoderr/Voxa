@@ -1,6 +1,7 @@
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
 import { StyleSheet, View } from 'react-native';
+import { t } from '@/lib/i18n/core';
 
 type Props = {
   items: string[];
@@ -11,13 +12,11 @@ export function CorrectionChips({ items }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <VoxaText variant="caption" style={styles.heading}>
-        Gentle notes
-      </VoxaText>
-      {items.map((t, i) => (
-        <View key={`${i}-${t.slice(0, 12)}`} style={styles.chip}>
+      <VoxaText variant="caption" style={styles.heading}>{t('Gentle notes')}</VoxaText>
+      {items.map((item, i) => (
+        <View key={`${i}-${item.slice(0, 12)}`} style={styles.chip}>
           <VoxaText variant="body" style={styles.chipText}>
-            {t}
+            {item}
           </VoxaText>
         </View>
       ))}
@@ -32,14 +31,13 @@ const styles = StyleSheet.create({
   heading: {
     letterSpacing: 0.8,
     textTransform: 'uppercase',
-    opacity: 0.75,
   },
   chip: {
     borderRadius: radii.md,
     padding: spacing.sm,
-    backgroundColor: 'rgba(59, 108, 255, 0.12)',
+    backgroundColor: palette.panel,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(59, 108, 255, 0.35)',
+    borderColor: palette.line,
   },
   chipText: {
     color: palette.textPrimary,

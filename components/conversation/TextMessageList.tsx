@@ -1,22 +1,36 @@
-import type { ReactNode, RefObject } from 'react';
+import type { ComponentRef, ReactNode, RefObject } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { HearButton } from '@/components/practice/HearButton';
+import { TextLink } from '@/components/ui/TextLink';
+import { TranslationHelp } from '@/components/practice/TranslationHelp';
 import { VoxaText } from '@/components/ui/VoxaText';
+import { COACHING_LANGUAGES, type LanguageCode } from '@/constants/languages';
 import { palette, radii, spacing } from '@/constants/theme';
+import type { PhrasePlayback } from '@/lib/tts/usePhrasePlayback';
+import { t } from '@/lib/i18n/core';
 
 export type TextChatMessage = {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+  /** What the line means, and the language that is written in. */
+  translation?: string;
+  translationLanguage?: LanguageCode;
+  /** How the line is read, in Latin letters. */
+  romanized?: string;
 };
 
 type Props = {
   messages: TextChatMessage[];
-  listRef?: RefObject<ScrollView | null>;
+  listRef?: RefObject<ComponentRef<typeof ScrollView> | null>;
   footer?: ReactNode;
+  playback?: PhrasePlayback;
+  /** Opens a word-by-word explanation of one of the coach's lines. */
+  onBreakDown?: (text: string) => void;
 };
 
-export function TextMessageList({ messages, listRef, footer }: Props) {
+export function TextMessageList({ messages, listRef, footer, playback, onBreakDown }: Props) {
   if (messages.length === 0 && !footer) return null;
 
   return (
@@ -31,12 +45,23 @@ export function TextMessageList({ messages, listRef, footer }: Props) {
         <View
           key={m.id}
           style={[styles.bubble, m.role === 'user' ? styles.userBubble : styles.assistantBubble]}>
-          <VoxaText variant="caption" style={styles.role}>
-            {m.role === 'user' ? 'You' : 'Voxa'}
+          <VoxaText variant="caption" style={[styles.role, m.role === 'user' && styles.onSelected]}>
+            {m.role === 'user' ? t('You') : t('Voxa')}
           </VoxaText>
-          <VoxaText variant="body" style={styles.text}>
+          <VoxaText variant="body" style={[styles.text, m.role === 'user' && styles.onSelected]}>
             {m.text}
           </VoxaText>
+          <TranslationHelp
+            translation={m.translation}
+            language={t(COACHING_LANGUAGES.find(({ code }) => code === m.translationLanguage)?.label ?? 'English')}
+            romanized={m.romanized}
+          />
+          {m.role === 'assistant' && (playback?.available || onBreakDown) ? (
+            <View style={styles.actions}>
+              {playback ? <HearButton text={m.text} playback={playback} /> : null}
+              {onBreakDown ? <TextLink label={t('Break it down')} onPress={() => onBreakDown(m.text)} /> : null}
+            </View>
+          ) : null}
         </View>
       ))}
       {footer ? <View style={styles.footer}>{footer}</View> : null}
@@ -61,24 +86,32 @@ const styles = StyleSheet.create({
   },
   bubble: {
     borderRadius: radii.md,
-    padding: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
     flexShrink: 1,
   },
   userBubble: {
     alignSelf: 'flex-end',
     maxWidth: '88%',
-    backgroundColor: 'rgba(56, 217, 255, 0.12)',
-    borderColor: 'rgba(56, 217, 255, 0.35)',
+    backgroundColor: palette.selected,
+    borderColor: palette.selectedLine,
   },
   assistantBubble: {
     alignSelf: 'flex-start',
     maxWidth: '92%',
-    backgroundColor: palette.frost,
-    borderColor: palette.frostStrong,
+    backgroundColor: palette.fill,
+    borderColor: palette.line,
+  },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: spacing.lg,
+  },
+  onSelected: {
+    color: palette.onSelected,
   },
   role: {
-    opacity: 0.65,
     marginBottom: 4,
     textTransform: 'uppercase',
     letterSpacing: 0.6,

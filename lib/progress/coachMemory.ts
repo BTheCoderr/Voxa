@@ -8,6 +8,7 @@ import {
   isCoachSkillTag,
   type CoachSkillTag,
 } from '@/lib/progress/coachSkills';
+import { t, tn } from '../i18n/core.ts';
 
 const SCENARIOS_BY_SKILL: Record<CoachSkillTag, ScenarioId[]> = {
   clarity: ['job_interview', 'customer_support', 'business_meeting'],
@@ -143,8 +144,8 @@ export function buildLearnerCoachMemory(
       strongestSkill,
       recommendedScenarioIds,
       latestReview,
-      headline: 'Your coaching pattern starts here',
-      summary: 'Finish a coached session and Voxa will begin tracking the skills that keep showing up.',
+      headline: t('Your coaching pattern starts here'),
+      summary: t('Finish a coached session and Voxa will begin tracking the skills that keep showing up.'),
     };
   }
 
@@ -157,13 +158,17 @@ export function buildLearnerCoachMemory(
       strongestSkill,
       recommendedScenarioIds,
       latestReview,
-      headline: 'One session remembered',
-      summary: `Voxa is starting with ${primaryFocus ? coachSkillLabel(primaryFocus).toLowerCase() : 'your latest focus'}. Another coached session will help separate a pattern from a one-off note.`,
+      headline: t('One session remembered'),
+      summary: primaryFocus
+        ? t('Voxa is starting with {skill}. Another coached session will help separate a pattern from a one-off note.', {
+            skill: coachSkillLabel(primaryFocus).toLowerCase(),
+          })
+        : t('Voxa is starting with your latest focus. Another coached session will help separate a pattern from a one-off note.'),
     };
   }
 
-  const focusLabel = primaryFocus ? coachSkillLabel(primaryFocus) : 'Your current focus';
-  const strengthLabel = strongestSkill ? coachSkillLabel(strongestSkill) : 'Your strengths';
+  const focusLabel = primaryFocus ? coachSkillLabel(primaryFocus) : t('Your current focus');
+  const strengthLabel = strongestSkill ? coachSkillLabel(strongestSkill) : t('Your strengths');
 
   return {
     sessionsAnalyzed,
@@ -173,7 +178,12 @@ export function buildLearnerCoachMemory(
     strongestSkill,
     recommendedScenarioIds,
     latestReview,
-    headline: `${focusLabel} keeps showing up`,
-    summary: `Across ${sessionsAnalyzed} recent coached sessions, ${focusLabel.toLowerCase()} is the most repeated focus. ${strengthLabel} is appearing most often as a strength.`,
+    headline: t('{skill} keeps showing up', { skill: focusLabel }),
+    summary: tn(
+      sessionsAnalyzed,
+      'Across {count} recent coached session, {skill} is the most repeated focus. {strength} is appearing most often as a strength.',
+      'Across {count} recent coached sessions, {skill} is the most repeated focus. {strength} is appearing most often as a strength.',
+      { skill: focusLabel.toLowerCase(), strength: strengthLabel },
+    ),
   };
 }

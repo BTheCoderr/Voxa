@@ -4,8 +4,11 @@ import { getScenario } from '@/constants/scenarios';
 import type { SessionCoachReview } from '@/lib/ai/providers/types';
 import type { LearnerCoachMemory } from '@/lib/progress/coachMemory';
 import { coachSkillLabel } from '@/lib/progress/coachSkills';
+import type { ApiLearningPath } from '@/lib/realtime/learningPath';
+import { t } from '../i18n/core.ts';
 
-const KEY = '@voxa/coach-plan/v1';
+/** One next mission for each language someone learns. */
+const keyFor = (path: ApiLearningPath) => `@voxa/coach-plan/v1/${path}`;
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type PersonalizedMission = {
@@ -16,22 +19,25 @@ export type PersonalizedMission = {
   createdAt: string;
 };
 
-export async function savePersonalizedMission(review: SessionCoachReview): Promise<PersonalizedMission> {
+export async function savePersonalizedMission(
+  review: SessionCoachReview,
+  path: ApiLearningPath,
+): Promise<PersonalizedMission> {
   const mission: PersonalizedMission = {
     scenarioId: review.suggestedScenarioId,
-    title: review.headline || 'Your next mission',
+    title: review.headline || t('Your next mission'),
     instruction: review.nextMission,
     focus: review.focus,
     createdAt: new Date().toISOString(),
   };
 
-  await AsyncStorage.setItem(KEY, JSON.stringify(mission));
+  await AsyncStorage.setItem(keyFor(path), JSON.stringify(mission));
   return mission;
 }
 
-export async function loadPersonalizedMission(): Promise<PersonalizedMission | null> {
+export async function loadPersonalizedMission(path: ApiLearningPath): Promise<PersonalizedMission | null> {
   try {
-    const raw = await AsyncStorage.getItem(KEY);
+    const raw = await AsyncStorage.getItem(keyFor(path));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<PersonalizedMission>;
     if (
@@ -44,13 +50,13 @@ export async function loadPersonalizedMission(): Promise<PersonalizedMission | n
     const createdAt = typeof parsed.createdAt === 'string' ? parsed.createdAt : new Date(0).toISOString();
     const createdAtMs = Date.parse(createdAt);
     if (!Number.isFinite(createdAtMs) || Date.now() - createdAtMs > MAX_AGE_MS) {
-      await AsyncStorage.removeItem(KEY);
+      await AsyncStorage.removeItem(keyFor(path));
       return null;
     }
 
     return {
       scenarioId: parsed.scenarioId,
-      title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title : 'Your next mission',
+      title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title : t('Your next mission'),
       instruction: parsed.instruction,
       focus: parsed.focus,
       createdAt,
@@ -58,10 +64,6 @@ export async function loadPersonalizedMission(): Promise<PersonalizedMission | n
   } catch {
     return null;
   }
-}
-
-export async function clearPersonalizedMission(): Promise<void> {
-  await AsyncStorage.removeItem(KEY);
 }
 
 
@@ -75,8 +77,11 @@ export function buildMissionFromCoachMemory(
     const focusLabel = coachSkillLabel(memory.primaryFocus);
     return {
       scenarioId: primaryScenario.id,
-      title: `Build ${focusLabel.toLowerCase()}`,
-      instruction: `This is the most repeated focus across your last ${memory.sessionsAnalyzed} coached sessions. Practice it in ${primaryScenario.title.toLowerCase()} and keep the conversation moving.`,
+      title: t('Build {skill}', { skill: focusLabel.toLowerCase() }),
+      instruction: t(
+        'This is the most repeated focus across your last {count} coached sessions. Practice it in “{scenario}” and keep the conversation moving.',
+        { count: memory.sessionsAnalyzed, scenario: t(primaryScenario.title) },
+      ),
       focus: focusLabel,
       createdAt: new Date().toISOString(),
     };

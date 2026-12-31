@@ -37,14 +37,9 @@ The repo has a **root** **`netlify.toml`** with `base = "marketing"` so Netlify 
 
 **Remove any overrides:** delete `expo export -p web`, `dist`, or custom env vars like `NETLIFY_BUILD_COMMAND` that force Expo. The **`window is not defined`** error comes from Expo web export + Supabase in Node — this marketing stack does not run that code path.
 
-### Waitlist form (Netlify Forms)
+### Before publishing
 
-The beta section uses **`data-netlify="true"`**. After the first successful deploy:
-
-1. Netlify auto-detects the form **waitlist**.
-2. In the dashboard: **Forms** → you should see submissions for **waitlist**.
-
-Enable spam filtering if needed. Replace placeholder copy on **Privacy / Terms / Support** before a public launch.
+Set `SUPPORT_EMAIL` in `lib/site.ts` to an inbox that is really read. A production build on Netlify stops with an error until then; previews still build and show where the address goes. `/privacy/`, `/terms/` and `/support/` are the URLs App Store Connect uses. Keep them in line with `app/legal/` in the mobile app.
 
 ### Monorepo note
 
@@ -52,4 +47,4 @@ The **Expo app** lives at the repo root. Do **not** use `expo export -p web` for
 
 ## Brand
 
-Colors align with the mobile app (`constants/theme.ts`): void background, deep indigo surfaces, electric blue → cyan gradients, glass panels.
+Colors come from the mobile app's plum surface (`constants/theme.ts`): plum background, apricot actions, ivory and lavender text.

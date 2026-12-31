@@ -1,3 +1,5 @@
+import { t } from '../i18n/core.ts';
+
 export type CoachLevel = {
   name: string;
   minXp: number;
@@ -6,11 +8,11 @@ export type CoachLevel = {
 };
 
 const LEVELS: CoachLevel[] = [
-  { name: 'Foundation', minXp: 0, nextXp: 100, message: 'Build the habit and get comfortable responding.' },
-  { name: 'Momentum', minXp: 100, nextXp: 300, message: 'Keep conversations moving with less hesitation.' },
-  { name: 'Flow', minXp: 300, nextXp: 700, message: 'Stretch your range and recover smoothly.' },
-  { name: 'Range', minXp: 700, nextXp: 1500, message: 'Handle more tones, contexts, and pressure.' },
-  { name: 'Presence', minXp: 1500, nextXp: null, message: 'Stay sharp by practicing real-world situations.' },
+  { name: t('Foundation'), minXp: 0, nextXp: 100, message: t('Build the habit and get comfortable responding.') },
+  { name: t('Momentum'), minXp: 100, nextXp: 300, message: t('Keep conversations moving with less hesitation.') },
+  { name: t('Flow'), minXp: 300, nextXp: 700, message: t('Stretch your range and recover smoothly.') },
+  { name: t('Range'), minXp: 700, nextXp: 1500, message: t('Handle more tones, contexts, and pressure.') },
+  { name: t('Presence'), minXp: 1500, nextXp: null, message: t('Stay sharp by practicing real-world situations.') },
 ];
 
 export function getCoachLevel(xpRaw: number): {

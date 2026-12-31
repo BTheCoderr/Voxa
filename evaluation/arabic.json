@@ -1,0 +1,390 @@
+{
+ "note": "Written by Claude as examples of the behaviour Voxa aims for. These are not replies from the live coach, and no fluent speaker has checked them yet.",
+ "learningPath": "arabic",
+ "interactions": [
+  {
+   "id": "arabic-beginner-1",
+   "level": "beginner",
+   "scenarioId": "restaurant",
+   "explainedIn": "en",
+   "coach": "أَهْلًا وَسَهْلًا، مَاذَا تَطْلُبُ؟",
+   "learner": "أنا أريد قهوة من فضلك",
+   "corrections": [],
+   "reply": "حَسَنًا، قَهْوَةٌ وَاحِدَةٌ. هَلْ تُرِيدُ السُّكَّرَ؟",
+   "replyMeans": "All right, one coffee. Do you want sugar?",
+   "romanized": "ḥasanan, qahwa wāḥida. hal turīdu s-sukkar?",
+   "reviewFor": "The learner’s line has no vowel marks or full stop. Is it right to correct nothing?"
+  },
+  {
+   "id": "arabic-beginner-2",
+   "level": "beginner",
+   "scenarioId": "restaurant",
+   "explainedIn": "en",
+   "coach": "هَلْ تُرِيدُ شَيْئًا آخَرَ؟",
+   "learner": "نعم، أريد ماء باردة.",
+   "corrections": [
+    {
+     "original": "ماء باردة",
+     "improved": "ماءً باردًا",
+     "explanation": "“Mā’” (water) is masculine, so the adjective is “bārid”, not “bārida”."
+    }
+   ],
+   "reply": "تَفَضَّلْ، هٰذَا مَاءٌ بَارِدٌ. هَلْ تُرِيدُ الْحِسَابَ؟",
+   "replyMeans": "Here you are, this is cold water. Do you want the bill?",
+   "romanized": "tafaḍḍal, hādhā māʾ bārid. hal turīdu l-ḥisāb?",
+   "reviewFor": "Is the gender note simple and right?"
+  },
+  {
+   "id": "arabic-beginner-3",
+   "level": "beginner",
+   "scenarioId": "small_talk",
+   "explainedIn": "en",
+   "coach": "مَرْحَبًا، مِنْ أَيْنَ أَنْتَ؟",
+   "learner": "أنا من فرنسا. اسمي جولي.",
+   "corrections": [],
+   "reply": "أَهْلًا يَا جُولِي! هَلْ تَسْكُنِينَ هُنَا؟",
+   "replyMeans": "Welcome, Julie! Do you live here?",
+   "romanized": "ahlan yā Jūlī! hal taskunīna hunā?",
+   "reviewFor": "The coach first said “anta” and then switched to the feminine. Is that the right way to handle it?"
+  },
+  {
+   "id": "arabic-beginner-4",
+   "level": "beginner",
+   "scenarioId": "small_talk",
+   "explainedIn": "en",
+   "coach": "مَاذَا تَفْعَلُ فِي يَوْمِ الْجُمُعَةِ؟",
+   "learner": "أنا أذهب إلى البيت صديقي.",
+   "corrections": [
+    {
+     "original": "إلى البيت صديقي",
+     "improved": "إلى بيت صديقي",
+     "explanation": "When a noun belongs to someone (“my friend’s house”), the first word loses “al-”."
+    }
+   ],
+   "reply": "جَمِيلٌ! مَاذَا تَفْعَلَانِ مَعًا؟",
+   "replyMeans": "Nice! What do you two do together?",
+   "romanized": "jamīl! mādhā tafʿalāni maʿan?",
+   "reviewFor": "Is the dual “tafʿalāni” too hard for a beginner?"
+  },
+  {
+   "id": "arabic-beginner-5",
+   "level": "beginner",
+   "scenarioId": "airport",
+   "explainedIn": "en",
+   "coach": "صَبَاحُ الْخَيْرِ، جَوَازُ السَّفَرِ مِنْ فَضْلِكَ.",
+   "learner": "تفضل. عندي حقيبة واحد.",
+   "corrections": [
+    {
+     "original": "حقيبة واحد",
+     "improved": "حقيبة واحدة",
+     "explanation": "“Ḥaqība” (bag) is feminine, so “one” is “wāḥida”."
+    }
+   ],
+   "reply": "شُكْرًا. إِلَى أَيْنَ تُسَافِرُ؟",
+   "replyMeans": "Thank you. Where are you travelling to?",
+   "romanized": "shukran. ilā ayna tusāfir?",
+   "reviewFor": "Are the vowel marks right in every word?"
+  },
+  {
+   "id": "arabic-beginner-6",
+   "level": "beginner",
+   "scenarioId": "travel",
+   "explainedIn": "en",
+   "coach": "أَهْلًا، كَيْفَ أُسَاعِدُكَ؟",
+   "learner": "أين المحطة؟",
+   "corrections": [],
+   "reply": "الْمَحَطَّةُ قَرِيبَةٌ. هَلْ تَمْشِي أَمْ تُرِيدُ سَيَّارَةً؟",
+   "replyMeans": "The station is near. Are you walking or do you want a car?",
+   "romanized": "al-maḥaṭṭa qarība. hal tamshī am turīdu sayyāra?",
+   "reviewFor": "Is the question short and clear enough?"
+  },
+  {
+   "id": "arabic-beginner-7",
+   "level": "beginner",
+   "scenarioId": "job_interview",
+   "explainedIn": "en",
+   "coach": "مَا هِيَ مِهْنَتُكَ؟",
+   "learner": "أنا مهندس في شركة كبير.",
+   "corrections": [
+    {
+     "original": "شركة كبير",
+     "improved": "شركة كبيرة",
+     "explanation": "“Sharika” (company) is feminine, so the adjective needs the feminine ending “-a”."
+    }
+   ],
+   "reply": "مُمْتَازٌ. مُنْذُ مَتَى تَعْمَلُ فِيهَا؟",
+   "replyMeans": "Excellent. How long have you worked there?",
+   "romanized": "mumtāz. mundhu matā taʿmalu fīhā?",
+   "reviewFor": "Is “mihna” the right word for a job at this level?"
+  },
+  {
+   "id": "arabic-beginner-8",
+   "level": "beginner",
+   "scenarioId": "customer_support",
+   "explainedIn": "en",
+   "coach": "مَرْحَبًا، مَا الْمُشْكِلَةُ؟",
+   "learner": "الهاتف لا يعمل.",
+   "corrections": [],
+   "reply": "أَنَا آسِفٌ. مَتَى اشْتَرَيْتَ الْهَاتِفَ؟",
+   "replyMeans": "I’m sorry. When did you buy the phone?",
+   "romanized": "anā āsif. matā shtarayta l-hātif?",
+   "reviewFor": "Is anything missing that a fluent speaker would expect?"
+  },
+  {
+   "id": "arabic-intermediate-1",
+   "level": "intermediate",
+   "scenarioId": "job_interview",
+   "explainedIn": "en",
+   "coach": "لماذا تريد العمل معنا؟",
+   "learner": "لأنني أريد أن أتطور وأعمل مع فريق قوي.",
+   "corrections": [],
+   "reply": "هذا جيد. ما الذي تعلمته من عملك الأخير؟",
+   "replyMeans": "That’s good. What did you learn from your last job?",
+   "romanized": "hādhā jayyid. mā lladhī taʿallamtahu min ʿamalika l-akhīr?",
+   "reviewFor": "Nothing is corrected. Is the learner’s sentence really fine?"
+  },
+  {
+   "id": "arabic-intermediate-2",
+   "level": "intermediate",
+   "scenarioId": "job_interview",
+   "explainedIn": "en",
+   "coach": "حدثني عن خبرتك.",
+   "learner": "أنا عملت في التعليم خمسة سنوات.",
+   "corrections": [
+    {
+     "original": "خمسة سنوات",
+     "improved": "خمس سنوات",
+     "explanation": "From three to ten, the number takes the opposite gender of the noun. “Sana” is feminine, so it is “khams”."
+    }
+   ],
+   "reply": "خبرة مفيدة. ما أصعب موقف واجهته في الصف؟",
+   "replyMeans": "Useful experience. What was the hardest situation you faced in class?",
+   "romanized": "khibra mufīda. mā aṣʿabu mawqifin wājahtahu fi ṣ-ṣaff?",
+   "reviewFor": "Is the rule about numbers stated correctly?"
+  },
+  {
+   "id": "arabic-intermediate-3",
+   "level": "intermediate",
+   "scenarioId": "business_meeting",
+   "explainedIn": "en",
+   "coach": "هل توافق على الموعد المقترح؟",
+   "learner": "لا، هذا الموعد سيئ.",
+   "corrections": [
+    {
+     "original": "هذا الموعد سيئ",
+     "improved": "أخشى أن هذا الموعد لا يناسبنا",
+     "explanation": "“Bad” is blunt in a meeting. “Akhshā anna” means “I’m afraid that” and disagrees politely."
+    }
+   ],
+   "reply": "مفهوم. ما الموعد الذي يناسبكم؟",
+   "replyMeans": "Understood. What date suits you?",
+   "romanized": "mafhūm. mā l-mawʿidu lladhī yunāsibukum?",
+   "reviewFor": "Is the polite version natural, and is the plural “yunāsibukum” right here?"
+  },
+  {
+   "id": "arabic-intermediate-4",
+   "level": "intermediate",
+   "scenarioId": "travel",
+   "explainedIn": "en",
+   "coach": "للأسف، تأخر القطار نصف ساعة.",
+   "learner": "هل يمكنني أن أغير التذكرة؟",
+   "corrections": [],
+   "reply": "نعم، يمكنك ذلك. متى تريد أن تسافر؟",
+   "replyMeans": "Yes, you can. When do you want to travel?",
+   "romanized": "naʿam, yumkinuka dhālik. matā turīdu an tusāfir?",
+   "reviewFor": "Is this what station staff would say in Modern Standard Arabic?"
+  },
+  {
+   "id": "arabic-intermediate-5",
+   "level": "intermediate",
+   "scenarioId": "customer_support",
+   "explainedIn": "en",
+   "coach": "كيف يمكنني مساعدتك؟",
+   "learner": "عايز أرجع المنتج ده.",
+   "corrections": [
+    {
+     "original": "عايز أرجع المنتج ده",
+     "improved": "أريد أن أعيد هذا المنتج",
+     "explanation": "This is Egyptian Arabic, and it is fine in Egypt. In Modern Standard Arabic, say “urīdu an uʿīda hādhā l-muntaj”."
+    }
+   ],
+   "reply": "بالتأكيد. ما سبب الإرجاع؟",
+   "replyMeans": "Certainly. What is the reason for the return?",
+   "romanized": "bi-t-taʾkīd. mā sababu l-irjāʿ?",
+   "reviewFor": "Is the dialect named correctly and treated with respect, not as a mistake?"
+  },
+  {
+   "id": "arabic-intermediate-6",
+   "level": "intermediate",
+   "scenarioId": "networking",
+   "explainedIn": "en",
+   "coach": "ما مجال عملك؟",
+   "learner": "أعمل في التسويق منذ ثلاث سنوات. وأنت؟",
+   "corrections": [],
+   "reply": "أعمل في مجال الطاقة. ما أكثر شيء تحبه في التسويق؟",
+   "replyMeans": "I work in energy. What do you like most about marketing?",
+   "romanized": "aʿmalu fī majāli ṭ-ṭāqa. mā aktharu shayʾin tuḥibbuhu fi t-taswīq?",
+   "reviewFor": "Does the exchange move on naturally?"
+  },
+  {
+   "id": "arabic-intermediate-7",
+   "level": "intermediate",
+   "scenarioId": "difficult_conversation",
+   "explainedIn": "en",
+   "coach": "قلت إنك تريد أن تتحدث معي.",
+   "learner": "نعم، أنا زعلان لأنك لم تتصل بي.",
+   "corrections": [
+    {
+     "original": "زعلان",
+     "improved": "منزعج",
+     "explanation": "“Zaʿlān” belongs to everyday dialects. The formal word is “munzaʿij”."
+    }
+   ],
+   "reply": "أنا آسف، كان يجب أن أتصل. ماذا أفعل الآن؟",
+   "replyMeans": "I’m sorry, I should have called. What can I do now?",
+   "romanized": "anā āsif, kāna yajibu an attaṣil. mādhā afʿalu l-ān?",
+   "reviewFor": "Is this correction useful, or too strict for a talk between friends?"
+  },
+  {
+   "id": "arabic-intermediate-8",
+   "level": "intermediate",
+   "scenarioId": "restaurant",
+   "explainedIn": "en",
+   "coach": "هل أعجبك الطعام؟",
+   "learner": "نعم، الطعام كان لذيذ جدا.",
+   "corrections": [
+    {
+     "original": "كان لذيذ",
+     "improved": "كان لذيذًا",
+     "explanation": "After “kāna”, the description takes “-an”."
+    }
+   ],
+   "reply": "يسعدني ذلك. هل ترغب في طبق حلوى؟",
+   "replyMeans": "I’m glad. Would you like a dessert?",
+   "romanized": "yusʿidunī dhālik. hal targhabu fī ṭabaqi ḥalwā?",
+   "reviewFor": "Case endings are often dropped in speech. Should this be corrected at this level?"
+  },
+  {
+   "id": "arabic-advanced-1",
+   "level": "advanced",
+   "scenarioId": "business_meeting",
+   "explainedIn": "en",
+   "coach": "نتائج هذا الربع أقل من توقعاتنا، فما رأيكم؟",
+   "learner": "أرى أن نراجع الخطة، لأن الأهداف لم تكون واقعية.",
+   "corrections": [
+    {
+     "original": "لم تكون",
+     "improved": "لم تكن",
+     "explanation": "After “lam”, the verb is shortened: “lam takun”."
+    }
+   ],
+   "reply": "ملاحظة وجيهة. أي هدف ينبغي أن نعدله أولًا، ولماذا؟",
+   "replyMeans": "A sound remark. Which goal should we adjust first, and why?",
+   "romanized": "mulāḥaẓa wajīha. ayyu hadafin yanbaghī an nuʿaddilahu awwalan, wa-limādhā?",
+   "reviewFor": "Is the register right for a formal meeting?"
+  },
+  {
+   "id": "arabic-advanced-2",
+   "level": "advanced",
+   "scenarioId": "job_interview",
+   "explainedIn": "en",
+   "coach": "ما نقطة ضعفك الأساسية؟",
+   "learner": "أميل إلى التحكم في كل التفاصيل، لكنني تعلمت أن أفوض المهام.",
+   "corrections": [],
+   "reply": "كيف تعلمت ذلك؟ اذكر موقفًا كان التفويض فيه صعبًا عليك.",
+   "replyMeans": "How did you learn that? Describe a time when delegating was hard for you.",
+   "romanized": "kayfa taʿallamta dhālik? udhkur mawqifan kāna t-tafwīḍu fīhi ṣaʿban ʿalayk.",
+   "reviewFor": "Is the imperative “udhkur” polite enough from an interviewer?"
+  },
+  {
+   "id": "arabic-advanced-3",
+   "level": "advanced",
+   "scenarioId": "difficult_conversation",
+   "explainedIn": "en",
+   "coach": "أشعر أنك تتجنبني منذ أسبوع.",
+   "learner": "لا أتجنبك، بل أحتاج إلى بعض المسافة كي أفكر.",
+   "corrections": [],
+   "reply": "أحترم ذلك، لكن صمتك أقلقني. ما الذي تفكر فيه تحديدًا؟",
+   "replyMeans": "I respect that, but your silence worried me. What exactly are you thinking about?",
+   "romanized": "aḥtarimu dhālik, lākinna ṣamtaka aqlaqanī. mā lladhī tufakkiru fīhi taḥdīdan?",
+   "reviewFor": "Does this sound like a person, or like a translated text?"
+  },
+  {
+   "id": "arabic-advanced-4",
+   "level": "advanced",
+   "scenarioId": "networking",
+   "explainedIn": "en",
+   "coach": "استفدت كثيرًا من مداخلتك.",
+   "learner": "شكرًا لك، يسعدني أن نتناقش حول الموضوع لاحقًا.",
+   "corrections": [
+    {
+     "original": "نتناقش حول الموضوع",
+     "improved": "نناقش الموضوع",
+     "explanation": "“Nāqasha” takes its object directly, without “ḥawla”."
+    }
+   ],
+   "reply": "بكل سرور. ما الذي دفعك إلى دراسة هذا الموضوع؟",
+   "replyMeans": "With pleasure. What led you to study this subject?",
+   "romanized": "bi-kulli surūr. mā lladhī dafaʿaka ilā dirāsati hādhā l-mawḍūʿ?",
+   "reviewFor": "Is the learner’s wording wrong, or only less elegant?"
+  },
+  {
+   "id": "arabic-advanced-5",
+   "level": "advanced",
+   "scenarioId": "customer_support",
+   "explainedIn": "en",
+   "coach": "للأسف، انتهى الضمان في الأسبوع الماضي.",
+   "learner": "لكنني راسلتكم قبل انتهائه، ولدي ما يثبت ذلك.",
+   "corrections": [],
+   "reply": "معك حق، أرى رسالتك المؤرخة في 12 مارس. ما الحل الذي يرضيك؟",
+   "replyMeans": "You’re right, I see your message dated 12 March. What solution would satisfy you?",
+   "romanized": "maʿaka ḥaqq, arā risālataka l-muʾarrakha fī 12 Māris. mā l-ḥallu lladhī yurḍīk?",
+   "reviewFor": "Does the number 12 sit in the right place in the line, and is “Māris” fine for all regions?"
+  },
+  {
+   "id": "arabic-advanced-6",
+   "level": "advanced",
+   "scenarioId": "travel",
+   "explainedIn": "en",
+   "coach": "لا يوجد حجز باسمك في هذا الفندق.",
+   "learner": "هذا مستحيل، فقد وصلني تأكيد الحجز بالأمس.",
+   "corrections": [],
+   "reply": "أفهم انزعاجك. هل يمكنك أن تعطيني رقم التأكيد؟",
+   "replyMeans": "I understand your frustration. Can you give me the confirmation number?",
+   "romanized": "afhamu nziʿājak. hal yumkinuka an tuʿṭiyanī raqma t-taʾkīd?",
+   "reviewFor": "Nothing is corrected. Would an editor change the learner’s line?"
+  },
+  {
+   "id": "arabic-advanced-7",
+   "level": "advanced",
+   "scenarioId": "small_talk",
+   "explainedIn": "en",
+   "coach": "كيف وجدت الحي الجديد؟",
+   "learner": "بصراحة أعجبني، مع أن الإيجارات مرتفع جدًا.",
+   "corrections": [
+    {
+     "original": "الإيجارات مرتفع",
+     "improved": "الإيجارات مرتفعة",
+     "explanation": "Plurals of things take a feminine singular adjective: “murtafiʿa”."
+    }
+   ],
+   "reply": "هذا حال المدن الكبيرة كلها. وهل وجدت ما كنت تبحث عنه؟",
+   "replyMeans": "That’s how all big cities are. And did you find what you were looking for?",
+   "romanized": "hādhā ḥālu l-muduni l-kabīrati kullihā. wa-hal wajadta mā kunta tabḥathu ʿanh?",
+   "reviewFor": "Is Modern Standard Arabic believable in this casual chat?"
+  },
+  {
+   "id": "arabic-advanced-8",
+   "level": "advanced",
+   "scenarioId": "dating",
+   "explainedIn": "en",
+   "coach": "هل تؤمن بالصدفة؟",
+   "learner": "ليس كثيرًا، أظن أن الإنسان يصنع حظه بنفسه.",
+   "corrections": [],
+   "reply": "جواب جميل. ومتى كانت آخر مرة صنعت فيها حظك؟",
+   "replyMeans": "A lovely answer. And when did you last make your own luck?",
+   "romanized": "jawāb jamīl. wa-matā kānat ākhiru marratin ṣanaʿta fīhā ḥaẓẓak?",
+   "reviewFor": "Is the tone warm and respectful across Arab countries?"
+  }
+ ]
+}

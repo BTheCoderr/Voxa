@@ -1,51 +1,36 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { PhraseCard } from '@/components/practice/PhraseCard';
+import type { PhraseTools } from '@/components/practice/PhraseActions';
 import { VoxaText } from '@/components/ui/VoxaText';
-import { palette, radii, spacing } from '@/constants/theme';
+import { palette, spacing } from '@/constants/theme';
 import type { ChatCoachCorrection } from '@/lib/ai/providers/types';
+import type { PhrasePlayback } from '@/lib/tts/usePhrasePlayback';
 
 type Props = {
   items: ChatCoachCorrection[];
   encouragement?: string;
+  playback?: PhrasePlayback;
+  tools?: PhraseTools;
 };
 
-export function TextCorrectionCards({ items, encouragement }: Props) {
+export function TextCorrectionCards({ items, encouragement, playback, tools }: Props) {
   if (items.length === 0 && !encouragement) return null;
 
   return (
-    <View style={styles.wrap}>
+    <Animated.View entering={FadeIn.duration(180)} style={styles.wrap}>
       {encouragement ? (
         <VoxaText variant="body" style={styles.encouragement}>
           {encouragement}
         </VoxaText>
       ) : null}
-      {items.length > 0 ? (
-        <>
-          <VoxaText variant="caption" style={styles.heading}>
-            Gentle notes
-          </VoxaText>
-          {items.map((c, i) => (
-            <View key={`${i}-${c.original.slice(0, 8)}`} style={styles.card}>
-              {c.original ? (
-                <VoxaText variant="caption" style={styles.original}>
-                  {c.original}
-                </VoxaText>
-              ) : null}
-              {c.improved ? (
-                <VoxaText variant="body" style={styles.improved}>
-                  → {c.improved}
-                </VoxaText>
-              ) : null}
-              {c.explanation ? (
-                <VoxaText variant="caption" style={styles.explanation}>
-                  {c.explanation}
-                </VoxaText>
-              ) : null}
-            </View>
-          ))}
-        </>
-      ) : null}
-    </View>
+      {items.map((correction, index) => (
+        <View key={`${index}-${correction.original.slice(0, 8)}`} style={index > 0 && styles.next}>
+          <PhraseCard correction={correction} playback={playback} tools={tools} />
+        </View>
+      ))}
+    </Animated.View>
   );
 }
 
@@ -53,33 +38,13 @@ const styles = StyleSheet.create({
   wrap: {
     gap: spacing.sm,
   },
-  heading: {
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    opacity: 0.75,
-  },
   encouragement: {
-    color: palette.cyan,
-    fontStyle: 'italic',
-  },
-  card: {
-    borderRadius: radii.md,
-    padding: spacing.sm,
-    backgroundColor: 'rgba(59, 108, 255, 0.12)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(59, 108, 255, 0.35)',
-    gap: 4,
-  },
-  original: {
-    color: palette.textMuted,
-    textDecorationLine: 'line-through',
-  },
-  improved: {
-    color: palette.textPrimary,
+    color: palette.accent,
     fontWeight: '600',
   },
-  explanation: {
-    color: palette.textSecondary,
-    marginTop: 2,
+  next: {
+    borderTopWidth: 1,
+    borderTopColor: palette.line,
+    paddingTop: spacing.sm,
   },
 });

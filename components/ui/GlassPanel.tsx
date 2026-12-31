@@ -1,51 +1,35 @@
-import { BlurView } from 'expo-blur';
-import { Platform, StyleSheet, View, type ViewProps } from 'react-native';
+import { StyleSheet, View, type ViewProps } from 'react-native';
 
-import { palette, radii } from '@/constants/theme';
+import { SurfaceToneContext, type SurfaceTone } from '@/components/ui/surfaceTone';
+import { palette, plumPalette, radii } from '@/constants/theme';
 
 type Props = ViewProps & {
   children: React.ReactNode;
-  intensity?: number;
+  tone?: SurfaceTone;
 };
 
-export function GlassPanel({ children, style, intensity = 28, ...rest }: Props) {
-  if (Platform.OS === 'web') {
-    return (
-      <View style={[styles.fallback, style]} {...rest}>
+/** Flat card. A light panel on a plum screen resets its contents to the ivory colors. */
+export function GlassPanel({ children, style, tone = 'ivory', ...rest }: Props) {
+  return (
+    <SurfaceToneContext.Provider value={tone}>
+      <View style={[styles.panel, tone === 'plum' && styles.plum, tone === 'lavender' && styles.lavender, style]} {...rest}>
         {children}
       </View>
-    );
-  }
-
-  return (
-    <View style={[styles.shell, style]} {...rest}>
-      <BlurView intensity={intensity} tint="dark" style={StyleSheet.absoluteFill} />
-      <View style={styles.border} />
-      <View style={styles.inner}>{children}</View>
-    </View>
+    </SurfaceToneContext.Provider>
   );
 }
 
 const styles = StyleSheet.create({
-  shell: {
+  panel: {
     borderRadius: radii.lg,
+    backgroundColor: palette.panel,
+    padding: 16,
     overflow: 'hidden',
-    backgroundColor: palette.frost,
   },
-  inner: {
-    padding: 16,
+  lavender: {
+    backgroundColor: palette.selected,
   },
-  border: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-  },
-  fallback: {
-    borderRadius: radii.lg,
-    backgroundColor: palette.frost,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    padding: 16,
+  plum: {
+    backgroundColor: plumPalette.canvas,
   },
 });

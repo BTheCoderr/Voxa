@@ -18,6 +18,7 @@ import { palette, spacing } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics/track';
 import { env } from '@/lib/env';
 import { supabase } from '@/lib/supabase/client';
+import { t } from '@/lib/i18n/core';
 
 type Phase = 'checking' | 'ready' | 'saving' | 'error';
 
@@ -72,7 +73,7 @@ export default function PasswordRecoveryScreen() {
     setMessage(null);
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
-      setMessage(error.message || 'Could not update your password.');
+      setMessage(error.message || t('Could not update your password.'));
       setPhase('ready');
       trackEvent('password_recovery_password_updated', { ok: false });
       return;
@@ -90,11 +91,9 @@ export default function PasswordRecoveryScreen() {
             styles.center,
             { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl },
           ]}>
-          <ActivityIndicator size="large" color={palette.cyan} />
-          <VoxaText variant="title">Preparing password reset…</VoxaText>
-          <VoxaText variant="muted" style={styles.centerText}>
-            Checking your secure recovery session.
-          </VoxaText>
+          <ActivityIndicator size="large" color={palette.accent} />
+          <VoxaText variant="title">{t('Preparing password reset…')}</VoxaText>
+          <VoxaText variant="muted" style={styles.centerText}>{t('Checking your secure recovery session.')}</VoxaText>
         </View>
       </GradientBackground>
     );
@@ -108,11 +107,11 @@ export default function PasswordRecoveryScreen() {
             styles.center,
             { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl },
           ]}>
-          <VoxaText variant="title">Couldn’t reset the password</VoxaText>
+          <VoxaText variant="title">{t('Couldn’t reset the password')}</VoxaText>
           <VoxaText variant="body" style={styles.centerText}>
-            {message ?? 'Request a new password reset email.'}
+            {message ?? t('Request a new password reset email.')}
           </VoxaText>
-          <VoxaButton title="Back to sign in" onPress={() => router.replace('/(auth)/sign-in')} />
+          <VoxaButton title={t('Back to sign in')} onPress={() => router.replace('/(auth)/sign-in')} />
           <BetaDisclaimer compact />
         </View>
       </GradientBackground>
@@ -130,10 +129,8 @@ export default function PasswordRecoveryScreen() {
             styles.wrap,
             { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xl },
           ]}>
-          <VoxaText variant="title">Choose a new password</VoxaText>
-          <VoxaText variant="body">
-            Set a new password for your Voxa account. You’ll stay signed in after the update.
-          </VoxaText>
+          <VoxaText variant="title">{t('Choose a new password')}</VoxaText>
+          <VoxaText variant="body">{t('Set a new password for your Voxa account. You’ll stay signed in after the update.')}</VoxaText>
 
           <TextInput
             value={password}
@@ -144,7 +141,7 @@ export default function PasswordRecoveryScreen() {
             autoCapitalize="none"
             autoComplete="password-new"
             secureTextEntry
-            placeholder="New password (6+ characters)"
+            placeholder={t('New password (6+ characters)')}
             placeholderTextColor={palette.textMuted}
             style={styles.input}
           />
@@ -158,7 +155,7 @@ export default function PasswordRecoveryScreen() {
             autoCapitalize="none"
             autoComplete="password-new"
             secureTextEntry
-            placeholder="Confirm new password"
+            placeholder={t('Confirm new password')}
             placeholderTextColor={palette.textMuted}
             style={styles.input}
             onSubmitEditing={() => void savePassword()}
@@ -171,8 +168,9 @@ export default function PasswordRecoveryScreen() {
           ) : null}
 
           <VoxaButton
-            title={phase === 'saving' ? 'Updating password…' : 'Update password'}
-            disabled={phase === 'saving' || !password || !confirm}
+            title={phase === 'saving' ? t('Updating password…') : t('Update password')}
+            loading={phase === 'saving'}
+            disabled={ !password || !confirm}
             onPress={() => void savePassword()}
           />
           <BetaDisclaimer compact />
@@ -187,14 +185,14 @@ const styles = StyleSheet.create({
   wrap: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     gap: spacing.md,
   },
   centerText: {
@@ -205,9 +203,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.frostStrong,
-    backgroundColor: palette.frost,
+    borderWidth: 1,
+    borderColor: palette.controlLine,
+    backgroundColor: palette.fill,
     color: palette.textPrimary,
     fontSize: 16,
   },

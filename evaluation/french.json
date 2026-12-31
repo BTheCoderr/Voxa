@@ -1,0 +1,396 @@
+{
+ "note": "Written by Claude as examples of the behaviour Voxa aims for. These are not replies from the live coach, and no fluent speaker has checked them yet.",
+ "learningPath": "french",
+ "interactions": [
+  {
+   "id": "french-beginner-1",
+   "level": "beginner",
+   "scenarioId": "restaurant",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Bonsoir, vous avez une réservation ?",
+   "learner": "Bonsoir, je suis une table pour deux, s'il vous plaît.",
+   "corrections": [
+    {
+     "original": "je suis une table",
+     "improved": "je voudrais une table",
+     "explanation": "“Je suis” means “I am”. To ask politely, use “je voudrais”."
+    }
+   ],
+   "reply": "Très bien, une table pour deux. Vous préférez la salle ou la terrasse ?",
+   "replyMeans": "Very well, a table for two. Do you prefer inside or the terrace?",
+   "reviewFor": "Is “je voudrais” the most natural fix, and is the waiter’s tone right?"
+  },
+  {
+   "id": "french-beginner-2",
+   "level": "beginner",
+   "scenarioId": "restaurant",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Qu'est-ce que vous prenez comme boisson ?",
+   "learner": "Je voudrais un eau, s'il vous plaît.",
+   "corrections": [
+    {
+     "original": "un eau",
+     "improved": "de l’eau",
+     "explanation": "“Eau” is feminine, and for some water French says “de l’eau”."
+    }
+   ],
+   "reply": "Bien sûr. Une carafe d'eau ou une bouteille ?",
+   "replyMeans": "Of course. A jug of tap water or a bottle?",
+   "reviewFor": "Is one short explanation enough for a beginner here?"
+  },
+  {
+   "id": "french-beginner-3",
+   "level": "beginner",
+   "scenarioId": "small_talk",
+   "explainedIn": "en",
+   "register": "tu",
+   "coach": "Salut ! Tu viens d'où ?",
+   "learner": "Je viens de le Canada.",
+   "corrections": [
+    {
+     "original": "de le Canada",
+     "improved": "du Canada",
+     "explanation": "“De” and “le” join into “du”."
+    }
+   ],
+   "reply": "Ah, super ! Et tu habites ici maintenant ?",
+   "replyMeans": "Oh, great! And do you live here now?",
+   "reviewFor": "Does the reply sound like a friendly first chat, with “tu” throughout?"
+  },
+  {
+   "id": "french-beginner-4",
+   "level": "beginner",
+   "scenarioId": "small_talk",
+   "explainedIn": "en",
+   "register": "tu",
+   "coach": "Tu as quel âge ?",
+   "learner": "Je suis vingt-cinq ans.",
+   "corrections": [
+    {
+     "original": "Je suis vingt-cinq ans",
+     "improved": "J’ai vingt-cinq ans",
+     "explanation": "French uses “avoir” (to have) for age."
+    }
+   ],
+   "reply": "Moi aussi ! Tu travailles ou tu fais des études ?",
+   "replyMeans": "Me too! Do you work or are you studying?",
+   "reviewFor": "Would the coach say “Moi aussi” here, or does it sound odd from an AI?"
+  },
+  {
+   "id": "french-beginner-5",
+   "level": "beginner",
+   "scenarioId": "airport",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Bonjour, votre passeport, s'il vous plaît.",
+   "learner": "Voilà. Je vais à Paris pour une semaine.",
+   "corrections": [],
+   "reply": "Merci. Vous avez un bagage à enregistrer ?",
+   "replyMeans": "Thank you. Do you have a bag to check in?",
+   "reviewFor": "Nothing is wrong in the learner’s line. Is it right not to correct anything?"
+  },
+  {
+   "id": "french-beginner-6",
+   "level": "beginner",
+   "scenarioId": "travel",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Bonjour, je peux vous aider ?",
+   "learner": "Où est la gare ? Je suis perdu",
+   "corrections": [],
+   "reply": "La gare est tout près. Vous êtes à pied ou en voiture ?",
+   "replyMeans": "The station is very close. Are you on foot or in a car?",
+   "reviewFor": "The final full stop is missing, as in dictation. Is it right to leave it alone?"
+  },
+  {
+   "id": "french-beginner-7",
+   "level": "beginner",
+   "scenarioId": "customer_support",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Bonjour, quel est le problème ?",
+   "learner": "Mon telephone marche pas, il est casse.",
+   "corrections": [],
+   "reply": "Je suis désolé. Depuis quand est-ce qu'il ne marche plus ?",
+   "replyMeans": "I’m sorry. How long has it not been working?",
+   "reviewFor": "Accents are missing and “ne” is dropped, as people speak. Is it right not to correct either?"
+  },
+  {
+   "id": "french-beginner-8",
+   "level": "beginner",
+   "scenarioId": "job_interview",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Bonjour, vous pouvez vous présenter ?",
+   "learner": "Bonjour, je m'appelle Sam. Je suis un cuisinier.",
+   "corrections": [
+    {
+     "original": "Je suis un cuisinier",
+     "improved": "Je suis cuisinier",
+     "explanation": "French leaves out “un” before a job after “je suis”."
+    }
+   ],
+   "reply": "Enchanté, Sam. Vous cuisinez depuis combien de temps ?",
+   "replyMeans": "Nice to meet you, Sam. How long have you been cooking?",
+   "reviewFor": "Is “Enchanté” natural from an interviewer?"
+  },
+  {
+   "id": "french-intermediate-1",
+   "level": "intermediate",
+   "scenarioId": "job_interview",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Pourquoi avez-vous quitté votre dernier emploi ?",
+   "learner": "J'ai quitté parce que je voulais plus de responsabilités.",
+   "corrections": [
+    {
+     "original": "J'ai quitté parce que",
+     "improved": "J’ai quitté mon poste parce que",
+     "explanation": "“Quitter” needs an object: say what you left. “Je suis parti” also works."
+    }
+   ],
+   "reply": "Je comprends. Quelles responsabilités aimeriez-vous avoir chez nous ?",
+   "replyMeans": "I see. What responsibilities would you like to have with us?",
+   "reviewFor": "Is the explanation of “quitter” correct and clear?"
+  },
+  {
+   "id": "french-intermediate-2",
+   "level": "intermediate",
+   "scenarioId": "job_interview",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Parlez-moi d'une réussite récente.",
+   "learner": "Tu sais, j'ai formé trois nouveaux collègues en deux mois.",
+   "corrections": [
+    {
+     "original": "Tu sais",
+     "improved": "Vous savez",
+     "explanation": "In an interview, use “vous” with the interviewer."
+    }
+   ],
+   "reply": "C'est intéressant. Comment avez-vous organisé leur formation ?",
+   "replyMeans": "That’s interesting. How did you organize their training?",
+   "reviewFor": "Is the move from “tu” to “vous” explained kindly enough?"
+  },
+  {
+   "id": "french-intermediate-3",
+   "level": "intermediate",
+   "scenarioId": "business_meeting",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Êtes-vous d'accord avec ce calendrier ?",
+   "learner": "Non, c'est mauvais. Nous n'avons pas assez de temps.",
+   "corrections": [
+    {
+     "original": "Non, c'est mauvais",
+     "improved": "Je crains que ce soit trop court",
+     "explanation": "“C’est mauvais” is blunt in a meeting. “Je crains que” disagrees politely."
+    }
+   ],
+   "reply": "D'accord. De combien de temps supplémentaire auriez-vous besoin ?",
+   "replyMeans": "All right. How much more time would you need?",
+   "reviewFor": "Is the polite version what people really say in French meetings?"
+  },
+  {
+   "id": "french-intermediate-4",
+   "level": "intermediate",
+   "scenarioId": "networking",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Vous travaillez dans quel domaine ?",
+   "learner": "Je travaille dans le marketing depuis cinq ans. Et vous ?",
+   "corrections": [],
+   "reply": "Je suis dans la logistique. Qu'est-ce qui vous plaît le plus dans votre métier ?",
+   "replyMeans": "I’m in logistics. What do you like most about your job?",
+   "reviewFor": "Does the exchange move on naturally?"
+  },
+  {
+   "id": "french-intermediate-5",
+   "level": "intermediate",
+   "scenarioId": "dating",
+   "explainedIn": "en",
+   "register": "tu",
+   "coach": "Qu'est-ce que tu aimes faire le week-end ?",
+   "learner": "J'aime bien visiter mes amis et aller au cinéma.",
+   "corrections": [
+    {
+     "original": "visiter mes amis",
+     "improved": "voir mes amis",
+     "explanation": "You “visit” places, but you “voir” or “rendre visite à” people."
+    }
+   ],
+   "reply": "Moi, j'adore le cinéma aussi. C'est quoi, le dernier film que tu as vu ?",
+   "replyMeans": "I love the cinema too. What’s the last film you saw?",
+   "reviewFor": "Is the tone relaxed without being too familiar?"
+  },
+  {
+   "id": "french-intermediate-6",
+   "level": "intermediate",
+   "scenarioId": "difficult_conversation",
+   "explainedIn": "en",
+   "register": "tu",
+   "coach": "Tu voulais me parler ?",
+   "learner": "Oui. Je suis triste parce que tu n'es pas venu hier.",
+   "corrections": [],
+   "reply": "Je suis désolé. J'aurais dû te prévenir. Tu m'en veux beaucoup ?",
+   "replyMeans": "I’m sorry. I should have told you. Are you very upset with me?",
+   "reviewFor": "Does “Tu m’en veux” fit this situation and level?"
+  },
+  {
+   "id": "french-intermediate-7",
+   "level": "intermediate",
+   "scenarioId": "customer_support",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Je peux vous proposer un échange.",
+   "learner": "Je préfère être remboursé, si c'est possible.",
+   "corrections": [],
+   "reply": "C'est possible, oui. Vous avez gardé le ticket de caisse ?",
+   "replyMeans": "Yes, that’s possible. Did you keep the receipt?",
+   "reviewFor": "Is the learner’s sentence fully correct for a man and for a woman (remboursée)?"
+  },
+  {
+   "id": "french-intermediate-8",
+   "level": "intermediate",
+   "scenarioId": "travel",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Votre train a trente minutes de retard.",
+   "learner": "Alors, je manquerai ma connexion à Lyon.",
+   "corrections": [
+    {
+     "original": "ma connexion",
+     "improved": "ma correspondance",
+     "explanation": "For trains, a connection is “une correspondance”. “Connexion” is for the internet."
+    }
+   ],
+   "reply": "Ne vous inquiétez pas. Quel train devez-vous prendre à Lyon ?",
+   "replyMeans": "Don’t worry. Which train do you need to take in Lyon?",
+   "reviewFor": "Is this correction worth making at this level?"
+  },
+  {
+   "id": "french-advanced-1",
+   "level": "advanced",
+   "scenarioId": "business_meeting",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Les chiffres du trimestre sont en dessous de nos prévisions. Qu'en pensez-vous ?",
+   "learner": "Il faut que nous avons un plan plus réaliste, sinon on va droit dans le mur.",
+   "corrections": [
+    {
+     "original": "Il faut que nous avons",
+     "improved": "Il faut que nous ayons",
+     "explanation": "“Il faut que” is followed by the subjunctive: “ayons”."
+    }
+   ],
+   "reply": "L'image est forte, mais je vous suis. Par quoi commenceriez-vous, concrètement ?",
+   "replyMeans": "That’s a strong image, but I’m with you. What would you start with, concretely?",
+   "reviewFor": "Is “aller droit dans le mur” acceptable in this meeting?"
+  },
+  {
+   "id": "french-advanced-2",
+   "level": "advanced",
+   "scenarioId": "job_interview",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Quel est, selon vous, votre principal défaut ?",
+   "learner": "J'ai tendance à vouloir tout contrôler, mais j'ai appris à déléguer.",
+   "corrections": [],
+   "reply": "Vous dites avoir appris à déléguer. Pouvez-vous me raconter une situation où cela vous a coûté ?",
+   "replyMeans": "You say you’ve learned to delegate. Can you tell me about a time when that was hard for you?",
+   "reviewFor": "Is the follow-up demanding enough for advanced, and is “cela vous a coûté” clear?"
+  },
+  {
+   "id": "french-advanced-3",
+   "level": "advanced",
+   "scenarioId": "difficult_conversation",
+   "explainedIn": "en",
+   "register": "tu",
+   "coach": "J'ai l'impression que tu m'évites depuis une semaine.",
+   "learner": "Ce n'est pas que je t'évite, c'est que j'ai besoin de recul.",
+   "corrections": [],
+   "reply": "De recul par rapport à quoi, exactement ? À moi, ou à toute cette histoire ?",
+   "replyMeans": "Distance from what, exactly? From me, or from this whole thing?",
+   "reviewFor": "Does the reply keep the tension believable without being hostile?"
+  },
+  {
+   "id": "french-advanced-4",
+   "level": "advanced",
+   "scenarioId": "networking",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Votre intervention m'a beaucoup intéressé.",
+   "learner": "Merci, c'est gentil. Je serais ravi d'en discuter autour d'un café, si vous avez le temps.",
+   "corrections": [],
+   "reply": "Volontiers. Qu'est-ce qui vous a amené à travailler sur ce sujet ?",
+   "replyMeans": "Gladly. What led you to work on this subject?",
+   "reviewFor": "Nothing is corrected. Would a French professional change anything?"
+  },
+  {
+   "id": "french-advanced-5",
+   "level": "advanced",
+   "scenarioId": "customer_support",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "Malheureusement, la garantie a expiré la semaine dernière.",
+   "learner": "Je vous ai contacté avant l'expiration, donc je m'attends que vous fassiez un geste.",
+   "corrections": [
+    {
+     "original": "je m'attends que vous fassiez",
+     "improved": "je m’attends à ce que vous fassiez",
+     "explanation": "“S’attendre” takes “à ce que” before a verb in the subjunctive."
+    }
+   ],
+   "reply": "Je vois votre message du 12, en effet. Quel geste vous semblerait juste ?",
+   "replyMeans": "I do see your message from the 12th. What gesture would seem fair to you?",
+   "reviewFor": "Is “faire un geste” understood as compensation, and is the grammar note exact?"
+  },
+  {
+   "id": "french-advanced-6",
+   "level": "advanced",
+   "scenarioId": "dating",
+   "explainedIn": "en",
+   "register": "tu",
+   "coach": "Tu crois au hasard, toi ?",
+   "learner": "Pas trop. Je pense qu'on provoque sa chance, même si ça fait un peu cliché.",
+   "corrections": [],
+   "reply": "Un peu, oui, mais j'aime bien. Et la dernière fois que tu l'as provoquée, ta chance ?",
+   "replyMeans": "A little, yes, but I like it. And when was the last time you made your own luck?",
+   "reviewFor": "Is the playful tone natural for adults in their twenties to forties?"
+  },
+  {
+   "id": "french-advanced-7",
+   "level": "advanced",
+   "scenarioId": "travel",
+   "explainedIn": "en",
+   "register": "vous",
+   "coach": "L'hôtel est complet, votre réservation n'apparaît nulle part.",
+   "learner": "C'est invraisemblable, j'ai la confirmation sous mes yeux.",
+   "corrections": [
+    {
+     "original": "sous mes yeux",
+     "improved": "sous les yeux",
+     "explanation": "The set phrase is “sous les yeux”."
+    }
+   ],
+   "reply": "Je vous crois. Pourriez-vous me donner le numéro de confirmation ?",
+   "replyMeans": "I believe you. Could you give me the confirmation number?",
+   "reviewFor": "Is this a real mistake, or only a preference that should be left alone?"
+  },
+  {
+   "id": "french-advanced-8",
+   "level": "advanced",
+   "scenarioId": "small_talk",
+   "explainedIn": "en",
+   "register": "tu",
+   "coach": "Alors, ce nouveau quartier, tu t'y plais ?",
+   "learner": "Franchement oui, même si les loyers sont hallucinants.",
+   "corrections": [],
+   "reply": "Ne m'en parle pas ! Tu as fini par trouver quelque chose de correct ?",
+   "replyMeans": "Tell me about it! Did you end up finding something decent?",
+   "reviewFor": "Is “hallucinants” fine here, and does the reply match the register?"
+  }
+ ]
+}
