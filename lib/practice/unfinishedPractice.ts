@@ -11,6 +11,8 @@ export type UnfinishedPractice = {
   situation: string;
   lessonId?: string;
   messages: { id: string; role: 'user' | 'assistant'; text: string; translation?: string; translationLanguage?: LanguageCode; romanized?: string }[];
+  /** A line that never got its reply. It goes back into the text box. */
+  unsent?: string;
   corrections: ChatCoachCorrection[];
   correctionCount: number;
   elapsedSeconds: number;
@@ -31,7 +33,7 @@ export function readUnfinished(raw: string | null, userId: string, now = Date.no
       age < KEEP_MS &&
       Array.isArray(saved.corrections) &&
       Array.isArray(saved.messages) &&
-      saved.messages.some((message) => message.role === 'user');
+      (Boolean(saved.unsent) || saved.messages.some((message) => message.role === 'user'));
     return usable ? saved : null;
   } catch {
     return null;

@@ -405,6 +405,7 @@ function TextSessionActive({
     lastAiMetaRef.current = {};
     setSituation(unfinished.situation);
     setMessages(unfinished.messages);
+    setDraft(unfinished.unsent ?? '');
     setLatestCorrections([]);
     setLatestEncouragement('');
     setLatestAssistantText(unfinished.messages.findLast((m) => m.role === 'assistant')?.text ?? '');
@@ -431,6 +432,24 @@ function TextSessionActive({
     const userMsg: TextChatMessage = { id: userIdMsg, role: 'user', text };
     const nextMessages = [...messages, userMsg];
     setMessages(nextMessages);
+
+    const keepForLater = (kept: TextChatMessage[], unsent?: string) =>
+      void saveUnfinished({
+        userId,
+        scenarioId: scenario.id,
+        learningPath,
+        conversationId: conversationIdRef.current,
+        situation,
+        lessonId: lessonIdRef.current,
+        messages: kept,
+        unsent,
+        corrections: sessionCorrectionsRef.current,
+        correctionCount: correctionCountRef.current,
+        elapsedSeconds: startedAt ? Math.round((Date.now() - startedAt) / 1000) : 0,
+        savedAt: Date.now(),
+      });
+    // The phone may close the app before the reply arrives. The line then waits in the text box.
+    keepForLater(messages, text);
 
     try {
       const result = await fetchChatCoachReply(
@@ -468,19 +487,7 @@ function TextSessionActive({
         usedFallback: result.usedFallback,
       };
 
-      void saveUnfinished({
-        userId,
-        scenarioId: scenario.id,
-        learningPath,
-        conversationId: conversationIdRef.current,
-        situation,
-        lessonId: lessonIdRef.current,
-        messages: [...nextMessages, assistantMsg],
-        corrections: sessionCorrectionsRef.current,
-        correctionCount: correctionCountRef.current,
-        elapsedSeconds: startedAt ? Math.round((Date.now() - startedAt) / 1000) : 0,
-        savedAt: Date.now(),
-      });
+      keepForLater([...nextMessages, assistantMsg]);
       void persistMessage('assistant', result.reply, assistantId);
       for (const c of result.corrections) {
         void persistCorrection(c);

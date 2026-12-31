@@ -30,3 +30,8 @@ test('ignores a practice with nothing written, or a damaged copy', () => {
   assert.equal(readUnfinished('null', 'me', NOW), null);
   assert.equal(readUnfinished(null, 'me', NOW), null);
 });
+
+test('keeps a first line that never got its reply', () => {
+  const waiting = saved({ messages: [{ id: '1', role: 'assistant', text: 'Hola' }], unsent: 'Quiero un café' });
+  assert.equal(readUnfinished(waiting, 'me', NOW).unsent, 'Quiero un café');
+});

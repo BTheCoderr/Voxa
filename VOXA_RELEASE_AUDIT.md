@@ -22,7 +22,7 @@ The full list of branches is in [BRANCH_CONSOLIDATION.md](docs/strategy/BRANCH_C
 
 | Check | Result |
 |---|---|
-| Unit tests | 120 of 120 pass |
+| Unit tests | 121 of 121 pass |
 | TypeScript and lint | No errors or warnings |
 | App settings check | Pass: 1.1.0, iOS build number 9 |
 | Server type check (Deno), four functions | Pass |

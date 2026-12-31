@@ -49,12 +49,13 @@ const user = {
   id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'learner@example.com', is_anonymous: false,
   app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z',
 };
-const claims = Buffer.from(JSON.stringify({ sub: 'u1', exp: 4e9 })).toString('base64url');
+// A made-up session for the stand-in backend. It opens nothing.
+const encode = (part) => Buffer.from(JSON.stringify(part)).toString('base64url');
 const session = {
-  access_token: `eyJhbGciOiJIUzI1NiJ9.${claims}.x`, refresh_token: 'r', token_type: 'bearer',
+  access_token: [encode({ alg: 'HS256' }), encode({ sub: 'u1', exp: 4e9 }), 'x'].join('.'), refresh_token: 'r', token_type: 'bearer',
   expires_in: 1e9, expires_at: 4e9, user,
 };
-const coach = { down: false, requests: [] };
+const coach = { down: false, delay: 0, requests: [] };
 
 function coachAnswer(body) {
   coach.requests.push(body);
@@ -104,6 +105,7 @@ const server = http.createServer(async (req, res) => {
   if (/^\/(auth|rest|functions)\/v1\//.test(url.pathname)) {
     let body = '';
     for await (const chunk of req) body += chunk;
+    if (coach.delay && url.pathname.includes('ai-chat-coach')) await new Promise((done) => setTimeout(done, coach.delay));
     const [status, json] = api(url, req.method, body, req.headers);
     res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(json));
     return;
@@ -322,8 +324,19 @@ async function practice() {
   await check('the coach is unavailable', page, problems, /temporarily unavailable/);
   if ((await line.inputValue()) !== 'Can you hear me?') fail('a failed line was not kept');
   coach.down = false;
+  // The app closes while the coach is still answering: the line must come back, unsent.
+  coach.delay = 1_500;
   await button('Send').click();
   await page.waitForFunction(() => !document.body.innerText.includes('temporarily unavailable'));
+  await page.reload();
+  coach.delay = 0;
+  await button('Continue where I left off').click();
+  await line.waitFor();
+  if ((await line.inputValue()) !== 'Can you hear me?') fail('a line without a reply was lost when the app closed');
+  const answers = await page.getByText('Thank you. What did you learn from it?').count();
+  await button('Send').click();
+  await page.waitForFunction(
+    (before) => document.body.innerText.split('Thank you. What did you learn from it?').length - 1 > before, answers);
 
   await page.reload();
   await button('Continue where I left off').click();
