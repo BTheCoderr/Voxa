@@ -40,6 +40,8 @@ export type Plan<P extends PlanPackage = PlanPackage> = {
   savingsPercent: number | null;
   /** "7-day", when the plan starts with a free trial this person can still use. */
   trial: string | null;
+  /** Length of that trial, when it is a whole number of days. */
+  trialDays: number | null;
   /** "$0.99", when this person pays a different price for the first week, month or year only. */
   firstPeriodPrice: string | null;
 };
@@ -47,6 +49,11 @@ export type Plan<P extends PlanPackage = PlanPackage> = {
 /** Stores report one week as either 1 WEEK or 7 DAY. */
 function isOnePeriod(unit: string, count: number, period: string): boolean {
   return (count === 1 && unit.toLowerCase() === period) || (period === 'week' && unit === 'DAY' && count === 7);
+}
+
+function daysIn(unit: string, count: number): number | null {
+  if (unit.toUpperCase() === 'DAY') return count;
+  return unit.toUpperCase() === 'WEEK' ? count * 7 : null;
 }
 
 /** Longest first. A package Voxa can't describe honestly, such as a lifetime one, is left out. */
@@ -76,6 +83,7 @@ export function buildPlans<P extends PlanPackage>(
         period,
         savingsPercent: savings > 0 ? savings : null,
         trial: freeTrial ? `${intro.periodNumberOfUnits}-${intro.periodUnit.toLowerCase()}` : null,
+        trialDays: freeTrial ? daysIn(intro.periodUnit, intro.periodNumberOfUnits) : null,
         firstPeriodPrice: paidFirstPeriod ? intro.priceString : null,
       },
     ];
@@ -99,4 +107,30 @@ export function readPaywallConfig(metadata: Record<string, unknown> | null | und
     openAfterFirstPractice: metadata?.open_after_first_practice === true,
     defaultPlan: plan === 'MONTHLY' || plan === 'WEEKLY' ? plan : 'ANNUAL',
   };
+}
+
+/** What a member has, as the store last reported it. */
+export type Membership = {
+  trial: boolean;
+  willRenew: boolean;
+  billingIssue: boolean;
+  /** When the paid or free period ends. Null when it never does. */
+  endsAt: string | null;
+};
+
+export function formatPlanDate(date: Date | string): string {
+  return new Date(date).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+}
+
+/** Says when money is next taken, or that it won't be. */
+export function describeMembership({ trial, willRenew, billingIssue, endsAt }: Membership): string {
+  if (billingIssue) return 'Your last payment didn’t go through. Update it in your store account to keep Voxa Plus.';
+  if (!endsAt) return 'Active.';
+  const day = formatPlanDate(endsAt);
+  if (trial) {
+    return willRenew
+      ? `Your free trial ends on ${day}. You’ll be charged then unless you cancel at least 24 hours before.`
+      : `Your free trial ends on ${day}. It won’t renew, so you won’t be charged.`;
+  }
+  return willRenew ? `Renews on ${day}.` : `Ends on ${day}. It won’t renew.`;
 }

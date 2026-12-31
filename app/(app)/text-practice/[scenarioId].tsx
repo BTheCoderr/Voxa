@@ -6,6 +6,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -25,6 +26,7 @@ import { useAiConsent } from '@/components/practice/useAiConsent';
 import { scenarioIcon } from '@/components/scenario/scenarioIcons';
 import { BackButton } from '@/components/ui/BackButton';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
+import { ChoiceSheet } from '@/components/ui/ChoiceSheet';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
@@ -33,6 +35,7 @@ import type { Scenario, ScenarioId } from '@/constants/scenarios';
 import { getScenario } from '@/constants/scenarios';
 import { palette, spacing } from '@/constants/theme';
 import { CoachRequestError, fetchChatCoachReply, fetchSessionCoachReview } from '@/lib/ai/chatCoach';
+import { buildSessionGoal, COACH_MESSAGE_CHARS, SITUATION_CHARS } from '@/lib/ai/coachPayload';
 import { AI_CONSENT_NEEDED_MESSAGE } from '@/lib/ai/consent';
 import type { ChatCoachCorrection, SessionCoachReview } from '@/lib/ai/providers/types';
 import { fallbackSessionReview, sessionSummaryFromReview } from '@/lib/ai/sessionReview';
@@ -54,14 +57,16 @@ import {
 } from '@/lib/learningPath/display';
 import { markLessonCompleted } from '@/lib/lessons/progress';
 import { syncLessons } from '@/lib/lessons/sync';
-import { getPreferredLanguage, getPreferredLevel } from '@/lib/preferences/storage';
+import { getPreferredLanguage, getPreferredLevel, setPreferredLevel } from '@/lib/preferences/storage';
 import { savePersonalizedMission } from '@/lib/practice/coachPlan';
 import { getScenarioStarter } from '@/lib/practice/scenarioStarter';
+import type { UnfinishedPractice } from '@/lib/practice/unfinishedPractice';
+import { clearUnfinished, loadUnfinished, saveUnfinished } from '@/lib/practice/unfinishedStorage';
 import { claimAfterPracticePaywall } from '@/lib/purchases/afterPractice';
 import { hasUsedFreePractice, markFreePracticeUsed } from '@/lib/purchases/freePractice';
 import { FREE_PRACTICE } from '@/lib/purchases/plans';
 import { usePaywall, usePlus } from '@/lib/purchases/revenuecat';
-import { practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
+import { practiceLevelDescription, practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import { useProgress } from '@/lib/progress/useProgress';
 import { fromApiLearningPath, toApiLearningPath } from '@/lib/realtime/learningPath';
 import type { UserLevel } from '@/lib/realtime/types';
@@ -70,6 +75,12 @@ import { supabase } from '@/lib/supabase/client';
 import { usePhrasePlayback } from '@/lib/tts/usePhrasePlayback';
 
 const XP_FOR_SESSION = 20;
+
+const LEVEL_CHOICES = (['beginner', 'intermediate', 'advanced'] as const).map((level) => ({
+  id: level,
+  label: practiceLevelLabel(level),
+  hint: practiceLevelDescription(level),
+}));
 
 function formatDuration(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
@@ -98,6 +109,7 @@ type TextSessionActiveProps = {
   learningPath: ReturnType<typeof toApiLearningPath>;
   pathOverline: string;
   userLevel: UserLevel;
+  onLevelChange: (level: UserLevel) => void;
   coachingFocus?: string;
   coachingMission?: string;
   /** Guided lesson to complete when this session is finished. */
@@ -112,6 +124,7 @@ function TextSessionActive({
   learningPath,
   pathOverline,
   userLevel,
+  onLevelChange,
   coachingFocus,
   coachingMission,
   lessonId,
@@ -119,7 +132,15 @@ function TextSessionActive({
   const insets = useSafeAreaInsets();
   const { addXpFromSession } = useProgress();
   const listRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const sessionGoal = coachingMission?.trim() || coachingFocus?.trim() || undefined;
+  const [situation, setSituation] = useState('');
+  const sessionGoal = buildSessionGoal(situation, coachingMission?.trim() || coachingFocus);
+  const [levelSheet, setLevelSheet] = useState(false);
+  const [unfinished, setUnfinished] = useState<UnfinishedPractice | null>(null);
+  useEffect(() => {
+    void loadUnfinished(userId).then((saved) => {
+      if (saved?.scenarioId === scenario.id && saved.learningPath === learningPath) setUnfinished(saved);
+    });
+  }, [learningPath, scenario.id, userId]);
 
   const starter = useMemo(
     () => getScenarioStarter(scenario.id, fromApiLearningPath(learningPath)),
@@ -168,6 +189,7 @@ function TextSessionActive({
   }, []);
 
   const conversationIdRef = useRef<string | null>(null);
+  const lessonIdRef = useRef(lessonId);
   const correctionCountRef = useRef(0);
   const sessionCorrectionsRef = useRef<ChatCoachCorrection[]>([]);
   const sessionEndedRef = useRef(false);
@@ -258,6 +280,7 @@ function TextSessionActive({
     conversationIdRef.current = null;
     sessionEndedRef.current = false;
     lastAiMetaRef.current = {};
+    lessonIdRef.current = lessonId;
     setReviewing(false);
 
     if (!env.aiChatCoachConfigured) {
@@ -275,6 +298,8 @@ function TextSessionActive({
     const ok = await ensureConversation();
     if (!ok) return;
 
+    setUnfinished(null);
+    void clearUnfinished();
     const opener = starter.firstAssistantMessage;
     const openerId = nextId('assistant');
     setMessages([{ id: openerId, role: 'assistant', text: opener }]);
@@ -283,8 +308,49 @@ function TextSessionActive({
 
     setSessionActive(true);
     setStartedAt(Date.now());
-    trackEvent('text_session_started', { scenario_id: scenario.id });
-  }, [ensureConversation, persistMessage, requestAiConsent, scenario.id, starter.firstAssistantMessage]);
+    trackEvent('text_session_started', {
+      scenario_id: scenario.id,
+      learning_path: learningPath,
+      level: userLevel,
+      // Whether they described their own situation, never what they wrote.
+      own_situation: Boolean(situation.trim()),
+      lesson: Boolean(lessonId),
+    });
+  }, [
+    ensureConversation,
+    learningPath,
+    lessonId,
+    persistMessage,
+    requestAiConsent,
+    scenario.id,
+    situation,
+    starter.firstAssistantMessage,
+    userLevel,
+  ]);
+
+  const resumeSession = useCallback(async () => {
+    if (!unfinished) return;
+    setErrorMessage(null);
+    if (!(await requestAiConsent())) {
+      setErrorMessage(AI_CONSENT_NEEDED_MESSAGE);
+      return;
+    }
+    conversationIdRef.current = unfinished.conversationId;
+    lessonIdRef.current = unfinished.lessonId;
+    correctionCountRef.current = unfinished.correctionCount;
+    sessionCorrectionsRef.current = unfinished.corrections;
+    sessionEndedRef.current = false;
+    lastAiMetaRef.current = {};
+    setSituation(unfinished.situation);
+    setMessages(unfinished.messages);
+    setLatestCorrections([]);
+    setLatestEncouragement('');
+    setLatestAssistantText(unfinished.messages.findLast((m) => m.role === 'assistant')?.text ?? '');
+    setStartedAt(Date.now() - unfinished.elapsedSeconds * 1000);
+    setSessionActive(true);
+    setUnfinished(null);
+    trackEvent('practice_resumed', { scenario_id: scenario.id, message_count: unfinished.messages.length });
+  }, [requestAiConsent, scenario.id, unfinished]);
 
   const sendMessage = useCallback(async () => {
     const text = draft.trim();
@@ -328,6 +394,19 @@ function TextSessionActive({
         usedFallback: result.usedFallback,
       };
 
+      void saveUnfinished({
+        userId,
+        scenarioId: scenario.id,
+        learningPath,
+        conversationId: conversationIdRef.current,
+        situation,
+        lessonId: lessonIdRef.current,
+        messages: [...nextMessages, assistantMsg].map(({ id, role, text: line }) => ({ id, role, text: line })),
+        corrections: sessionCorrectionsRef.current,
+        correctionCount: correctionCountRef.current,
+        elapsedSeconds: startedAt ? Math.round((Date.now() - startedAt) / 1000) : 0,
+        savedAt: Date.now(),
+      });
       void persistMessage('assistant', result.reply, assistantId);
       for (const c of result.corrections) {
         void persistCorrection(c);
@@ -358,6 +437,8 @@ function TextSessionActive({
     learningPath,
     accessToken,
     sessionGoal,
+    situation,
+    startedAt,
     userLevel,
     plus,
     userId,
@@ -435,6 +516,7 @@ function TextSessionActive({
       }
     }
 
+    void clearUnfinished();
     const summary = sessionSummaryFromReview(review);
     setSessionSummary(summary);
     setSessionReview(review);
@@ -474,11 +556,12 @@ function TextSessionActive({
         console.warn('addXpFromSession', e);
       }
 
-      if (lessonId) {
+      const finishedLesson = lessonIdRef.current;
+      if (finishedLesson) {
         try {
-          await markLessonCompleted(lessonId);
+          await markLessonCompleted(finishedLesson);
           await syncLessons(supabase, userId);
-          trackEvent('guided_lesson_completed', { lesson_id: lessonId, source: 'text_session' });
+          trackEvent('guided_lesson_completed', { lesson_id: finishedLesson, source: 'text_session' });
         } catch (e) {
           console.warn('markLessonCompleted', e);
         }
@@ -491,6 +574,10 @@ function TextSessionActive({
       offering: paywall?.offering.identifier ?? null,
       guest,
       scenario_id: scenario.id,
+      learning_path: learningPath,
+      level: userLevel,
+      plus,
+      user_line_count: messages.filter((m) => m.role === 'user').length,
       duration_seconds: durationSeconds,
       correction_count: correctionCount,
       message_count: messages.length,
@@ -498,7 +585,7 @@ function TextSessionActive({
       coach_review: Boolean(review),
     });
     setReviewing(false);
-  }, [accessToken, addXpFromSession, guest, hasUserMessages, learningPath, lessonId, messages, paywall, plus, scenario, sessionGoal, startedAt, userId, userLevel]);
+  }, [accessToken, addXpFromSession, guest, hasUserMessages, learningPath, messages, paywall, plus, scenario, sessionGoal, startedAt, userId, userLevel]);
 
   const leaveRecap = async () => {
     if (!guest && !plus && paywall?.config.openAfterFirstPractice && (await claimAfterPracticePaywall())) {
@@ -555,17 +642,32 @@ function TextSessionActive({
                   {scenario.title}
                 </VoxaText>
               </View>
-              {sessionActive ? null : (
-                <>
-                  <VoxaText variant="muted">{scenario.subtitle}</VoxaText>
-                  <VoxaText variant="caption" style={styles.levelHint}>
-                    {practiceLevelLabel(userLevel)} · adaptive coaching
-                  </VoxaText>
-                  <BetaDisclaimer compact />
-                </>
-              )}
+              {sessionActive ? null : <VoxaText variant="muted">{scenario.subtitle}</VoxaText>}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Coach level: ${practiceLevelLabel(userLevel)}. Change`}
+                onPress={() => setLevelSheet(true)}
+                style={styles.levelButton}>
+                <VoxaText variant="caption" style={styles.levelHint}>
+                  Coach level: {practiceLevelLabel(userLevel)}
+                </VoxaText>
+                <Ionicons name="chevron-down" size={16} color={palette.accent} />
+              </Pressable>
+              {sessionActive ? null : <BetaDisclaimer compact />}
             </View>
           )}
+
+          <ChoiceSheet
+            visible={levelSheet}
+            title="Coach level"
+            choices={LEVEL_CHOICES}
+            value={userLevel}
+            onSelect={(level) => {
+              trackEvent('practice_level_changed', { from: userLevel, to: level, during_practice: sessionActive });
+              onLevelChange(level);
+            }}
+            onClose={() => setLevelSheet(false)}
+          />
 
           {showRecap ? null : <PracticeFocusCard focus={coachingFocus} mission={coachingMission} />}
 
@@ -603,37 +705,69 @@ function TextSessionActive({
           ) : (
             <>
               {!sessionActive ? (
-                <GlassPanel style={styles.panel}>
-                  <VoxaText variant="body">
-                    Type or dictate your line. Voxa will reply, correct you gently, and help you sound more
-                    natural.
-                  </VoxaText>
-                  <VoxaText variant="caption" style={styles.helperMuted}>
-                    Text practice — not full voice conversation. Tap &quot;Hear this response&quot; after a reply
-                    for optional playback.
-                  </VoxaText>
-                  {errorMessage ? (
-                    <VoxaText variant="body" style={styles.error}>
-                      {errorMessage}
+                <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                  <GlassPanel style={styles.panel}>
+                    <VoxaText variant="body">
+                      Type or dictate your line. Voxa will reply, correct you gently, and help you sound more
+                      natural.
                     </VoxaText>
-                  ) : null}
-                  {freeUsed && !plus && paywall ? (
-                    <PlusCard placement="free_practice_used" />
-                  ) : (
-                    <>
-                      {paywall && !plus ? (
-                        <VoxaText variant="body" style={styles.gap}>
-                          Your first practice is free. More practice needs Voxa Plus.
+                    <VoxaText variant="caption" style={styles.helperMuted}>
+                      Text practice — not full voice conversation. Tap &quot;Hear this response&quot; after a reply
+                      for optional playback.
+                    </VoxaText>
+                    {errorMessage ? (
+                      <VoxaText variant="body" style={styles.error}>
+                        {errorMessage}
+                      </VoxaText>
+                    ) : null}
+                    {freeUsed && !plus && paywall ? (
+                      <PlusCard placement="free_practice_used" />
+                    ) : (
+                      <>
+                        {paywall && !plus ? (
+                          <VoxaText variant="body" style={styles.gap}>
+                            Your first practice is free. More practice needs Voxa Plus.
+                          </VoxaText>
+                        ) : null}
+                        {unfinished ? (
+                          <>
+                            <VoxaText variant="body" style={styles.gap}>
+                              You have an unfinished practice here. Everything you wrote is still on this phone.
+                            </VoxaText>
+                            <VoxaButton
+                              title="Continue where I left off"
+                              onPress={() => void resumeSession()}
+                              containerStyle={styles.gap}
+                            />
+                          </>
+                        ) : null}
+                        <VoxaText variant="body" style={[styles.gap, styles.situationLabel]}>
+                          What are you preparing for? (optional)
                         </VoxaText>
-                      ) : null}
-                      <VoxaButton
-                        title="Start text practice"
-                        onPress={() => void startSession()}
-                        containerStyle={styles.gap}
-                      />
-                    </>
-                  )}
-                </GlassPanel>
+                        <TextInput
+                          accessibilityLabel="What are you preparing for? Optional"
+                          accessibilityHint="Shared with the AI coach for this practice only"
+                          value={situation}
+                          onChangeText={setSituation}
+                          maxLength={SITUATION_CHARS}
+                          placeholder="My interview for a hotel job on Friday"
+                          placeholderTextColor={palette.textMuted}
+                          multiline
+                          style={[styles.input, styles.situation]}
+                        />
+                        <VoxaText variant="caption" style={styles.situationHint}>
+                          Voxa uses this for this practice only. Leave out names and private details.
+                        </VoxaText>
+                        <VoxaButton
+                          title={unfinished ? 'Start over' : 'Start text practice'}
+                          variant={unfinished ? 'ghost' : 'primary'}
+                          onPress={() => void startSession()}
+                          containerStyle={styles.gap}
+                        />
+                      </>
+                    )}
+                  </GlassPanel>
+                </ScrollView>
               ) : (
                 <View style={styles.sessionBody}>
                   <TextMessageList
@@ -677,6 +811,7 @@ function TextSessionActive({
                       <TextInput
                         value={draft}
                         onChangeText={setDraft}
+                        maxLength={COACH_MESSAGE_CHARS}
                         placeholder="Type or dictate your line…"
                         placeholderTextColor={palette.textMuted}
                         multiline
@@ -812,6 +947,10 @@ export default function TextPracticeScreen() {
       learningPath={learningPath}
       pathOverline={pathOverline}
       userLevel={userLevel}
+      onLevelChange={(level) => {
+        setUserLevel(level);
+        void setPreferredLevel(fromApiLearningPath(learningPath), level);
+      }}
       coachingFocus={typeof params.focus === 'string' ? params.focus : undefined}
       coachingMission={typeof params.mission === 'string' ? params.mission : undefined}
       lessonId={typeof params.lessonId === 'string' ? params.lessonId : undefined}
@@ -842,6 +981,23 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   panel: {
+    marginTop: spacing.xs,
+  },
+  levelButton: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.xs,
+  },
+  situation: {
+    flex: 0,
+    marginTop: spacing.xs,
+  },
+  situationLabel: {
+    fontWeight: '700',
+  },
+  situationHint: {
     marginTop: spacing.xs,
   },
   levelHint: {

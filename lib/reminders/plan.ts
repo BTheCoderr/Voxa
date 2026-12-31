@@ -22,6 +22,19 @@ const SCHEDULE = [
   },
 ];
 
+const TRIAL_NOTICE_MS = 48 * 60 * 60 * 1000;
+
+/** Two days before the first charge, which leaves time to cancel. Null once that moment has passed. */
+export function planTrialReminder(endsAt: string, now = new Date()): PlannedReminder | null {
+  const date = new Date(new Date(endsAt).getTime() - TRIAL_NOTICE_MS);
+  if (!(date > now)) return null;
+  return {
+    date,
+    title: 'Your free trial ends in 2 days',
+    body: 'Keep Voxa Plus, or cancel in your store account by tomorrow so you aren’t charged.',
+  };
+}
+
 /** Early evening where the person is, starting tomorrow when today is already done or too late. */
 export function planReminders(practicedToday: boolean, now = new Date()): PlannedReminder[] {
   const first = new Date(now);

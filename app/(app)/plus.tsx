@@ -11,15 +11,21 @@ import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { brand, plumPalette, radii, spacing } from '@/constants/theme';
 import { trackEvent } from '@/lib/analytics/track';
-import { PLUS_DAILY } from '@/lib/purchases/plans';
+import { describeMembership, formatPlanDate, PLUS_DAILY } from '@/lib/purchases/plans';
 import {
   buyPlan,
+  manageSubscription,
   restorePlus,
   trackPaywallViewed,
+  useMembership,
   usePaywall,
   usePlus,
   type StoreOutcome,
 } from '@/lib/purchases/revenuecat';
+import { planTrialReminder } from '@/lib/reminders/plan';
+import { hasTrialReminder, remindersSupported, setTrialReminder } from '@/lib/reminders/reminders';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const BENEFITS = [
   `Practice with your coach every day, up to ${PLUS_DAILY.coachReplies} replies`,
@@ -42,6 +48,7 @@ export default function PlusScreen() {
   const insets = useSafeAreaInsets();
   const { placement = 'profile' } = useLocalSearchParams<{ placement?: string }>();
   const plus = usePlus();
+  const membership = useMembership();
   const paywall = usePaywall();
   const [chosen, setChosen] = useState<string | null>(null);
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
@@ -61,7 +68,7 @@ export default function PlusScreen() {
     trackEvent('paywall_viewed', { placement, offering: paywall.offering.identifier });
   }, [paywall, placement, plus]);
 
-  const run = async (action: 'buy' | 'restore', store: () => Promise<StoreOutcome>, plan?: string) => {
+  const run = async (action: 'buy' | 'restore', store: () => Promise<StoreOutcome>, plan?: string, trial = false) => {
     if (busy) return;
     setBusy(action);
     setNotice(null);
@@ -70,6 +77,7 @@ export default function PlusScreen() {
       outcome,
       placement,
       plan: plan ?? null,
+      trial,
       offering: paywall?.offering.identifier ?? null,
     });
     setNotice(NOTICES[action][outcome] ?? null);
@@ -91,6 +99,10 @@ export default function PlusScreen() {
           {plus ? 'You’re on Voxa Plus' : 'More practice before it matters'}
         </VoxaText>
         {plus ? <VoiceWave style={styles.wave} /> : null}
+        {membership ? <VoxaText variant="lead">{describeMembership(membership)}</VoxaText> : null}
+        {membership?.trial && membership.willRenew && membership.endsAt ? (
+          <TrialReminder endsAt={membership.endsAt} />
+        ) : null}
         {BENEFITS.map((benefit) => (
           <View key={benefit} style={styles.benefit}>
             <Ionicons name="checkmark" size={24} color={brand.apricot} />
@@ -145,6 +157,15 @@ export default function PlusScreen() {
                 </Pressable>
               );
             })}
+            {selected?.trialDays ? (
+              <VoxaText variant="body">
+                You pay nothing today. If you start now, the trial ends on{' '}
+                {formatPlanDate(new Date(Date.now() + selected.trialDays * DAY_MS))}.
+                {remindersSupported && selected.trialDays > 2
+                  ? ' You can ask Voxa to remind you two days before.'
+                  : ''}
+              </VoxaText>
+            ) : null}
             <VoxaText variant="caption">
               Renews automatically until you cancel. Cancel in your store account settings at least 24 hours before it
               renews.
@@ -160,7 +181,21 @@ export default function PlusScreen() {
           </VoxaText>
         ) : null}
         {plus || !selected ? (
-          <VoxaButton title="Keep practicing" onPress={() => router.back()} />
+          <>
+            <VoxaButton title="Keep practicing" onPress={() => router.back()} />
+            {plus ? (
+              <VoxaButton
+                title="Change or cancel plan"
+                variant="plain"
+                onPress={() => {
+                  trackEvent('plan_manage_opened', { source: 'plus' });
+                  void manageSubscription().catch(() =>
+                    setNotice('We couldn’t open your plan. You can manage it in your store account settings.'),
+                  );
+                }}
+              />
+            ) : null}
+          </>
         ) : (
           <>
             <VoxaText variant="body" style={[styles.center, styles.bold]}>
@@ -172,7 +207,7 @@ export default function PlusScreen() {
               title={selected.trial ? 'Start free trial' : 'Get Voxa Plus'}
               loading={busy === 'buy'}
               disabled={busy !== null}
-              onPress={() => void run('buy', () => buyPlan(selected.pkg), selected.name)}
+              onPress={() => void run('buy', () => buyPlan(selected.pkg), selected.name, Boolean(selected.trial))}
             />
           </>
         )}
@@ -188,6 +223,33 @@ export default function PlusScreen() {
         )}
       </View>
     </GradientBackground>
+  );
+}
+
+function TrialReminder({ endsAt }: { endsAt: string }) {
+  const [state, setState] = useState<'off' | 'on' | 'blocked'>('off');
+  useEffect(() => {
+    void hasTrialReminder(endsAt).then((on) => setState(on ? 'on' : 'off'));
+  }, [endsAt]);
+
+  const reminder = remindersSupported ? planTrialReminder(endsAt) : null;
+  if (!reminder) return null;
+  if (state === 'on') {
+    return <VoxaText variant="body">We’ll remind you on {formatPlanDate(reminder.date)}.</VoxaText>;
+  }
+  return (
+    <>
+      <VoxaButton
+        title="Remind me before it ends"
+        variant="ghost"
+        onPress={() => void setTrialReminder(endsAt).then((on) => setState(on ? 'on' : 'blocked'))}
+      />
+      {state === 'blocked' ? (
+        <VoxaText variant="caption" accessibilityLiveRegion="polite">
+          Notifications are off for Voxa. Allow them in your phone’s Settings, then try again.
+        </VoxaText>
+      ) : null}
+    </>
   );
 }
 

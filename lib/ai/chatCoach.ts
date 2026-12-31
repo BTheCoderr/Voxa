@@ -1,4 +1,5 @@
 import { AiConsentRequiredError, assertAiConsent } from '@/lib/ai/consent';
+import { COACH_GOAL_CHARS, trimCoachMessages } from '@/lib/ai/coachPayload';
 import { env } from '@/lib/env';
 import { isCoachSkillTag } from '@/lib/progress/coachSkills';
 import type {
@@ -59,7 +60,11 @@ export async function fetchChatCoachReply(
     res = await fetch(env.aiChatCoachUrl, {
       method: 'POST',
       headers,
-      body: JSON.stringify(input),
+      body: JSON.stringify({
+        ...input,
+        sessionGoal: input.sessionGoal?.trim().slice(0, COACH_GOAL_CHARS) || undefined,
+        messages: trimCoachMessages(input.messages),
+      }),
       signal: controller.signal,
     });
     raw = await res.text();
@@ -180,19 +185,10 @@ export async function fetchSessionCoachReview(
   input: Omit<ChatCoachRequest, 'mode' | 'messages'> & { messages: ChatCoachMessage[] },
   authToken: string,
 ): Promise<ChatCoachResponse & { review: SessionCoachReview }> {
-  const trimmedMessages = input.messages
-    .filter((message) => message.content.trim())
-    .slice(-16)
-    .map((message) => ({
-      ...message,
-      content: message.content.trim().slice(0, 1400),
-    }));
-
   const result = await fetchChatCoachReply(
     {
       ...input,
       mode: 'review',
-      messages: trimmedMessages,
     },
     authToken,
   );

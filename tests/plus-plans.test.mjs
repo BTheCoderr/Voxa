@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buildPlans, readPaywallConfig } from '../lib/purchases/plans.ts';
+import { buildPlans, describeMembership, readPaywallConfig } from '../lib/purchases/plans.ts';
 
 const pkg = (packageType, price, introPrice = null) => ({
   identifier: packageType,
@@ -47,4 +47,22 @@ test('without test settings, the Plus screen never opens by itself', () => {
     openAfterFirstPractice: true,
     defaultPlan: 'MONTHLY',
   });
+});
+
+test('knows how many days a free trial lasts', () => {
+  const days = (intro) => buildPlans([pkg('ANNUAL', 49.99, intro)], new Set(['ANNUAL']))[0].trialDays;
+  assert.equal(days(week), 7);
+  assert.equal(days({ ...week, periodUnit: 'WEEK', periodNumberOfUnits: 1 }), 7);
+  assert.equal(days({ ...week, periodUnit: 'MONTH', periodNumberOfUnits: 1 }), null);
+  assert.equal(days({ ...week, price: 1 }), null);
+});
+
+test('tells a member when they are charged next, or that they are not', () => {
+  const at = { trial: false, willRenew: true, billingIssue: false, endsAt: '2027-01-10T12:00:00Z' };
+  assert.match(describeMembership(at), /^Renews on /);
+  assert.match(describeMembership({ ...at, willRenew: false }), /won’t renew/);
+  assert.match(describeMembership({ ...at, trial: true }), /charged then unless you cancel/);
+  assert.match(describeMembership({ ...at, trial: true, willRenew: false }), /won’t be charged/);
+  assert.match(describeMembership({ ...at, willRenew: false, billingIssue: true }), /payment didn’t go through/);
+  assert.equal(describeMembership({ ...at, endsAt: null }), 'Active.');
 });

@@ -10,7 +10,15 @@ import Purchases, {
 } from 'react-native-purchases';
 
 import { env } from '@/lib/env';
-import { buildPlans, PLUS_ENTITLEMENT, readPaywallConfig, type PaywallConfig, type Plan } from '@/lib/purchases/plans';
+import {
+  buildPlans,
+  PLUS_ENTITLEMENT,
+  readPaywallConfig,
+  type Membership,
+  type PaywallConfig,
+  type Plan,
+} from '@/lib/purchases/plans';
+import { clearTrialReminder } from '@/lib/reminders/reminders';
 
 let configured = false;
 
@@ -59,7 +67,8 @@ export async function logOutRevenueCat(): Promise<void> {
 
 // ─── Voxa Plus membership ────────────────────────────────────────────────────
 
-let plus = false;
+/** Null without Voxa Plus. */
+let membership: Membership | null = null;
 const plusListeners = new Set<() => void>();
 
 function hasPlus(info: CustomerInfo): boolean {
@@ -67,9 +76,18 @@ function hasPlus(info: CustomerInfo): boolean {
 }
 
 function updatePlus(info: CustomerInfo): void {
-  const next = hasPlus(info);
-  if (next === plus) return;
-  plus = next;
+  const plus = info.entitlements.active[PLUS_ENTITLEMENT];
+  const next = plus
+    ? {
+        trial: plus.periodType === 'TRIAL',
+        willRenew: plus.willRenew,
+        billingIssue: plus.billingIssueDetectedAt !== null,
+        endsAt: plus.expirationDate,
+      }
+    : null;
+  if (!next?.trial || !next.willRenew) void clearTrialReminder().catch(() => undefined);
+  if (JSON.stringify(next) === JSON.stringify(membership)) return;
+  membership = next;
   plusListeners.forEach((listener) => listener());
 }
 
@@ -80,7 +98,11 @@ function subscribeToPlus(listener: () => void): () => void {
 
 /** For what the app shows. The server checks the plan itself before it gives anyone higher limits. */
 export function usePlus(): boolean {
-  return useSyncExternalStore(subscribeToPlus, () => plus, () => false);
+  return useMembership() !== null;
+}
+
+export function useMembership(): Membership | null {
+  return useSyncExternalStore(subscribeToPlus, () => membership, () => null);
 }
 
 // ─── Plans ───────────────────────────────────────────────────────────────────

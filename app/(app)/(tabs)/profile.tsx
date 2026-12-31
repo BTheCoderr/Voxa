@@ -32,7 +32,8 @@ import {
   getComebackNudgesEnabled,
   setComebackNudgesEnabled,
 } from '@/lib/practice/comeback';
-import { manageSubscription, usePaywall, usePlus } from '@/lib/purchases/revenuecat';
+import { describeMembership } from '@/lib/purchases/plans';
+import { useMembership, usePaywall } from '@/lib/purchases/revenuecat';
 import { practiceLevelDescription, practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import type { UserLevel } from '@/lib/realtime/types';
 
@@ -61,7 +62,8 @@ export default function ProfileScreen() {
   const [coachNudgesEnabled, setCoachNudgesEnabledState] = useState(true);
   const [remindersOn, setRemindersOn] = useState(false);
   const [aiSharing, setAiSharing] = useState(false);
-  const plus = usePlus();
+  const membership = useMembership();
+  const plus = membership !== null;
   const paywall = usePaywall();
   const { requestAiConsent, consentScreen } = useAiConsent();
   const [sheet, setSheet] = useState<'language' | 'level' | null>(null);
@@ -198,16 +200,12 @@ export default function ProfileScreen() {
         )}
 
         <View style={styles.rows}>
-          {plus ? (
+          {membership ? (
             <SettingRow
               icon="star-outline"
               label="Voxa Plus"
-              value="Active. Change or cancel your plan."
-              onPress={() =>
-                void manageSubscription().catch(() =>
-                  Alert.alert('Could not open your plan', 'You can manage it in your store account settings.'),
-                )
-              }
+              value={describeMembership(membership)}
+              onPress={() => router.push({ pathname: '/(app)/plus', params: { placement: 'profile' } })}
             />
           ) : paywall ? (
             <SettingRow
