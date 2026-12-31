@@ -1,0 +1,38 @@
+import type { ChatCoachCorrection } from '../ai/providers/types';
+import type { ApiLearningPath } from '../realtime/learningPath';
+
+/** A practice that was cut off, for example because the phone closed the app. Kept on this phone only. */
+export type UnfinishedPractice = {
+  userId: string;
+  scenarioId: string;
+  learningPath: ApiLearningPath;
+  conversationId: string | null;
+  situation: string;
+  lessonId?: string;
+  messages: { id: string; role: 'user' | 'assistant'; text: string; english?: string; pinyin?: string }[];
+  corrections: ChatCoachCorrection[];
+  correctionCount: number;
+  elapsedSeconds: number;
+  savedAt: number;
+};
+
+const KEEP_MS = 24 * 60 * 60 * 1000;
+
+/** Null when there is nothing this person can still pick up. */
+export function readUnfinished(raw: string | null, userId: string, now = Date.now()): UnfinishedPractice | null {
+  if (!raw) return null;
+  try {
+    const saved = JSON.parse(raw) as UnfinishedPractice;
+    const age = now - saved.savedAt;
+    const usable =
+      saved.userId === userId &&
+      age >= 0 &&
+      age < KEEP_MS &&
+      Array.isArray(saved.corrections) &&
+      Array.isArray(saved.messages) &&
+      saved.messages.some((message) => message.role === 'user');
+    return usable ? saved : null;
+  } catch {
+    return null;
+  }
+}

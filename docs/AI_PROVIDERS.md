@@ -121,14 +121,6 @@ Profile → **Diagnostics** shows AI mode, configured URLs, and coach health (`g
 
 See also [ELEVENLABS_TTS.md](./ELEVENLABS_TTS.md) for optional playback.
 
-## Guest limits
+## Limits
 
-People can finish one practice before creating an account. The app enforces that, but guest accounts cost nothing to create, so the server also gives them less each day:
-
-| Function | Setting | Default |
-|----------|---------|---------|
-| `ai-chat-coach` | `GUEST_DAILY_MESSAGE_LIMIT` | 12, the last one kept for the recap |
-| `elevenlabs-tts` | `GUEST_TTS_DAILY_REQUEST_LIMIT` | 15 |
-| `elevenlabs-tts` | `GUEST_TTS_DAILY_CHAR_LIMIT` | 4000 |
-
-Deploy both functions before turning on anonymous sign-ins in Supabase, and keep Supabase's per-IP limit on anonymous sign-ins in place.
+Each account gets one free practice, then Voxa Plus with a daily limit. Numbers and settings are in [VOXA_PLUS.md](./VOXA_PLUS.md). The app asks for an account first. Keep "Allow anonymous sign-ins" off in Supabase, or anyone could get a new free practice with each guest account.

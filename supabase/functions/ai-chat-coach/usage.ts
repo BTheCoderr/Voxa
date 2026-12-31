@@ -1,7 +1,6 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-export const AI_DAILY_LIMIT_MESSAGE =
-  "You've reached today's free practice limit. Come back tomorrow to keep practicing.";
+import type { Usage } from "./limits.ts";
 
 export function envInt(name: string, fallback: number): number {
   const raw = Deno.env.get(name)?.trim();
@@ -21,9 +20,7 @@ export function getBearerToken(req: Request): string | null {
   return token || null;
 }
 
-export type CoachUser = { id: string; isGuest: boolean };
-
-export async function resolveUser(req: Request): Promise<CoachUser | null> {
+export async function resolveUser(req: Request): Promise<{ id: string } | null> {
   const token = getBearerToken(req);
   if (!token) return null;
 
@@ -38,7 +35,7 @@ export async function resolveUser(req: Request): Promise<CoachUser | null> {
 
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) return null;
-  return { id: data.user.id, isGuest: data.user.is_anonymous === true };
+  return { id: data.user.id };
 }
 
 export function getServiceAdmin(): SupabaseClient | null {
@@ -50,139 +47,39 @@ export function getServiceAdmin(): SupabaseClient | null {
   });
 }
 
-export async function getDailyMessageCount(userId: string): Promise<number | null> {
+/** What one row of the usage table holds. `usageDate` is a UTC day, or FREE_USAGE_DATE. */
+export async function getUsage(userId: string, usageDate: string): Promise<Usage | null> {
   const admin = getServiceAdmin();
   if (!admin) return null;
 
   const { data: row, error } = await admin
     .from("ai_coach_usage")
-    .select("message_count")
+    .select("message_count, session_count")
     .eq("user_id", userId)
-    .eq("usage_date", utcToday())
+    .eq("usage_date", usageDate)
     .maybeSingle();
 
   if (error) {
-    console.error(JSON.stringify({ event: "ai_coach_quota_select_error", message: error.message }));
+    console.error(JSON.stringify({ event: "ai_coach_quota_select_error", code: error.code ?? null }));
     return null;
   }
-
-  return row?.message_count ?? 0;
+  return { messages: row?.message_count ?? 0, sessions: row?.session_count ?? 0 };
 }
 
-/** PostgREST / Postgres codes meaning the increment RPC has not been migrated yet. */
-function isMissingFunctionError(error: { code?: string; message?: string }): boolean {
-  return error.code === "PGRST202" || error.code === "42883" ||
-    /could not find the function/i.test(error.message ?? "");
-}
-
-export async function incrementDailyMessageCount(userId: string): Promise<void> {
+async function increment(rpc: string, userId: string, usageDate: string): Promise<void> {
   const admin = getServiceAdmin();
   if (!admin) return;
-
-  const usageDate = utcToday();
-
-  // Atomic increment (migration 20261126114022). Concurrent requests can no longer
-  // overwrite each other's count, which previously let a fast client exceed the quota.
-  const { error: rpcError } = await admin.rpc("increment_ai_coach_usage", {
-    p_user_id: userId,
-    p_usage_date: usageDate,
-  });
-  if (!rpcError) return;
-  if (!isMissingFunctionError(rpcError)) {
-    console.error(JSON.stringify({ event: "ai_coach_quota_rpc_error", code: rpcError.code ?? null }));
-    return;
-  }
-
-  // Legacy read-then-write path for projects where the migration is not applied yet.
-  const current = await getDailyMessageCount(userId);
-  if (current === null) return;
-
-  if (current > 0) {
-    const { error } = await admin
-      .from("ai_coach_usage")
-      .update({ message_count: current + 1 })
-      .eq("user_id", userId)
-      .eq("usage_date", usageDate);
-    if (error) {
-      console.error(JSON.stringify({ event: "ai_coach_quota_update_error", message: error.message }));
-    }
-    return;
-  }
-
-  const { error } = await admin.from("ai_coach_usage").insert({
-    user_id: userId,
-    usage_date: usageDate,
-    message_count: 1,
-  });
-  if (error) {
-    console.error(JSON.stringify({ event: "ai_coach_quota_insert_error", message: error.message }));
-  }
+  // Atomic (migration 20261126114022), so parallel requests can't overwrite each other's count.
+  const { error } = await admin.rpc(rpc, { p_user_id: userId, p_usage_date: usageDate });
+  if (error) console.error(JSON.stringify({ event: "ai_coach_quota_rpc_error", rpc, code: error.code ?? null }));
 }
 
-function isMissingColumnError(error: { code?: string; message?: string }): boolean {
-  return error.code === "42703" || error.code === "PGRST204" ||
-    /column .* does not exist/i.test(error.message ?? "");
+export function incrementMessages(userId: string, usageDate: string): Promise<void> {
+  return increment("increment_ai_coach_usage", userId, usageDate);
 }
 
-/**
- * Sessions started today from the server-side counter (migration 20261126114022).
- * Returns "unsupported" when the column is not migrated yet, null on other errors.
- */
-export async function getSessionsStartedToday(
-  userId: string,
-): Promise<number | null | "unsupported"> {
-  const admin = getServiceAdmin();
-  if (!admin) return null;
-
-  const { data: row, error } = await admin
-    .from("ai_coach_usage")
-    .select("session_count")
-    .eq("user_id", userId)
-    .eq("usage_date", utcToday())
-    .maybeSingle();
-
-  if (error) {
-    if (isMissingColumnError(error)) return "unsupported";
-    console.error(JSON.stringify({ event: "ai_coach_session_select_error", code: error.code ?? null }));
-    return null;
-  }
-  return (row as { session_count?: number } | null)?.session_count ?? 0;
-}
-
-export async function incrementDailySessionCount(userId: string): Promise<void> {
-  const admin = getServiceAdmin();
-  if (!admin) return;
-  const { error } = await admin.rpc("increment_ai_coach_session", {
-    p_user_id: userId,
-    p_usage_date: utcToday(),
-  });
-  if (error && !isMissingFunctionError(error)) {
-    console.error(JSON.stringify({ event: "ai_coach_session_rpc_error", code: error.code ?? null }));
-  }
-}
-
-/** Legacy session count (completed conversations); used only before the migration. */
-export async function getCompletedSessionsToday(userId: string): Promise<number | null> {
-  const admin = getServiceAdmin();
-  if (!admin) return null;
-
-  const dayStart = `${utcToday()}T00:00:00.000Z`;
-  const dayEnd = `${utcToday()}T23:59:59.999Z`;
-
-  const { count, error } = await admin
-    .from("conversations")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .eq("status", "completed")
-    .gte("ended_at", dayStart)
-    .lte("ended_at", dayEnd);
-
-  if (error) {
-    console.error(JSON.stringify({ event: "ai_coach_session_count_error", message: error.message }));
-    return null;
-  }
-
-  return count ?? 0;
+export function incrementSessions(userId: string, usageDate: string): Promise<void> {
+  return increment("increment_ai_coach_session", userId, usageDate);
 }
 
 export function countUserMessages(messages: { role: string }[]): number {

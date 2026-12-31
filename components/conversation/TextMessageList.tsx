@@ -1,6 +1,7 @@
 import type { ComponentRef, ReactNode, RefObject } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { EnglishHelp } from '@/components/practice/EnglishHelp';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
 
@@ -8,6 +9,9 @@ export type TextChatMessage = {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+  /** What a Spanish or Mandarin line means. */
+  english?: string;
+  pinyin?: string;
 };
 
 type Props = {
@@ -37,6 +41,7 @@ export function TextMessageList({ messages, listRef, footer }: Props) {
           <VoxaText variant="body" style={[styles.text, m.role === 'user' && styles.onSelected]}>
             {m.text}
           </VoxaText>
+          {m.english ? <EnglishHelp english={m.english} pinyin={m.pinyin} /> : null}
         </View>
       ))}
       {footer ? <View style={styles.footer}>{footer}</View> : null}

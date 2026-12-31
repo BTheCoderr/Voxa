@@ -29,6 +29,8 @@ export type ChatCoachRequest = {
   userLevel: UserLevel;
   mode?: 'practice' | 'review';
   sessionGoal?: string;
+  /** Asks for an English translation with each Spanish or Mandarin reply. */
+  includeEnglish?: boolean;
   messages: ChatCoachMessage[];
 };
 
@@ -36,6 +38,10 @@ export type ChatCoachResponse = {
   reply: string;
   corrections: ChatCoachCorrection[];
   encouragement: string;
+  /** Absent in Business English, and when the server didn't send a usable translation. */
+  replyEnglish?: string;
+  /** Mandarin only. */
+  replyPinyin?: string;
   review?: SessionCoachReview;
   /** Present when Edge Function includes `_meta.providerUsed`. */
   providerUsed?: string;

@@ -43,6 +43,7 @@ import {
   type ComebackNudge,
 } from '@/lib/practice/comeback';
 import { getDailyMission, wasActiveToday } from '@/lib/practice/dailyMission';
+import { loadUnfinished } from '@/lib/practice/unfinishedStorage';
 import { buildLearnerCoachMemory } from '@/lib/progress/coachMemory';
 import { practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import { getCoachLevel } from '@/lib/progress/levels';
@@ -66,6 +67,7 @@ export default function PracticeHomeScreen() {
   const [visibleComebackNudge, setVisibleComebackNudge] =
     useState<ComebackNudge | null>(null);
   const [lastSession, setLastSession] = useState<{ id: string; title: string } | null>(null);
+  const [unfinished, setUnfinished] = useState<{ scenarioId: ScenarioId; title: string } | null>(null);
   const [lessonPath, setLessonPath] = useState<{ level: UserLevel; completedIds: string[] } | null>(null);
   const { user } = useAuth();
   const { progress, progressHydrated, refresh } = useProgress();
@@ -81,6 +83,14 @@ export default function PracticeHomeScreen() {
         const selectedLanguage = stored ?? DEFAULT_LAUNCH_LANGUAGE;
         const selectedLevel = await getPreferredLevel(selectedLanguage);
         let resolvedPlan = localPlan;
+
+        const saved = user && getAiPracticeMode() === 'text' ? await loadUnfinished(user.id) : null;
+        const savedScenario = saved ? getScenario(saved.scenarioId as ScenarioId) : undefined;
+        setUnfinished(
+          savedScenario && saved?.learningPath === toApiLearningPath(selectedLanguage)
+            ? { scenarioId: savedScenario.id, title: savedScenario.title }
+            : null,
+        );
 
         if (user) {
           try {
@@ -130,6 +140,7 @@ export default function PracticeHomeScreen() {
 
   const onLanguageChange = useCallback(async (lang: LaunchLanguage) => {
     setLanguage(lang);
+    setUnfinished(null);
     const nextLevel = await getPreferredLevel(lang);
     setPracticeLevel(nextLevel);
     await setPreferredLanguage(lang);
@@ -244,6 +255,25 @@ export default function PracticeHomeScreen() {
         </VoxaText>
 
         <LanguagePathPicker value={effectiveLanguage} onChange={(lang) => void onLanguageChange(lang)} />
+
+        {unfinished ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Continue your unfinished practice, ${unfinished.title}`}
+            onPress={() => openScenarioPractice(unfinished.scenarioId, effectiveLanguage)}
+            style={({ pressed }) => [styles.lastSession, pressed && styles.pressed]}>
+            <View style={styles.lastSessionCopy}>
+              <VoxaText variant="caption">Unfinished practice</VoxaText>
+              <VoxaText variant="lead" style={styles.metricValue}>
+                {unfinished.title}
+              </VoxaText>
+            </View>
+            <VoxaText variant="body" style={styles.review}>
+              Continue
+            </VoxaText>
+            <Ionicons name="chevron-forward" size={20} color={palette.textPrimary} />
+          </Pressable>
+        ) : null}
 
         {visibleComebackNudge ? (
           <ComebackNudgeCard

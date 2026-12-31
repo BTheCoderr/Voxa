@@ -19,6 +19,7 @@ import { getRemindersEnabled, remindersSupported, setRemindersEnabled } from '@/
 import { useAuth } from '@/lib/auth/AuthContext';
 import { isGuest } from '@/lib/auth/guest';
 import { deleteCurrentAccount } from '@/lib/auth/deleteAccount';
+import { AppleDeleteCancelled } from '@/lib/auth/socialSignIn';
 import { isDiagnosticsEnabled } from '@/lib/diagnostics/buildFlags';
 import { DEFAULT_LAUNCH_LANGUAGE, launchLanguageLabel } from '@/lib/learningPath/display';
 import {
@@ -31,6 +32,8 @@ import {
   getComebackNudgesEnabled,
   setComebackNudgesEnabled,
 } from '@/lib/practice/comeback';
+import { describeMembership } from '@/lib/purchases/plans';
+import { useMembership, usePaywall } from '@/lib/purchases/revenuecat';
 import { practiceLevelDescription, practiceLevelLabel } from '@/lib/progress/adaptiveDifficulty';
 import type { UserLevel } from '@/lib/realtime/types';
 
@@ -59,6 +62,9 @@ export default function ProfileScreen() {
   const [coachNudgesEnabled, setCoachNudgesEnabledState] = useState(true);
   const [remindersOn, setRemindersOn] = useState(false);
   const [aiSharing, setAiSharing] = useState(false);
+  const membership = useMembership();
+  const plus = membership !== null;
+  const paywall = usePaywall();
   const { requestAiConsent, consentScreen } = useAiConsent();
   const [sheet, setSheet] = useState<'language' | 'level' | null>(null);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -68,7 +74,8 @@ export default function ProfileScreen() {
 
     Alert.alert(
       'Delete Voxa account?',
-      'This permanently deletes your Voxa account, synced practice history, and progress, and clears practice data on this device. This cannot be undone.',
+      'This permanently deletes your Voxa account, synced practice history, and progress, and clears practice data on this device. This cannot be undone.' +
+        (plus ? ' It does not cancel Voxa Plus. Cancel that in your store account settings.' : ''),
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -77,10 +84,17 @@ export default function ProfileScreen() {
           onPress: () => {
             setDeletingAccount(true);
             void deleteCurrentAccount()
-              .then(() => {
-                Alert.alert('Account deleted', 'Your Voxa account has been permanently deleted.');
+              .then(({ appleStillLinked }) => {
+                Alert.alert(
+                  'Account deleted',
+                  'Your Voxa account has been permanently deleted.' +
+                    (appleStillLinked
+                      ? ' To disconnect Voxa from Apple too, open iPhone Settings, tap your name, then Sign in with Apple.'
+                      : ''),
+                );
               })
               .catch((error: unknown) => {
+                if (error instanceof AppleDeleteCancelled) return;
                 const message = error instanceof Error ? error.message : 'Please try again.';
                 Alert.alert('Could not delete account', message);
               })
@@ -89,7 +103,7 @@ export default function ProfileScreen() {
         },
       ],
     );
-  }, [deletingAccount, user]);
+  }, [deletingAccount, plus, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -186,6 +200,21 @@ export default function ProfileScreen() {
         )}
 
         <View style={styles.rows}>
+          {membership ? (
+            <SettingRow
+              icon="star-outline"
+              label="Voxa Plus"
+              value={describeMembership(membership)}
+              onPress={() => router.push({ pathname: '/(app)/plus', params: { placement: 'profile' } })}
+            />
+          ) : paywall ? (
+            <SettingRow
+              icon="star-outline"
+              label="Voxa Plus"
+              value="Practice with your coach every day"
+              onPress={() => router.push({ pathname: '/(app)/plus', params: { placement: 'profile' } })}
+            />
+          ) : null}
           <SettingRow
             icon="globe-outline"
             label="Language"
@@ -247,7 +276,7 @@ export default function ProfileScreen() {
           <SettingRow
             icon="sparkles-outline"
             label="Share practice with AI"
-            value="Needed for AI replies, live voice and playback. Turn it off to stop sharing."
+            value="Needed for AI replies and hearing them aloud. Turn it off to stop sharing."
             accessory={
               <Switch
                 accessibilityLabel="Share practice with AI"

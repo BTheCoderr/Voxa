@@ -23,6 +23,7 @@ export type TtsHealthStatus = {
 type ErrorBody = { error?: string; code?: string; message?: string };
 
 const TTS_DAILY_LIMIT_MESSAGE = "You've reached today's voice playback limit. Try again tomorrow.";
+const TTS_FREE_USED_MESSAGE = "You've used your free voice plays. Voxa Plus has more every day.";
 
 /** User-facing TTS error copy — maps thrown errors without exposing keys. */
 export function getTtsUserErrorMessage(error: unknown): string {
@@ -46,6 +47,7 @@ export function getTtsUserErrorMessage(error: unknown): string {
   if (raw.includes('sign in again')) {
     return 'Please sign in again.';
   }
+  if (raw === TTS_FREE_USED_MESSAGE) return raw;
   if (raw.includes('voice playback limit')) {
     return TTS_DAILY_LIMIT_MESSAGE;
   }
@@ -84,6 +86,10 @@ function throwTtsHttpError(res: Response, json: ErrorBody | undefined, raw: stri
 
   if (res.status === 401 || res.status === 403) {
     throw new Error('Please sign in again.');
+  }
+
+  if (code === 'tts_free_used') {
+    throw new Error(TTS_FREE_USED_MESSAGE);
   }
 
   if (code === 'tts_daily_limit') {

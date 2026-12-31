@@ -40,7 +40,7 @@ test('deletes every user-owned table, then the auth user', async () => {
   const { deps, calls } = fakeDeps();
   const res = await createDeleteAccountHandler(deps)(request());
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { deleted: true });
+  assert.deepEqual(await res.json(), { deleted: true, appleRevoked: false });
   assert.equal(res.headers.get('Cache-Control'), 'no-store');
   assert.deepEqual(
     calls.deleteRows.map((c) => c.table),

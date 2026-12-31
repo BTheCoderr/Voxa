@@ -15,7 +15,7 @@ import { setLearningGoal } from '@/lib/preferences/storage';
 const GOALS: { id: LearningGoal; title: string; body: string }[] = [
   {
     id: 'speaking_confidence',
-    title: 'Speak aloud without freezing',
+    title: 'Speak up without freezing',
     body: 'Warm ups, gentle pacing, and “you’ve got this” coaching.',
   },
   {

@@ -5,6 +5,7 @@ import { setAiConsent } from '@/lib/ai/consent';
 import { restoreSession } from '@/lib/auth/restoreSession';
 import { env } from '@/lib/env';
 import { syncLessons } from '@/lib/lessons/sync';
+import { clearUnfinished } from '@/lib/practice/unfinishedStorage';
 import { logInRevenueCat, logOutRevenueCat } from '@/lib/purchases/revenuecat';
 import { supabase } from '@/lib/supabase/client';
 
@@ -74,6 +75,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           await supabase.auth.signOut();
           // The next person to sign in on this device answers for themselves.
           await setAiConsent(false);
+          await clearUnfinished();
         }
       },
     }),

@@ -4,6 +4,7 @@
 
 - [ARCHITECTURE.md](ARCHITECTURE.md)
 - [AI_PROVIDERS.md](AI_PROVIDERS.md)
+- [VOXA_PLUS.md](VOXA_PLUS.md)
 - [REALTIME_SESSION.md](REALTIME_SESSION.md)
 - [SECURITY.md](SECURITY.md)
 - [EAS_BUILD.md](EAS_BUILD.md)
@@ -11,6 +12,16 @@
 - [APP_STORE_METADATA.md](APP_STORE_METADATA.md)
 - [SCREENSHOTS.md](SCREENSHOTS.md)
 - [BRANDING.md](BRANDING.md)
+
+## Strategy
+
+- [strategy/VOXA_CURRENT_STATE.md](strategy/VOXA_CURRENT_STATE.md): what works, what doesn't
+- [strategy/COMPETITOR_RESEARCH.md](strategy/COMPETITOR_RESEARCH.md): findings, limits and how to keep them current, with the [review evidence](strategy/COMPETITOR_REVIEW_EVIDENCE.csv)
+- [strategy/COMPETITIVE_GAP_MATRIX.md](strategy/COMPETITIVE_GAP_MATRIX.md), [strategy/CUSTOMER_SEGMENTS.md](strategy/CUSTOMER_SEGMENTS.md), [strategy/PRODUCT_DIFFERENTIATION.md](strategy/PRODUCT_DIFFERENTIATION.md)
+- [strategy/PRIORITIZED_ROADMAP.md](strategy/PRIORITIZED_ROADMAP.md) and [strategy/IMPLEMENTATION_TRACKER.md](strategy/IMPLEMENTATION_TRACKER.md): what's next and what's done. Start with the tracker
+- [strategy/SUBSCRIPTION_AUDIT.md](strategy/SUBSCRIPTION_AUDIT.md), [strategy/RETENTION_AND_ANALYTICS.md](strategy/RETENTION_AND_ANALYTICS.md)
+- [strategy/CUSTOMER_ACQUISITION_STRATEGY.md](strategy/CUSTOMER_ACQUISITION_STRATEGY.md), [strategy/APP_STORE_GROWTH_PLAN.md](strategy/APP_STORE_GROWTH_PLAN.md)
+- [strategy/RELEASE_READINESS.md](strategy/RELEASE_READINESS.md), [strategy/BRANCH_CONSOLIDATION.md](strategy/BRANCH_CONSOLIDATION.md)
 
 ## Historical beta / launch records
 

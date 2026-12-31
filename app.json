@@ -11,6 +11,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.baheemferrell.voxa",
       "buildNumber": "4",
+      "usesAppleSignIn": true,
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Voxa needs microphone access to send your voice to your realtime AI practice session. Audio is used for speaking feedback only during a session you start.",
         "ITSAppUsesNonExemptEncryption": false
