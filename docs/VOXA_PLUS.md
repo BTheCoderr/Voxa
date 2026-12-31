@@ -19,6 +19,7 @@ A subscription to keep practicing with the AI coach. Each account gets one free 
 - The app follows the RevenueCat entitlement `voxa_plus`. Buying uses the Voxa account ID, so Plus follows the account.
 - The server does not trust the app. When someone's free practice is used up, it asks RevenueCat whether they have Plus (`supabase/functions/_shared/plus.ts`). If RevenueCat can't answer, the person is asked to try again rather than told they are on the free plan.
 - The app also remembers on the phone that the free practice is done, so it can offer Plus before someone types a line. The server has the final say.
+- The Plus screen gives the date a free trial ends before someone starts it. Members see when their plan renews or ends, can set a reminder 48 hours before a trial ends, and can open the store to change or cancel.
 - With no plans to sell, every link to the Plus screen is hidden.
 
 ## Before anyone can buy
@@ -49,7 +50,7 @@ Each version of a test is a RevenueCat offering, split by RevenueCat Experiments
 
 Without metadata the screen never opens by itself and the yearly plan is selected. Prices, trials and which plans are shown come from the offering's products.
 
-RevenueCat receives a view each time the screen opens. PostHog receives `paywall_viewed`, `plan_purchase` and `plan_restore`, with the offering and the place the person came from (`free_practice_used`, `recap`, `after_first_practice` or `profile`).
+RevenueCat receives a view each time the screen opens. PostHog receives `paywall_viewed`, `plan_purchase` (with whether it was a trial) and `plan_restore`, with the offering and the place the person came from (`free_practice_used`, `recap`, `after_first_practice` or `profile`).
 
 New users needed in total, for two versions at 95% confidence and 80% power:
 
