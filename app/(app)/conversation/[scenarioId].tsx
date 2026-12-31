@@ -279,7 +279,7 @@ function ConversationSessionActive({
       });
 
       try {
-        await savePersonalizedMission(review);
+        await savePersonalizedMission(review, learningPath);
       } catch (e) {
         console.warn('savePersonalizedMission', e);
       }

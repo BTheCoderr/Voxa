@@ -94,7 +94,7 @@ export function PracticeComposer({
           placeholder={t('Type or dictate your line…')}
           placeholderTextColor={palette.textMuted}
           multiline
-          style={[styles.input, directionStyle(value)]}
+          style={[styles.input, directionStyle(value, true)]}
           editable={!busy}
         />
         <VoxaButton

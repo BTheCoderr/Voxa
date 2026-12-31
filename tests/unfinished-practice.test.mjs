@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { readUnfinished } from '../lib/practice/unfinishedPractice.ts';
+import { readUnfinished, unfinishedKey } from '../lib/practice/unfinishedPractice.ts';
 
 const NOW = Date.UTC(2026, 0, 5);
 const saved = (over = {}) =>
@@ -34,4 +34,9 @@ test('ignores a practice with nothing written, or a damaged copy', () => {
 test('keeps a first line that never got its reply', () => {
   const waiting = saved({ messages: [{ id: '1', role: 'assistant', text: 'Hola' }], unsent: 'Quiero un café' });
   assert.equal(readUnfinished(waiting, 'me', NOW).unsent, 'Quiero un café');
+});
+
+test('each language has its own unfinished practice', () => {
+  assert.notEqual(unfinishedKey('french'), unfinishedKey('arabic'));
+  assert.ok(unfinishedKey('french').startsWith('@voxa/'), 'deleted with the account');
 });

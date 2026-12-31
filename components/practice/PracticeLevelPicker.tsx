@@ -53,11 +53,11 @@ const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
   option: {
-    flex: 1,
+    flexGrow: 1,
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: spacing.sm,
     borderRadius: radii.full,
     borderWidth: 1,
     borderColor: palette.controlLine,

@@ -8,9 +8,9 @@ import type { ChatCoachResponse } from "./providers/types.ts";
 import type { CoachRequest } from "./request.ts";
 
 const COMMON_WORDS: Partial<Record<LanguageCode, string>> = {
-  en: "the and you your is are was to of it that what have do for with this my in on would can",
-  fr: "le la les des est et vous tu je une un que qui dans pour avec pas c est votre ton sur ce au du",
-  es: "el los las que es y usted tu yo una un en para con no por su mi como pero del al muy",
+  en: "the and you your is are was to of it that what have do for with this my in on would can i we or not no yes please from at he she they how when where here there did been will much more some any very but if am has had us an by as were me about could should let good",
+  fr: "le la les des est et vous tu je une un que qui dans pour avec pas c est votre ton sur ce au du il elle on ne se me nous sont avez plus mais ou où quoi quel quelle comment bien merci oui non à y en cette ces mon ma mes j d l s n qu m si suis depuis combien de ai as été fait",
+  es: "el los las que es y usted tu yo una un en para con no por su mi como pero del al muy más o sí qué cómo dónde me se lo le te está son tiene hay si gracias cuando este esta",
   pt: "o os as que é e você eu uma um em para com não por seu meu como mas do da muito",
 };
 const WORDS = Object.fromEntries(Object.entries(COMMON_WORDS).map(([code, words]) => [code, new Set(words.split(" "))]));
@@ -38,7 +38,7 @@ export function isWrongLanguage(text: string, expected: LanguageCode): boolean {
   const own = count(expected);
   // Spanish and Portuguese share too many words to tell apart this way.
   const others = Object.keys(WORDS).filter((code) => code !== expected && !(["es", "pt"].includes(code) && ["es", "pt"].includes(expected)));
-  return others.some((code) => count(code) >= 3 && count(code) > own * 2);
+  return others.some((code) => count(code) >= (own === 0 ? 2 : 3) && count(code) > own * 2);
 }
 
 /** Throws when the main text is in the wrong language, so the next model answers instead. */

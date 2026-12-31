@@ -1,4 +1,4 @@
-/** Which steps of an event are done, per event. Free of React Native imports for tests. */
+/** Which steps of an event are done, per event and language (`airport-english:spanish`). Free of React Native imports for tests. */
 export type EventProgress = Record<string, number[]>;
 
 export function readEventProgress(raw: string | null): EventProgress {
@@ -13,6 +13,12 @@ export function readEventProgress(raw: string | null): EventProgress {
   }
 }
 
-export function finishEventStep(progress: EventProgress, slug: string, step: number): EventProgress {
-  return { ...progress, [slug]: [...new Set([...(progress[slug] ?? []), step])] };
+const keyFor = (slug: string, path: string) => `${slug}:${path}`;
+
+export function eventStepsDone(progress: EventProgress, slug: string, path: string): number[] {
+  return progress[keyFor(slug, path)] ?? [];
+}
+
+export function finishEventStep(progress: EventProgress, slug: string, path: string, step: number): EventProgress {
+  return { ...progress, [keyFor(slug, path)]: [...new Set([...eventStepsDone(progress, slug, path), step])] };
 }

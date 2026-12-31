@@ -38,7 +38,7 @@ test('an event opens and ends by itself', () => {
 test('event progress survives odd data and counts a repeated step once', () => {
   assert.deepEqual(readEventProgress('{"a":[0],"b":"x"}'), { a: [0] });
   assert.deepEqual(readEventProgress('oops'), {});
-  assert.deepEqual(finishEventStep({ a: [0] }, 'a', 0), { a: [0] });
+  assert.deepEqual(finishEventStep({ 'a:french': [0] }, 'a', 'french', 0), { 'a:french': [0] });
 });
 
 test('every situation has follow-up questions that change the practices', () => {
@@ -55,12 +55,13 @@ test('every situation has follow-up questions that change the practices', () => 
 });
 
 test('goals and experience shape the plan, and progress moves on', () => {
-  const plan = { ...EMPTY_PLAN, situation: 'job_interview', experience: 'first', goals: ['calm'], done: [0] };
+  const plan = { ...EMPTY_PLAN, situation: 'job_interview', experience: 'first', goals: ['calm'], done: { french: [0] } };
   const steps = planSteps(plan);
   assert.match(steps[0].mission, /first time/);
   assert.ok(steps.every(({ focus }) => /calm/i.test(focus)));
-  assert.equal(nextStep(plan), 1);
-  assert.equal(nextStep({ ...plan, done: steps.map((_, index) => index) }), null);
+  assert.equal(nextStep(plan, 'french'), 1);
+  assert.equal(nextStep(plan, 'spanish'), 0, 'another language keeps its own steps');
+  assert.equal(nextStep({ ...plan, done: { french: steps.map((_, index) => index) } }, 'french'), null);
   assert.equal(planSteps({ ...plan, goals: [] })[0].focus, undefined);
 });
 

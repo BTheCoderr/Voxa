@@ -1,0 +1,144 @@
+{
+ "note": "Written by Claude as examples of the behaviour Voxa aims for. These are not replies from the live coach, and no fluent speaker has checked them yet.",
+ "learningPath": "business_english",
+ "interactions": [
+  {
+   "id": "english-for-ar-1",
+   "level": "beginner",
+   "scenarioId": "restaurant",
+   "explainedIn": "ar",
+   "coach": "Hi there! What can I get for you?",
+   "learner": "I want coffee.",
+   "corrections": [
+    {
+     "original": "I want coffee",
+     "improved": "I’d like a coffee, please",
+     "explanation": "عبارة “I want” مباشرة. أما “I’d like” فهي ألطف، ومعناها «أودّ»."
+    }
+   ],
+   "reply": "Sure. Would you like milk with that?",
+   "replyMeans": "بالتأكيد. هل تريد معها حليبًا؟",
+   "reviewFor": "Is the Arabic explanation natural and easy?"
+  },
+  {
+   "id": "english-for-ar-2",
+   "level": "beginner",
+   "scenarioId": "small_talk",
+   "explainedIn": "ar",
+   "coach": "What do you do?",
+   "learner": "I teacher in a school.",
+   "corrections": [
+    {
+     "original": "I teacher",
+     "improved": "I’m a teacher",
+     "explanation": "الجملة الإنجليزية تحتاج إلى فعل: “am”. وقبل اسم المهنة نقول “a”."
+    }
+   ],
+   "reply": "That’s great. What do you teach?",
+   "replyMeans": "هذا رائع. ماذا تدرّس؟",
+   "reviewFor": "Is the missing verb explained in a way that a beginner understands?"
+  },
+  {
+   "id": "english-for-ar-3",
+   "level": "beginner",
+   "scenarioId": "travel",
+   "explainedIn": "ar",
+   "coach": "Hello, can I help you?",
+   "learner": "Yes. Where the station?",
+   "corrections": [
+    {
+     "original": "Where the station?",
+     "improved": "Where is the station?",
+     "explanation": "في الإنجليزية نضع “is” بعد “where”، وفي العربية لا نحتاج إلى فعل هنا."
+    }
+   ],
+   "reply": "It’s two streets away. Are you walking?",
+   "replyMeans": "إنها على بعد شارعين. هل تذهب مشيًا؟",
+   "reviewFor": "Do the English words sit correctly inside the Arabic line?"
+  },
+  {
+   "id": "english-for-ar-4",
+   "level": "intermediate",
+   "scenarioId": "job_interview",
+   "explainedIn": "ar",
+   "coach": "Tell me about your last job.",
+   "learner": "The manager who I worked with him was very helpful.",
+   "corrections": [
+    {
+     "original": "who I worked with him",
+     "improved": "who I worked with",
+     "explanation": "في الإنجليزية لا نكرر الضمير “him”، بخلاف قولنا «الذي عملت معه»."
+    }
+   ],
+   "reply": "What did you learn from that manager?",
+   "replyMeans": "ماذا تعلمت من ذلك المدير؟",
+   "reviewFor": "Is the comparison with Arabic correct and helpful?"
+  },
+  {
+   "id": "english-for-ar-5",
+   "level": "intermediate",
+   "scenarioId": "business_meeting",
+   "explainedIn": "ar",
+   "coach": "Do you agree with this plan?",
+   "learner": "I am agree, but we need more time.",
+   "corrections": [
+    {
+     "original": "I am agree",
+     "improved": "I agree",
+     "explanation": "كلمة “agree” فعل، فلا نضع قبلها “am”."
+    }
+   ],
+   "reply": "How much more time would you need?",
+   "replyMeans": "كم تحتاجون من الوقت الإضافي؟",
+   "reviewFor": "Is the rule short and exact?"
+  },
+  {
+   "id": "english-for-ar-6",
+   "level": "intermediate",
+   "scenarioId": "customer_support",
+   "explainedIn": "ar",
+   "coach": "What seems to be the problem?",
+   "learner": "I bought it yesterday and it is broken today.",
+   "corrections": [],
+   "reply": "I’m sorry about that. Do you have the receipt?",
+   "replyMeans": "أعتذر عن ذلك. هل لديك إيصال الشراء؟",
+   "reviewFor": "Nothing is corrected. Is that right?"
+  },
+  {
+   "id": "english-for-ar-7",
+   "level": "advanced",
+   "scenarioId": "networking",
+   "explainedIn": "ar",
+   "coach": "What brings you to this event?",
+   "learner": "I'm interested to know more about solar energy.",
+   "corrections": [
+    {
+     "original": "I'm interested to know more",
+     "improved": "I’m interested in learning more",
+     "explanation": "بعد “interested” نستعمل “in” ثم الفعل مع “-ing”."
+    }
+   ],
+   "reply": "You’re in the right place. Which part interests you most?",
+   "replyMeans": "أنت في المكان المناسب. ما أكثر جانب يثير اهتمامك؟",
+   "reviewFor": "“Interested to know” also exists. Is the correction justified?"
+  },
+  {
+   "id": "english-for-ar-8",
+   "level": "advanced",
+   "scenarioId": "difficult_conversation",
+   "explainedIn": "ar",
+   "coach": "You seem annoyed with me.",
+   "learner": "I'm not annoyed, I just wish you told me earlier.",
+   "corrections": [
+    {
+     "original": "I just wish you told me earlier",
+     "improved": "I just wish you’d told me earlier",
+     "explanation": "للتمني عن شيء مضى نقول “wish” ثم “had” مع التصريف الثالث."
+    }
+   ],
+   "reply": "That’s fair. What would have helped you most?",
+   "replyMeans": "معك حق. ما الذي كان سيساعدك أكثر؟",
+   "reviewFor": "Is the grammar term “التصريف الثالث” the usual one?"
+  }
+ ]
+}

@@ -12,24 +12,25 @@ import { availableInterfaceLanguages, pickInterfaceLanguage } from '@/lib/i18n/c
 import { setLayoutMirrored } from '@/lib/text/direction';
 
 const KEY = 'voxa.interface-language.v1';
+const TRIED_KEY = 'voxa.layout-direction-tried.v1';
 
 /** English only when unset. `VOXA_LANGUAGE_MATRIX.md` says when a language may go to the App Store. */
 export const INTERFACE_LANGUAGES = availableInterfaceLanguages(process.env.EXPO_PUBLIC_INTERFACE_LANGUAGES);
 
 const onServer = Platform.OS === 'web' && typeof window === 'undefined';
 
-function savedLanguage(): string | null {
+function recall(key: string): string | null {
   try {
-    return Platform.OS === 'web' ? window.localStorage.getItem(KEY) : SecureStore.getItem(KEY);
+    return Platform.OS === 'web' ? window.localStorage.getItem(key) : SecureStore.getItem(key);
   } catch {
     return null;
   }
 }
 
-function save(language: InterfaceLanguage) {
+function remember(key: string, value: string) {
   try {
-    if (Platform.OS === 'web') window.localStorage.setItem(KEY, language);
-    else SecureStore.setItem(KEY, language);
+    if (Platform.OS === 'web') window.localStorage.setItem(key, value);
+    else SecureStore.setItem(key, value);
   } catch {
     // The app still changes now, and follows the phone's language the next time.
   }
@@ -42,7 +43,14 @@ function applyDirection(rtl: boolean) {
     return;
   }
   setLayoutMirrored(I18nManager.isRTL);
-  if (I18nManager.isRTL === rtl) return;
+  if (I18nManager.isRTL === rtl) {
+    remember(TRIED_KEY, '');
+    return;
+  }
+  // One restart is enough. If the phone still refuses, the app opens in the old direction, not in a loop.
+  const wanted = rtl ? 'rtl' : 'ltr';
+  if (recall(TRIED_KEY) === wanted) return;
+  remember(TRIED_KEY, wanted);
   I18nManager.allowRTL(rtl);
   I18nManager.forceRTL(rtl);
   void reloadAppAsync('Layout direction');
@@ -51,14 +59,15 @@ function applyDirection(rtl: boolean) {
 function start() {
   if (onServer) return;
   const device = getLocales().map(({ languageCode }) => languageCode);
-  const language = pickInterfaceLanguage(INTERFACE_LANGUAGES, savedLanguage(), device);
+  const language = pickInterfaceLanguage(INTERFACE_LANGUAGES, recall(KEY), device);
   setInterfaceLanguage(language);
   if (Platform.OS === 'web') document.documentElement.lang = language;
   applyDirection(language === 'ar');
 }
 
 export async function changeInterfaceLanguage(language: InterfaceLanguage): Promise<void> {
-  save(language);
+  remember(KEY, language);
+  remember(TRIED_KEY, '');
   if (Platform.OS === 'web') {
     window.location.reload();
     return;

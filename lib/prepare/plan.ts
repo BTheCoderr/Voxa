@@ -20,8 +20,8 @@ export type PrepPlan = {
   answers: Record<string, string>;
   /** The day it happens, as `YYYY-MM-DD`. */
   date: string | null;
-  /** Practices finished, by position in `planSteps`. */
-  done: number[];
+  /** Practices finished in each language, by position in `planSteps`. */
+  done: Record<string, number[]>;
   outcome?: PlanOutcome;
 };
 
@@ -31,10 +31,19 @@ export const EMPTY_PLAN: Omit<PrepPlan, 'situation'> = {
   goals: [],
   answers: {},
   date: null,
-  done: [],
+  done: {},
 };
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+function readDone(saved: unknown): PrepPlan['done'] {
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+  return Object.fromEntries(
+    Object.entries(saved).flatMap(([path, done]) => (Array.isArray(done) ? [[path, done.filter(Number.isInteger)]] : [])),
+  );
+}
+
+export const stepsDone = (plan: PrepPlan, path: string): number[] => plan.done[path] ?? [];
 
 export function readPlan(raw: string | null): PrepPlan | null {
   try {
@@ -47,7 +56,7 @@ export function readPlan(raw: string | null): PrepPlan | null {
       goals: Array.isArray(saved.goals) ? saved.goals : [],
       answers: saved.answers && typeof saved.answers === 'object' ? saved.answers : {},
       date: typeof saved.date === 'string' && DAY_KEY.test(saved.date) ? saved.date : null,
-      done: Array.isArray(saved.done) ? saved.done.filter(Number.isInteger) : [],
+      done: readDone(saved.done),
     };
   } catch {
     return null;
@@ -79,8 +88,9 @@ export function planSteps(plan: PrepPlan): (PracticeStep & { focus?: string })[]
   return steps.map((step, index) => ({ ...step, focus: focuses[index % (focuses.length || 1)] }));
 }
 
-export function nextStep(plan: PrepPlan): number | null {
-  const next = planSteps(plan).findIndex((_, index) => !plan.done.includes(index));
+export function nextStep(plan: PrepPlan, path: string): number | null {
+  const done = stepsDone(plan, path);
+  const next = planSteps(plan).findIndex((_, index) => !done.includes(index));
   return next === -1 ? null : next;
 }
 

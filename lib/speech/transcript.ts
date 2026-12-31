@@ -10,6 +10,21 @@ export function joinTranscript(before: string, next: string): string {
   return noSpace ? `${said}${heard}` : `${said} ${heard}`;
 }
 
+/**
+ * The recognizer to ask for. A phone without the exact one may still know the language with another
+ * region, such as fr-CA for fr-FR. Null when it doesn't know the language at all.
+ */
+export function pickSpeechLocale(wanted: string, onPhone: readonly string[]): string | null {
+  if (onPhone.length === 0) return wanted;
+  const same = (a: string, b: string) => a.replace('_', '-').toLowerCase() === b.replace('_', '-').toLowerCase();
+  const language = (locale: string) => locale.split(/[-_]/)[0]!.toLowerCase();
+  return (
+    onPhone.find((locale) => same(locale, wanted)) ??
+    onPhone.find((locale) => language(locale) === language(wanted)) ??
+    null
+  );
+}
+
 export type HeardWord = { text: string; heard: boolean };
 
 /** Vowel marks and accents are left out of the comparison: phones write them inconsistently. */

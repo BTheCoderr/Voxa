@@ -82,7 +82,7 @@ function RepeatResult({ target, heard }: { target: string; heard: string }) {
   return (
     <View style={styles.result} accessibilityLiveRegion="polite">
       <VoxaText variant="caption">{t('Your phone heard')}</VoxaText>
-      <VoxaText variant="lead" style={directionStyle(heard)}>
+      <VoxaText variant="lead" style={directionStyle(heard, true)}>
         {heard}
       </VoxaText>
       <VoxaText variant="caption">

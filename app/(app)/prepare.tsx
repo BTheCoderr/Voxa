@@ -11,20 +11,21 @@ import { palette, radii, spacing } from '@/constants/theme';
 import { SITUATION_CHARS } from '@/lib/ai/coachPayload';
 import { openScenarioPractice } from '@/lib/ai/openPractice';
 import { trackEvent } from '@/lib/analytics/track';
-import { DEFAULT_LAUNCH_LANGUAGE } from '@/lib/learningPath/display';
 import { planStepRef } from '@/lib/practice/steps';
 import {
   addDays,
   daysUntil,
   EMPTY_PLAN,
   nextStep,
+  stepsDone,
   planSteps,
   whenLabel,
   type PlanOutcome,
   type PrepPlan,
 } from '@/lib/prepare/plan';
 import { planStore, usePrepPlan } from '@/lib/prepare/usePrepPlan';
-import { getPreferredLanguage } from '@/lib/preferences/storage';
+import { usePracticePath } from '@/lib/preferences/usePracticePath';
+import { fromApiLearningPath } from '@/lib/realtime/learningPath';
 import { localDayKey } from '@/lib/progress/streak';
 import { directionStyle } from '@/lib/text/direction';
 import { dateLocale, t } from '@/lib/i18n/core';
@@ -98,7 +99,7 @@ function Questions({ plan, onDone }: { plan: PrepPlan; onDone: () => void }) {
           <Chips
             options={options}
             isOn={(option) => plan.answers[id] === option}
-            onPress={(option) => void save({ answers: { ...plan.answers, [id]: option }, done: [] })}
+            onPress={(option) => void save({ answers: { ...plan.answers, [id]: option }, done: {} })}
           />
         </Question>
       ))}
@@ -169,13 +170,14 @@ function Questions({ plan, onDone }: { plan: PrepPlan; onDone: () => void }) {
 function Plan({ plan, onEdit }: { plan: PrepPlan; onEdit: () => void }) {
   const situation = getSituation(plan.situation)!;
   const steps = planSteps(plan);
-  const next = nextStep(plan);
+  const path = usePracticePath();
+  const next = nextStep(plan, path);
   const today = localDayKey();
   const passed = plan.date !== null && daysUntil(plan.date, today) < 0;
 
-  const start = async (index: number) => {
+  const start = (index: number) => {
     const { focus, mission } = steps[index]!;
-    openScenarioPractice(situation.scenarioId, (await getPreferredLanguage()) ?? DEFAULT_LAUNCH_LANGUAGE, {
+    openScenarioPractice(situation.scenarioId, fromApiLearningPath(path), {
       focus,
       mission,
       situation: plan.context,
@@ -211,7 +213,7 @@ function Plan({ plan, onEdit }: { plan: PrepPlan; onEdit: () => void }) {
       ) : null}
 
       {steps.map((step, index) => {
-        const done = plan.done.includes(index);
+        const done = stepsDone(plan, path).includes(index);
         return (
           <GlassPanel key={index} style={styles.panel}>
             <VoxaText variant="caption">{`${t('Practice {index} of {count}', { index: index + 1, count: steps.length })}${done ? ` · ${t('Done')}` : ''}`}</VoxaText>

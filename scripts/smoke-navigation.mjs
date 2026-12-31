@@ -10,12 +10,12 @@
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import http from 'node:http';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 
 import { PRACTICE_EVENTS } from '../constants/events.ts';
+import { session, startStandIn } from './web-stand-in.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -45,20 +45,7 @@ if (!dist) {
 
 // ─── Stand-in backend and file server ────────────────────────────────────────
 
-const user = {
-  id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'learner@example.com', is_anonymous: false,
-  app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z',
-};
-// A made-up session for the stand-in backend. It opens nothing.
-const encode = (part) => Buffer.from(JSON.stringify(part)).toString('base64url');
-const session = {
-  access_token: [encode({ alg: 'HS256' }), encode({ sub: 'u1', exp: 4e9 }), 'x'].join('.'), refresh_token: 'r', token_type: 'bearer',
-  expires_in: 1e9, expires_at: 4e9, user,
-};
-const coach = { down: false, delay: 0, requests: [] };
-
 function coachAnswer(body) {
-  coach.requests.push(body);
   const review = {
     headline: 'Good start', strength: 'Clear answers', strengthTag: 'clarity', focus: 'Add a detail',
     focusTag: 'fluency', nextMission: 'Add one example', suggestedScenarioId: 'job_interview',
@@ -76,45 +63,7 @@ function coachAnswer(body) {
   };
 }
 
-function api(url, method, body, headers) {
-  if (url.pathname.includes('ai-chat-coach')) {
-    if (coach.down) return [503, { error: 'down', code: 'provider_error' }];
-    return method === 'GET' ? [200, { freePractice: { kind: 'once' } }] : [200, coachAnswer(JSON.parse(body))];
-  }
-  if (url.pathname.includes('/functions/v1/')) return [200, { configured: false }];
-  if (url.pathname.includes('/auth/v1/user')) return [200, user];
-  if (url.pathname.includes('/auth/v1/')) return [200, {}];
-  const one = (headers.accept ?? '').includes('pgrst.object');
-  return [200, one ? (method === 'POST' ? { id: 'c1' } : null) : []];
-}
-
-function findFile(pathname) {
-  const clean = decodeURIComponent(pathname).replace(/^\/+|\/+$/g, '');
-  const exact = [clean, `${clean}.html`, path.join(clean, 'index.html')].find(
-    (file) => file && fs.existsSync(path.join(dist, file)) && fs.statSync(path.join(dist, file)).isFile(),
-  );
-  if (exact || !clean) return exact ?? 'index.html';
-  const folder = path.join(dist, path.dirname(clean));
-  const dynamic = fs.existsSync(folder) && fs.readdirSync(folder).find((name) => /^\[.*\]\.html$/.test(name));
-  return dynamic ? path.join(path.dirname(clean), dynamic) : '+not-found.html';
-}
-
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.ttf': 'font/ttf' };
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, BASE);
-  if (/^\/(auth|rest|functions)\/v1\//.test(url.pathname)) {
-    let body = '';
-    for await (const chunk of req) body += chunk;
-    if (coach.delay && url.pathname.includes('ai-chat-coach')) await new Promise((done) => setTimeout(done, coach.delay));
-    const [status, json] = api(url, req.method, body, req.headers);
-    res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(json));
-    return;
-  }
-  const file = findFile(url.pathname);
-  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
-  fs.createReadStream(path.join(dist, file)).pipe(res);
-});
-await new Promise((resolve) => server.listen(PORT, resolve));
+const { coach, server } = await startStandIn({ dist, port: PORT, answer: coachAnswer });
 
 // ─── What to open ────────────────────────────────────────────────────────────
 

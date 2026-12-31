@@ -142,7 +142,7 @@ type LessonPhraseProps = Omit<NonNullable<LessonNode['phrases']>[number], 'means
 function LessonPhraseCard({ means, playback, roman, text, tools }: LessonPhraseProps) {
   return (
     <GlassPanel tone="lavender" style={styles.phrase}>
-      <VoxaText variant="lead" style={[styles.target, directionStyle(text)]}>
+      <VoxaText variant="lead" style={[styles.target, directionStyle(text, true)]}>
         {text}
       </VoxaText>
       {roman ? <VoxaText variant="body">{roman}</VoxaText> : null}

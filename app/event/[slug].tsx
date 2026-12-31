@@ -13,10 +13,10 @@ import { openScenarioPractice } from '@/lib/ai/openPractice';
 import { trackEvent } from '@/lib/analytics/track';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { isGuest } from '@/lib/auth/guest';
+import { eventStepsDone } from '@/lib/events/progress';
 import { eventProgressStore } from '@/lib/events/useEventProgress';
-import { DEFAULT_LAUNCH_LANGUAGE } from '@/lib/learningPath/display';
 import { eventStepRef } from '@/lib/practice/steps';
-import { getPreferredLanguage } from '@/lib/preferences/storage';
+import { usePracticePath } from '@/lib/preferences/usePracticePath';
 import { fromApiLearningPath } from '@/lib/realtime/learningPath';
 import { dateLocale, t } from '@/lib/i18n/core';
 
@@ -47,7 +47,9 @@ export default function EventScreen() {
 function EventPage({ event }: { event: PracticeEvent }) {
   const { user } = useAuth();
   const signedIn = Boolean(user) && !isGuest(user);
-  const done = eventProgressStore.use()[event.slug] ?? [];
+  const chosenPath = usePracticePath();
+  const path = event.path ?? chosenPath;
+  const done = eventStepsDone(eventProgressStore.use(), event.slug, path);
   const status = PREVIEW && !event.schedule ? 'open' : getEventStatus(event);
   const finished = event.steps.every((_, index) => done.includes(index));
   const next = event.steps.findIndex((_, index) => !done.includes(index));
@@ -56,17 +58,14 @@ function EventPage({ event }: { event: PracticeEvent }) {
     trackEvent('event_viewed', { event: event.slug, status, signed_in: signedIn });
   }, [event.slug, signedIn, status]);
 
-  const start = async (index: number) => {
+  const start = (index: number) => {
     if (!signedIn) {
       router.push({ pathname: '/(auth)/sign-in', params: { mode: 'sign_up', next: `/event/${event.slug}` } });
       return;
     }
     const step = event.steps[index]!;
     trackEvent('event_step_started', { event: event.slug, step: index });
-    const language = event.path
-      ? fromApiLearningPath(event.path)
-      : ((await getPreferredLanguage()) ?? DEFAULT_LAUNCH_LANGUAGE);
-    openScenarioPractice(step.scenarioId, language, {
+    openScenarioPractice(step.scenarioId, fromApiLearningPath(path), {
       focus: step.focus,
       mission: step.mission,
       step: eventStepRef(event.slug, index),

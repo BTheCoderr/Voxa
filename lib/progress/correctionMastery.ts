@@ -1,11 +1,12 @@
-import { LANGUAGE_TRACKS } from '@/constants/languages';
-import { getScenario, type ScenarioId } from '@/constants/scenarios';
+import { LANGUAGE_TRACKS } from '../../constants/languages.ts';
+import { getScenario, type ScenarioId } from '../../constants/scenarios.ts';
 import type {
   CorrectionMasteryConversation,
   CorrectionMasteryData,
 } from '@/lib/db/conversations';
 import type { CorrectionRow } from '@/lib/db/database.types';
 import type { ApiLearningPath } from '@/lib/realtime/learningPath';
+import { stripVowelMarks } from '../../supabase/functions/_shared/textKeys.ts';
 import { t, tn } from '../i18n/core.ts';
 
 export type CorrectionMasteryStatus = 'new' | 'recurring' | 'improving' | 'mastered';
@@ -65,10 +66,10 @@ function correctionTarget(correction: CorrectionRow): string {
 }
 
 function normalizePhrase(value: string): string {
-  return value
-    .normalize('NFKC')
-    .toLocaleLowerCase()
-    .replace(/[^\w\s\u00C0-\u024F\u3400-\u9FFF]/g, ' ')
+  return stripVowelMarks(value.normalize('NFKC'))
+    .toLowerCase()
+    // Letters of every script. Leaving Arabic out here once hid every repeated Arabic mistake.
+    .replace(/[^\p{L}\p{M}\p{N}_\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }

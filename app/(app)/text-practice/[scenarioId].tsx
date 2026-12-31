@@ -155,8 +155,8 @@ function TextSessionActive({
   const [levelSheet, setLevelSheet] = useState(false);
   const [unfinished, setUnfinished] = useState<UnfinishedPractice | null>(null);
   useEffect(() => {
-    void loadUnfinished(userId).then((saved) => {
-      if (saved?.scenarioId === scenario.id && saved.learningPath === learningPath) setUnfinished(saved);
+    void loadUnfinished(userId, learningPath).then((saved) => {
+      if (saved?.scenarioId === scenario.id) setUnfinished(saved);
     });
   }, [learningPath, scenario.id, userId]);
 
@@ -363,7 +363,7 @@ function TextSessionActive({
     if (!ok) return;
 
     setUnfinished(null);
-    void clearUnfinished();
+    void clearUnfinished(learningPath);
     const opener = starter.firstAssistantMessage;
     const openerId = nextId('assistant');
     setMessages([
@@ -600,7 +600,7 @@ function TextSessionActive({
       }
     }
 
-    void clearUnfinished();
+    void clearUnfinished(learningPath);
     const summary = sessionSummaryFromReview(review);
     setSessionSummary(summary);
     setSessionReview(review);
@@ -610,7 +610,7 @@ function TextSessionActive({
     setStartedAt(null);
 
     try {
-      await savePersonalizedMission(review);
+      await savePersonalizedMission(review, learningPath);
     } catch (e) {
       console.warn('savePersonalizedMission', e);
     }
@@ -636,7 +636,7 @@ function TextSessionActive({
       void recordFinished(recentKey, messages.filter((m) => m.role === 'assistant').map((m) => m.text));
       void trackOnce('first_practice_completed', { scenario_id: scenario.id, learning_path: learningPath });
       if (guest) await markGuestPracticed();
-      if (step) await recordStep(step).catch((e: unknown) => console.warn('recordStep', e));
+      if (step) await recordStep(step, learningPath).catch((e: unknown) => console.warn('recordStep', e));
       try {
         await addXpFromSession(xpEarned, { conversationId: cid ?? undefined, source: 'text_session' });
       } catch (e) {

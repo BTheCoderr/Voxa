@@ -19,6 +19,9 @@ export type UnfinishedPractice = {
   savedAt: number;
 };
 
+export const UNFINISHED_KEY = '@voxa/practice/v1/unfinished';
+export const unfinishedKey = (path: ApiLearningPath) => `${UNFINISHED_KEY}/${path}`;
+
 const KEEP_MS = 24 * 60 * 60 * 1000;
 
 /** Null when there is nothing this person can still pick up. */

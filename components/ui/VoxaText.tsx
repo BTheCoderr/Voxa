@@ -3,7 +3,7 @@ import { StyleSheet, Text, type TextProps } from 'react-native';
 
 import { useSurfaceColors } from '@/components/ui/surfaceTone';
 import { typography } from '@/constants/theme';
-import { directionStyle } from '@/lib/text/direction';
+import { directionStyle, isRightToLeft, tidyText } from '@/lib/text/direction';
 
 type Variant = 'hero' | 'title' | 'lead' | 'body' | 'muted' | 'caption';
 
@@ -28,7 +28,9 @@ const plainText = (children: ReactNode): string =>
 
 export function VoxaText({ variant = 'body', style, children, ...rest }: Props) {
   const colors = useSurfaceColors();
-  const direction = directionStyle(plainText(children));
+  const text = plainText(children);
+  const direction = directionStyle(text);
+  const only = Children.toArray(children).every((child) => typeof child === 'string' || typeof child === 'number');
 
   return (
     <Text
@@ -41,7 +43,7 @@ export function VoxaText({ variant = 'body', style, children, ...rest }: Props) 
         direction?.letterSpacing === 0 && styles.joined,
       ]}
       {...rest}>
-      {children}
+      {only ? tidyText(text) : Children.map(children, (child) => (typeof child === 'string' ? tidyText(child, isRightToLeft(text)) : child))}
     </Text>
   );
 }

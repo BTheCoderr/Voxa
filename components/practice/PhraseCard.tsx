@@ -28,7 +28,7 @@ export function PhraseCard({ correction, playback, tools }: Props) {
         <>
           <VoxaText variant="caption" style={styles.label}>{t('You said')}</VoxaText>
           <GlassPanel style={styles.phrase}>
-            <VoxaText variant="lead">{original}</VoxaText>
+            <VoxaText variant="lead" style={directionStyle(original, true)}>{original}</VoxaText>
           </GlassPanel>
         </>
       ) : null}
@@ -37,12 +37,12 @@ export function PhraseCard({ correction, playback, tools }: Props) {
         <>
           <VoxaText variant="caption" style={styles.label}>{t('Try saying')}</VoxaText>
           <GlassPanel tone="lavender" style={styles.phrase}>
-            <VoxaText variant="lead" style={[styles.improved, directionStyle(improved)]}>
+            <VoxaText variant="lead" style={[styles.improved, directionStyle(improved, true)]}>
               {highlightChange(original ?? '', improved).map((segment, index) => (
                 <VoxaText
                   key={index}
                   variant="lead"
-                  style={[styles.improved, segment.changed && styles.changed, directionStyle(improved)]}>
+                  style={[styles.improved, segment.changed && styles.changed, directionStyle(improved, true)]}>
                   {segment.text}
                 </VoxaText>
               ))}

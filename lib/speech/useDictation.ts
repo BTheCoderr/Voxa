@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { trackEvent } from '@/lib/analytics/track';
-import { joinTranscript } from '@/lib/speech/transcript';
+import { joinTranscript, pickSpeechLocale } from '@/lib/speech/transcript';
 import { stopTtsPlayback } from '@/lib/tts/elevenLabsTts';
 import { t } from '../i18n/core.ts';
 
@@ -99,6 +99,15 @@ export function useDictation({
         setError(PROBLEMS['not-allowed']!);
         return;
       }
+      const known = await speech.getSupportedLocales({}).catch(() => ({ locales: [], installedLocales: [] }));
+      const lang =
+        (known.installedLocales.length ? pickSpeechLocale(locale, known.installedLocales) : null) ??
+        pickSpeechLocale(locale, known.locales);
+      if (!lang) {
+        setError(PROBLEMS['language-not-supported']!);
+        trackEvent('dictation_failed', { reason: 'language-not-supported', locale });
+        return;
+      }
 
       let silence: ReturnType<typeof setTimeout> | undefined;
       const waitFor = (ms: number | null) => {
@@ -115,7 +124,9 @@ export function useDictation({
           setHeard(current.text);
           waitFor(pauseSeconds === null ? null : pauseSeconds * 1000);
         }),
-        speech.addListener('error', ({ error: code }) => {
+        speech.addListener('error', ({ error }) => {
+          // Permission was just given, so this is how iPhones say they can't do this language offline.
+          const code = error === 'not-allowed' ? 'language-not-supported' : error;
           const nothingHeard = !session.current?.text;
           if (nothingHeard && code !== 'aborted') {
             setError(PROBLEMS[code] ?? `${t('Speech to text stopped. Try again.')} ${KEYBOARD_HINT}`);
@@ -141,13 +152,13 @@ export function useDictation({
       setListening(true);
       waitFor(pauseSeconds === null ? null : FIRST_WORD_MS);
       speech.start({
-        lang: locale,
+        lang,
         interimResults: true,
         continuous: true,
         requiresOnDeviceRecognition: true,
         addsPunctuation: true,
       });
-      trackEvent('dictation_started', { locale });
+      trackEvent('dictation_started', { locale: lang });
     } catch {
       close(false);
       setError(`${t('Speech to text didn’t start. Try again.')} ${KEYBOARD_HINT}`);

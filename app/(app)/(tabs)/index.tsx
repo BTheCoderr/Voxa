@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -84,103 +84,73 @@ export default function PracticeHomeScreen() {
   const { phrases } = usePhrasebook();
   const userId = useAuth().user?.id;
   const { progress, progressHydrated, refresh } = useProgress();
+  const latestLoad = useRef(0);
+
+  const load = useCallback(async () => {
+    const request = ++latestLoad.current;
+    const isCurrent = () => latestLoad.current === request;
+    const [stored, nudgesEnabled] = await Promise.all([getPreferredLanguage(), getComebackNudgesEnabled()]);
+    const selectedLanguage = stored ?? DEFAULT_LAUNCH_LANGUAGE;
+    const learningPath = toApiLearningPath(selectedLanguage);
+    const [localPlan, selectedLevel, lessonLevel, completedIds, recentPractice, saved] = await Promise.all([
+      loadPersonalizedMission(learningPath),
+      getPreferredLevel(selectedLanguage),
+      getLessonLevel(selectedLanguage),
+      getCompletedLessonIds(),
+      loadRecent(),
+      userId && getAiPracticeMode() === 'text' ? loadUnfinished(userId, learningPath) : null,
+    ]);
+    if (!isCurrent()) return;
+    const savedScenario = saved ? getScenario(saved.scenarioId as ScenarioId) : undefined;
+    setRecent(recentPractice);
+    setUnfinished(savedScenario ? { scenarioId: savedScenario.id, title: savedScenario.title } : null);
+    setLessonPath({ level: lessonLevel, completedIds });
+    setPracticeLevel(selectedLevel);
+    setCoachNudgesEnabled(nudgesEnabled);
+
+    let mission = localPlan;
+    let weekly: Awaited<ReturnType<typeof loadWeeklyCoachPlan>> | null = null;
+    let last: { id: string; title: string } | null = null;
+    if (userId) {
+      try {
+        const [rows, loadedWeeklyPlan] = await Promise.all([
+          getRecentReviewedConversations(supabase, userId, learningPath, 10),
+          loadWeeklyCoachPlan(supabase, userId, learningPath),
+        ]);
+        mission ??= buildMissionFromCoachMemory(buildLearnerCoachMemory(rows));
+        weekly = loadedWeeklyPlan;
+        last = rows[0] ? { id: rows[0].id, title: rows[0].scenario_title } : null;
+      } catch (error) {
+        console.warn('loadCloudCoaching', error);
+      }
+    }
+    if (!isCurrent()) return;
+    setPersonalizedMission(mission);
+    setWeeklyPlan(weekly);
+    setLastSession(last);
+    setLanguage(selectedLanguage);
+  }, [userId]);
 
   useFocusEffect(
     useCallback(() => {
-      void (async () => {
-        const [stored, localPlan, nudgesEnabled] = await Promise.all([
-          getPreferredLanguage(),
-          loadPersonalizedMission(),
-          getComebackNudgesEnabled(),
-        ]);
-        const selectedLanguage = stored ?? DEFAULT_LAUNCH_LANGUAGE;
-        const selectedLevel = await getPreferredLevel(selectedLanguage);
-        let resolvedPlan = localPlan;
-
-        setRecent(await loadRecent());
-        const saved = userId && getAiPracticeMode() === 'text' ? await loadUnfinished(userId) : null;
-        const savedScenario = saved ? getScenario(saved.scenarioId as ScenarioId) : undefined;
-        setUnfinished(
-          savedScenario && saved?.learningPath === toApiLearningPath(selectedLanguage)
-            ? { scenarioId: savedScenario.id, title: savedScenario.title }
-            : null,
-        );
-
-        if (userId) {
-          try {
-            const learningPath = toApiLearningPath(selectedLanguage);
-            const [rows, loadedWeeklyPlan] = await Promise.all([
-              getRecentReviewedConversations(
-                supabase,
-                userId,
-                learningPath,
-                10,
-              ),
-              loadWeeklyCoachPlan(
-                supabase,
-                userId,
-                learningPath,
-              ),
-            ]);
-            if (!resolvedPlan) {
-              resolvedPlan = buildMissionFromCoachMemory(buildLearnerCoachMemory(rows));
-            }
-            setWeeklyPlan(loadedWeeklyPlan);
-            setLastSession(rows[0] ? { id: rows[0].id, title: rows[0].scenario_title } : null);
-          } catch (error) {
-            console.warn('loadCloudCoaching', error);
-            setWeeklyPlan(null);
-            setLastSession(null);
-          }
-        } else {
-          setWeeklyPlan(null);
-          setLastSession(null);
-        }
-
-        const [lessonLevel, completedIds] = await Promise.all([
-          getLessonLevel(selectedLanguage),
-          getCompletedLessonIds(),
-        ]);
-        setLessonPath({ level: lessonLevel, completedIds });
-
-        setLanguage(selectedLanguage);
-        setPracticeLevel(selectedLevel);
-        setCoachNudgesEnabled(nudgesEnabled);
-        setPersonalizedMission(resolvedPlan);
-        await refresh();
-      })();
-    }, [refresh, userId]),
+      void load().then(refresh);
+    }, [load, refresh]),
   );
 
-  const onLanguageChange = useCallback(async (lang: LaunchLanguage) => {
-    setLanguage(lang);
-    setUnfinished(null);
-    const nextLevel = await getPreferredLevel(lang);
-    setPracticeLevel(nextLevel);
-    await setPreferredLanguage(lang);
-    const [lessonLevel, completedIds] = await Promise.all([getLessonLevel(lang), getCompletedLessonIds()]);
-    setLessonPath({ level: lessonLevel, completedIds });
-    trackEvent('learning_path_selected', { language: lang });
-
-    if (!userId) {
-      setWeeklyPlan(null);
-      return;
-    }
-
-    try {
-      const learningPath = toApiLearningPath(lang);
-      const [plan, rows] = await Promise.all([
-        loadWeeklyCoachPlan(supabase, userId, learningPath),
-        getRecentReviewedConversations(supabase, userId, learningPath, 1),
-      ]);
-      setWeeklyPlan(plan);
-      setLastSession(rows[0] ? { id: rows[0].id, title: rows[0].scenario_title } : null);
-    } catch (error) {
-      console.warn('loadWeeklyCoachPlanAfterPathChange', error);
+  const onLanguageChange = useCallback(
+    async (lang: LaunchLanguage) => {
+      trackEvent('learning_path_selected', { language: lang });
+      setLanguage(lang);
+      // Nothing from the language before may stay on screen while the new one loads.
+      setUnfinished(null);
+      setPersonalizedMission(null);
       setWeeklyPlan(null);
       setLastSession(null);
-    }
-  }, [userId]);
+      await setPreferredLanguage(lang);
+      await load();
+    },
+    [load],
+  );
 
   const effectiveLanguage = language ?? DEFAULT_LAUNCH_LANGUAGE;
 
@@ -267,7 +237,7 @@ export default function PracticeHomeScreen() {
         <LanguagePathPicker value={effectiveLanguage} onChange={(lang) => void onLanguageChange(lang)} />
 
         <HomeRow
-          caption={plan ? prepCaption(plan) : t('An interview, a trip, a hard talk')}
+          caption={plan ? prepCaption(plan, toApiLearningPath(effectiveLanguage)) : t('An interview, a trip, a hard talk')}
           title={plan ? t(getSituation(plan.situation)!.label) : t('Prepare for something real')}
           action={plan ? t('Open') : t('Start')}
           onPress={() => router.push('/(app)/prepare')}
@@ -420,9 +390,9 @@ export default function PracticeHomeScreen() {
   );
 }
 
-function prepCaption(plan: PrepPlan): string {
+function prepCaption(plan: PrepPlan, path: string): string {
   const when = plan.date ? whenLabel(plan.date, localDayKey()) : t('Coming up');
-  const next = nextStep(plan);
+  const next = nextStep(plan, path);
   if (!plan.experience) return t('Finish your answers');
   return next === null ? t('{when} · All practices done', { when }) : t('{when} · Next: {title}', { when, title: t(planSteps(plan)[next]!.title) });
 }
