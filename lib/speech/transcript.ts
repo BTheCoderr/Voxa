@@ -16,7 +16,8 @@ export type HeardWord = { text: string; heard: boolean };
 const plain = (word: string) =>
   word
     .normalize('NFD')
-    .replace(/\p{M}/gu, '')
+    .replace(/[\p{M}\u0640]/gu, '')
+    .replace(/ى/g, 'ي')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, '');
 

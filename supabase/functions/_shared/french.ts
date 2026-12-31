@@ -5,7 +5,7 @@
 export type FrenchRegister = "vous" | "tu";
 
 /** People who know each other, or are getting to know each other. Everyone else starts with “vous”. */
-const CASUAL_SCENARIOS = ["small_talk", "dating", "difficult_conversation", "custom"];
+const CASUAL_SCENARIOS = ["small_talk", "dating", "difficult_conversation"];
 
 /** What the learner chose in Coach settings wins over the usual register of the scene. */
 export function frenchRegister(scenarioId: string, style?: string | null): FrenchRegister {
@@ -14,7 +14,7 @@ export function frenchRegister(scenarioId: string, style?: string | null): Frenc
   return CASUAL_SCENARIOS.includes(scenarioId) ? "tu" : "vous";
 }
 
-const word = (list: string) => new RegExp(`(?<![\\p{L}’'-])(?:${list})(?![\\p{L}])`, "iu");
+const word = (list: string) => new RegExp(`(?<![\\p{L}’'])(?<!rendez-)(?:${list})(?![\\p{L}])`, "iu");
 const TU = word("tu|te|toi|ton|ta|tes|t[’'](?=\\p{L})\\p{L}+");
 const VOUS = word("vous|votre|vos");
 /** People quote the other form to explain it, and “vous” is also the plural of “tu”. */

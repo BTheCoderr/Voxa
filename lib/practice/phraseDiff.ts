@@ -1,3 +1,5 @@
+import { spokenKey } from '../../supabase/functions/_shared/textKeys.ts';
+
 export type PhraseSegment = { text: string; changed: boolean };
 
 /** Words and spaces stay whole; Chinese has no spaces, so each character is its own token. */
@@ -12,7 +14,8 @@ function tokenize(text: string): string[] {
 export function highlightChange(original: string, improved: string): PhraseSegment[] {
   const from = tokenize(original.trim());
   const to = tokenize(improved.trim());
-  const normalize = (token: string) => token.toLowerCase().replace(/’/g, "'");
+  // Vowel marks that only the coach writes aren't a change.
+  const normalize = (token: string) => (/\p{Script=Arabic}/u.test(token) ? spokenKey(token) : token.toLowerCase().replace(/’/g, "'"));
   const same = (a?: string, b?: string) =>
     a !== undefined && b !== undefined && normalize(a) === normalize(b);
 

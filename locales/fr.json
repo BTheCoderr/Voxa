@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSMicrophoneUsageDescription": "Voxa écoute pendant que vous dites une phrase, pour vous entraîner à l’oral. Votre téléphone la transforme en texte et l’enregistrement n’est jamais conservé.",
+    "NSSpeechRecognitionUsageDescription": "Voxa utilise la reconnaissance vocale de votre téléphone pour écrire ce que vous dites. Vous pouvez modifier le texte avant de l’envoyer."
+  }
+}

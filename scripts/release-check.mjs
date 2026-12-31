@@ -29,7 +29,7 @@ function checkSettings() {
   for (const [name, value] of Object.entries(env)) {
     if (name.startsWith('EXPO_PUBLIC_') && SECRET.test(value ?? '')) problems.push(`${name} looks like a private key.`);
   }
-  for (const name of ['FRENCH_ENABLED', 'ARABIC_ENABLED', 'COACHING_LANGUAGES']) {
+  for (const name of ['FRENCH_ENABLED', 'ARABIC_ENABLED', 'COACHING_LANGUAGES', 'INTERFACE_LANGUAGES']) {
     if (env[`EXPO_PUBLIC_${name}`]) console.log(`! ${name} is on. Fluent review must be done: VOXA_LANGUAGE_MATRIX.md.`);
   }
 }

@@ -24,6 +24,8 @@
  * POST requires a signed-in user JWT. The free practice and Plus limits are enforced here.
  */
 
+import { detectRegister } from "../_shared/french.ts";
+import { checkLanguages } from "./languageCheck.ts";
 import { lookupPlus, PLUS_CHECK_FAILED_MESSAGE } from "../_shared/plus.ts";
 import { buildCoachSystemPrompt } from "./prompts.ts";
 import { callGeminiCoach } from "./providers/gemini.ts";
@@ -170,16 +172,19 @@ async function runCoachWithFallback(
   systemPrompt: string,
   maxOutputTokens: number,
 ): Promise<{ result: ChatCoachResponse; providerUsed: Provider; usedFallback: boolean }> {
-  const attempts = planAttempts(readEnv, { preferLargerModel: body.track.preferLargerModel });
+  const attempts = planAttempts(readEnv, {
+    preferLargerModel: body.track.preferLargerModel || body.coachingLanguage === "ar",
+  });
   if (attempts.length === 0) throw new Error("Server misconfiguration: no AI provider keys set");
 
   let lastError: unknown;
   for (const [index, attempt] of attempts.entries()) {
     try {
-      const result = await withTimeout(
+      const answer = await withTimeout(
         callProvider(attempt, body, systemPrompt, maxOutputTokens),
         COACH_TIMEOUT_MS,
       );
+      const result = checkLanguages(answer, body);
       if (usesAnotherDialect(result.reply, body.dialect?.id)) throw new Error("Coach response used another dialect");
       return { result, providerUsed: attempt.provider, usedFallback: index > 0 };
     } catch (e) {
@@ -328,6 +333,7 @@ Deno.serve(async (req) => {
       usedFallback,
       messageCountAfter: usage.messages + 1,
       replyLength: result.reply.length,
+      frenchRegister: body.track.id === "french" ? detectRegister(result.reply) : undefined,
       translated: help.translateTo ? Boolean(result.replyTranslation) : null,
     }));
     return jsonResponse({

@@ -4,6 +4,7 @@
   "version": "1.1.0",
   "scripts": {
     "start": "expo start",
+    "start:languages": "EXPO_PUBLIC_FRENCH_ENABLED=true EXPO_PUBLIC_ARABIC_ENABLED=true EXPO_PUBLIC_COACHING_LANGUAGES=fr,ar EXPO_PUBLIC_INTERFACE_LANGUAGES=fr,ar expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",

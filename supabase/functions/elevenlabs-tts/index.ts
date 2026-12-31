@@ -86,6 +86,8 @@ type TtsRequest = {
   scenarioId: string;
   learningPath: string;
   dialect?: string;
+  /** Only for the languages behind a switch, so released ones sound as they always did. */
+  languageCode?: string;
 };
 
 const corsHeaders: Record<string, string> = {
@@ -197,6 +199,7 @@ function parseBody(raw: string): TtsRequest {
     scenarioId: resolvedScenarioId,
     learningPath: track.id,
     dialect: dialect?.id,
+    languageCode: track.switchName ? track.code : undefined,
   };
 }
 
@@ -253,6 +256,7 @@ async function callElevenLabsTts(
   voiceId: string,
   model: string,
   text: string,
+  languageCode?: string,
 ): Promise<Response> {
   const url = `${ELEVENLABS_TTS_BASE}/${encodeURIComponent(voiceId)}`;
   return fetch(url, {
@@ -265,6 +269,8 @@ async function callElevenLabsTts(
     body: JSON.stringify({
       text,
       model_id: model,
+      // Without it, a short French or Arabic line can be read with English sounds.
+      ...(languageCode ? { language_code: languageCode } : {}),
     }),
   });
 }
@@ -363,7 +369,7 @@ Deno.serve(async (req) => {
   }));
 
   try {
-    const res = await callElevenLabsTts(apiKey, voiceId, model, body.text);
+    const res = await callElevenLabsTts(apiKey, voiceId, model, body.text, body.languageCode);
 
     if (!res.ok) {
       const providerErr = await readProviderError(res);

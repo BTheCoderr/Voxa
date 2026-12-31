@@ -6,6 +6,7 @@ import { VoxaText } from '@/components/ui/VoxaText';
 import { spacing } from '@/constants/theme';
 import type { ChatCoachCorrection } from '@/lib/ai/providers/types';
 import { trackEvent } from '@/lib/analytics/track';
+import type { PhraseKind } from '@/lib/phrases/phrasebook';
 import { usePhrasebook } from '@/lib/phrases/usePhrasebook';
 import { compareRepeat } from '@/lib/speech/transcript';
 import { useDictation } from '@/lib/speech/useDictation';
@@ -21,10 +22,15 @@ export type PhraseTools = {
   onRetry?: (correction: ChatCoachCorrection) => void;
 };
 
-type Props = { correction: ChatCoachCorrection; tools: PhraseTools };
+type Props = {
+  correction: ChatCoachCorrection;
+  tools: PhraseTools;
+  /** How it is kept in the saved phrases. */
+  kind?: PhraseKind;
+};
 
 /** Keep a corrected phrase, say it aloud, or try the line again. */
-export function PhraseActions({ correction, tools }: Props) {
+export function PhraseActions({ correction, kind = 'correction', tools }: Props) {
   const { explanation, improved, meaning, original } = correction;
   const { path, locale, pauseSeconds, onRetry } = tools;
   const { isSaved, toggle } = usePhrasebook();
@@ -47,7 +53,7 @@ export function PhraseActions({ correction, tools }: Props) {
           label={saved ? t('Saved') : t('Save phrase')}
           selected={saved}
           accessibilityLabel={`${saved ? t('Remove from saved phrases') : t('Save phrase')}: ${improved}`}
-          onPress={() => void toggle({ kind: 'correction', path, text: improved, meaning, note: explanation, original })}
+          onPress={() => void toggle({ kind, path, text: improved, meaning, note: explanation || undefined, original: original || undefined })}
         />
         {dictation.available ? (
           <TextLink

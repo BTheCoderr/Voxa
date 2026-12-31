@@ -14,6 +14,12 @@
       "android": {
         "buildType": "apk"
       },
+      "env": {
+        "EXPO_PUBLIC_FRENCH_ENABLED": "true",
+        "EXPO_PUBLIC_ARABIC_ENABLED": "true",
+        "EXPO_PUBLIC_COACHING_LANGUAGES": "fr,ar",
+        "EXPO_PUBLIC_INTERFACE_LANGUAGES": "fr,ar"
+      },
       "channel": "development"
     },
     "preview": {
@@ -23,6 +29,16 @@
         "image": "sdk-58"
       },
       "channel": "preview"
+    },
+    "language-review": {
+      "extends": "preview",
+      "env": {
+        "EXPO_PUBLIC_FRENCH_ENABLED": "true",
+        "EXPO_PUBLIC_ARABIC_ENABLED": "true",
+        "EXPO_PUBLIC_COACHING_LANGUAGES": "fr,ar",
+        "EXPO_PUBLIC_INTERFACE_LANGUAGES": "fr,ar"
+      },
+      "channel": "language-review"
     },
     "production": {
       "autoIncrement": true,

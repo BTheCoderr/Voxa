@@ -5,6 +5,7 @@ import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { spacing, TRANSPARENT_HEADER_HEIGHT } from '@/constants/theme';
+import { interfaceLanguage, t } from '@/lib/i18n/core';
 
 export default function PrivacyScreen() {
   const insets = useSafeAreaInsets();
@@ -17,6 +18,9 @@ export default function PrivacyScreen() {
           { paddingTop: insets.top + TRANSPARENT_HEADER_HEIGHT, paddingBottom: insets.bottom + spacing.xl },
         ]}>
         <VoxaText variant="title">Privacy</VoxaText>
+        {interfaceLanguage() === 'en' ? null : (
+          <VoxaText variant="body" style={styles.p}>{t('This page is only in English for now.')}</VoxaText>
+        )}
         <VoxaText variant="body" style={styles.p}>
           This is a short version of Voxa’s privacy policy. The full policy is on the website.
         </VoxaText>

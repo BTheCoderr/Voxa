@@ -22,7 +22,7 @@ export function LessonNodeCard({ lesson, locked, completed, onPress }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('Lesson {order}, {title}, {status}', { order: lesson.order, title: lesson.title, status })}
+      accessibilityLabel={t('Lesson {order}, {title}, {status}', { order: lesson.order, title: t(lesson.title), status })}
       accessibilityState={{ disabled: locked }}
       disabled={locked}
       onPress={onPress}
@@ -41,10 +41,10 @@ export function LessonNodeCard({ lesson, locked, completed, onPress }: Props) {
         </View>
         <View style={styles.copy}>
           <VoxaText variant="lead" style={[styles.title, locked && styles.lockedTitle]}>
-            {lesson.title}
+            {t(lesson.title)}
           </VoxaText>
           <VoxaText variant="caption">
-            {locked ? t('Finish the lesson before this one to unlock it.') : lesson.subtitle}
+            {locked ? t('Finish the lesson before this one to unlock it.') : t(lesson.subtitle)}
           </VoxaText>
         </View>
         {locked ? null : <Ionicons name={pointingIcon('chevron-forward')} size={20} color={current ? palette.onSelected : palette.textPrimary} />}

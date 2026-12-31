@@ -3,7 +3,7 @@ export function shouldFallbackToSecondary(e: unknown): boolean {
   if (isRetriableProviderError(e)) return true;
   if (e instanceof SyntaxError) return true;
   const msg = e instanceof Error ? e.message : String(e);
-  if (/missing (reply|breakdown)|not a JSON object|another dialect|invalid json|unexpected token|empty content|json\.parse|malformed/i.test(msg)) {
+  if (/missing (reply|breakdown)|not a JSON object|another dialect|wrong language|invalid json|unexpected token|empty content|json\.parse|malformed/i.test(msg)) {
     return true;
   }
   if (/valid ByteString|Failed to construct Request|headers of RequestInit/i.test(msg)) {

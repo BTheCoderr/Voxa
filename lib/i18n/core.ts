@@ -10,6 +10,7 @@ import { AR } from './ar.ts';
 import { AR_CONTENT } from './arContent.ts';
 import { FR } from './fr.ts';
 import { FR_CONTENT } from './frContent.ts';
+import { LESSONS_AR, LESSONS_FR } from './lessons.ts';
 
 export type InterfaceLanguage = 'en' | 'fr' | 'ar';
 type PluralForm = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other';
@@ -18,8 +19,8 @@ export type Catalog = Record<string, string | Plural>;
 type Values = Record<string, string | number | null | undefined>;
 
 export const CATALOGS: Record<Exclude<InterfaceLanguage, 'en'>, Catalog> = {
-  fr: { ...FR_CONTENT, ...FR },
-  ar: { ...AR_CONTENT, ...AR },
+  fr: { ...LESSONS_FR, ...FR_CONTENT, ...FR },
+  ar: { ...LESSONS_AR, ...AR_CONTENT, ...AR },
 };
 
 let current: InterfaceLanguage = 'en';

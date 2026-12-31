@@ -5,6 +5,7 @@ import { GradientBackground } from '@/components/ui/GradientBackground';
 import { VoxaButton } from '@/components/ui/VoxaButton';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { spacing } from '@/constants/theme';
+import { t } from '@/lib/i18n/core';
 
 export default function NotFoundScreen() {
   return (
@@ -13,12 +14,12 @@ export default function NotFoundScreen() {
       <GradientBackground>
         <View style={styles.container}>
           <VoxaText variant="title" style={styles.title}>
-            This path does not exist.
+            {t('This page does not exist.')}
           </VoxaText>
           <VoxaText variant="body" style={styles.sub}>
-            Let us get you back to practice.
+            {t('Let’s get you back to practice.')}
           </VoxaText>
-          <VoxaButton title="Return" containerStyle={styles.cta} onPress={() => router.replace('/')} />
+          <VoxaButton title={t('Go home')} containerStyle={styles.cta} onPress={() => router.replace('/')} />
         </View>
       </GradientBackground>
     </>

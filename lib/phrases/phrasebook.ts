@@ -1,3 +1,5 @@
+import { stripVowelMarks } from '../../supabase/functions/_shared/textKeys.ts';
+
 /** Phrases someone chose to keep, and when to look at each again. Free of React Native imports for tests. */
 
 export type PhraseKind = 'phrase' | 'word' | 'correction';
@@ -25,8 +27,9 @@ const DAY = 24 * 60 * 60 * 1000;
 const INTERVALS = [1, 3, 7, 14, 30, 60];
 export const MAX_PHRASES = 500;
 
+/** The same Arabic line with and without its vowel marks is one phrase. */
 const normalize = (text: string) =>
-  text.trim().toLowerCase().replace(/[\s.,!?¿¡。，！？؟،]+/g, ' ').trim();
+  stripVowelMarks(text).trim().toLowerCase().replace(/[\s.,!?¿¡。，！？؟،]+/g, ' ').trim();
 
 export function phraseId(path: string, text: string): string {
   return `${path}:${normalize(text)}`;

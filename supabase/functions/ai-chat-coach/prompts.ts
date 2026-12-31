@@ -1,3 +1,4 @@
+import { frenchRegister } from "../_shared/french.ts";
 import type { LanguageCode } from "../_shared/languages.ts";
 import { languageLabel, planReplyHelp, replyHelpPrompt } from "./replyHelp.ts";
 import type { CoachRequest, UserLevel } from "./request.ts";
@@ -35,6 +36,33 @@ const NOTES_RULE =
 
 const note = (text: string) => `<learner_note>${text.replace(/[<>]/g, "")}</learner_note>`;
 
+/** Which “you” this scene calls for. Mixing the two is one of the most common mistakes in French. */
+function frenchBrief({ scenarioId, style, track }: CoachRequest): string {
+  if (track.id !== "french") return "";
+  const register = frenchRegister(scenarioId, style);
+  const other = register === "vous" ? "tu" : "vous";
+  return [
+    `Say “${register}” to the learner, with the matching verbs and possessives, in every reply, suggestion and improved phrase.`,
+    `Never mix “tu” and “vous” for one person. “Vous” for several people is always right.`,
+    `Switch to “${other}” only when the learner asks to, or when their situation clearly calls for it.`,
+    `If the learner uses “${other}” where it could offend or sound distant, that is worth one correction that says why.`,
+    "Put a space before ? ! : ; and use « » for quotes.",
+  ].join(" ");
+}
+
+const ARABIC_BRIEF = [
+  "Use Arabic punctuation (؟ ، ؛) and the digits 0 to 9.",
+  "You don’t know whether the learner is a man or a woman. Prefer wording that suits anyone, such as “هل يمكن…” or the respectful plural, until the learner’s own words show it. Then follow them.",
+  "Never correct the learner for speaking about themselves in the masculine or the feminine.",
+  "Never write Arabic in Latin letters inside reply or improved.",
+].join(" ");
+
+/** What often carries over from someone's own language into English. Only used when it fits a real line. */
+const ENGLISH_FROM: Partial<Record<LanguageCode, string>> = {
+  fr: "The learner thinks in French. When it fits, explain with a short comparison to French, for example “actually” and “actuellement”, “since” and “depuis”, or the -s after he and she.",
+  ar: "The learner thinks in Arabic. When it fits, explain with a short comparison to Arabic, for example the missing “is”, when to use “a” and “the”, or where the adjective goes.",
+};
+
 function languageBrief(request: CoachRequest): string {
   const { track, dialect, coachingLanguage, vowelMarks } = request;
   const explain = languageLabel(coachingLanguage);
@@ -44,14 +72,17 @@ function languageBrief(request: CoachRequest): string {
     dialect ? dialect.coachBrief : "",
     vowelMarks ? "Add full vowel marks (تشكيل) to every Arabic word in reply and improved." : "",
     track.id === "arabic" && !vowelMarks ? "Don’t add vowel marks unless a word would be unclear without them." : "",
+    track.id === "arabic" ? ARABIC_BRIEF : "",
+    frenchBrief(request),
     explanationRule(explain, coachingLanguage),
+    track.code === "en" ? (ENGLISH_FROM[coachingLanguage] ?? "") : "",
   ].filter(Boolean).join(" ");
 }
 
 function explanationRule(label: string, code: LanguageCode): string {
   return `Write every explanation, encouragement and review text in clear, simple ${label}${
     code === "en" ? "" : ", never in English"
-  }, and quote phrases in the practice language.`;
+  }, and quote phrases in the practice language${code === "ar" || code === "fr" ? ", inside « »" : ""}.`;
 }
 
 function levelBrief(level: UserLevel): string {

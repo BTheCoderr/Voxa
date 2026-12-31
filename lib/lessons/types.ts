@@ -13,4 +13,12 @@ export type LessonNode = {
     id: string;
     text: string;
   }[];
+  /** Lines to hear, save and say aloud. Older lessons keep theirs inside the notes. */
+  phrases?: {
+    text: string;
+    /** In English. Other languages come from the lesson catalogs. */
+    means: string;
+    /** How it is said, in Latin letters. */
+    roman?: string;
+  }[];
 };

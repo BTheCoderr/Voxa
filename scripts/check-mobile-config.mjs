@@ -74,6 +74,14 @@ requireValue(
 );
 // Plugins can add settings app.json never mentions (expo-audio turns background playback on by
 // default), so check what a build would generate.
+// French and Arabic are for development and language review until a fluent speaker approves them.
+const languageSwitch = /^EXPO_PUBLIC_(FRENCH|ARABIC|COACHING_LANGUAGES|INTERFACE_LANGUAGES)/;
+const productionEnv = JSON.parse(fs.readFileSync(new URL('../eas.json', import.meta.url), 'utf8')).build.production.env ?? {};
+requireValue(
+  !Object.keys(productionEnv).some((name) => languageSwitch.test(name)),
+  'eas.json turns on an unreleased language in the production build.',
+);
+
 const generated = JSON.parse(
   execFileSync('npx', ['--no-install', 'expo', 'config', '--type', 'introspect', '--json'], {
     cwd: new URL('..', import.meta.url),
@@ -81,6 +89,9 @@ const generated = JSON.parse(
     env: { ...process.env, EXPO_NO_TELEMETRY: '1' },
   }),
 );
+if (!process.env.EXPO_PUBLIC_INTERFACE_LANGUAGES) {
+  requireValue(!generated.locales && !hasPlugin('expo-localization'), 'The App Store build must not list French or Arabic yet.');
+}
 const generatedIos = generated._internal?.modResults?.ios?.infoPlist;
 requireValue(Boolean(generatedIos), 'Could not read the generated iOS settings.');
 requireValue(

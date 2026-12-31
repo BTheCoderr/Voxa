@@ -5,6 +5,7 @@
 import { COACH_MODES } from '../../constants/coachModes.ts';
 import { PRACTICE_EVENTS } from '../../constants/events.ts';
 import { COACHING_LANGUAGES, LANGUAGE_TRACKS } from '../../constants/languages.ts';
+import { LESSON_TEXTS } from '../../constants/lessonPaths.ts';
 import { CUSTOM_SCENARIO, SCENARIO_TOPICS, SCENARIOS } from '../../constants/scenarios.ts';
 import { EXPERIENCE_LEVELS, PLAN_GOALS, SITUATIONS } from '../../constants/situations.ts';
 import { LIMIT_MESSAGES } from '../../supabase/functions/ai-chat-coach/limits.ts';
@@ -55,6 +56,7 @@ export const CONTENT_SOURCES: string[] = [
     ...Object.values(PLAN_TYPES).map(({ name }) => name),
     ...REMINDER_SCHEDULE.flatMap(({ body, title }) => [title, body]),
     ...Object.values(LIMIT_MESSAGES),
+    ...LESSON_TEXTS,
     PLUS_CHECK_FAILED_MESSAGE,
     AI_CONSENT_NEEDED_MESSAGE,
   ]),
