@@ -100,6 +100,8 @@ async function requestReply(input: ChatCoachRequest, authToken: string): Promise
       headers,
       body: JSON.stringify({
         ...input,
+        // Without it, the server gives the daily limits of versions that can't sell Plus.
+        plusReady: true,
         sessionGoal: input.sessionGoal?.trim().slice(0, COACH_GOAL_CHARS) || undefined,
         messages: trimCoachMessages(input.messages),
       }),
@@ -137,6 +139,10 @@ async function requestReply(input: ChatCoachRequest, authToken: string): Promise
     }
     if (code === 'language_unavailable' && typeof err?.error === 'string') {
       throw new CoachRequestError(t(err.error), reason);
+    }
+    // Servers from before 1.1.0 refuse `explain`. Trying again wouldn't help.
+    if (code === 'invalid_payload' && input.mode === 'explain') {
+      throw new CoachRequestError(t('Voxa can’t break this line down right now.'), 'no_breakdown');
     }
     if (code === 'invalid_payload' || code === 'invalid_body') {
       throw new CoachRequestError(t('Could not send your message. Try again.'), reason);

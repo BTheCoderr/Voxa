@@ -8,6 +8,9 @@ export type TtsLimits = { maxRequests: number; maxChars: number };
 /** Free plays are counted for good, like the free practice. `lib/purchases/plans.ts` shows these numbers. */
 export const FREE_TTS: TtsLimits = { maxRequests: 15, maxChars: 4_000 };
 
+/** Per UTC day, for App Store versions before 1.1.0. See `_shared/appVersion.ts`. */
+export const OLD_APPS_TTS_DAILY: TtsLimits = { maxRequests: 60, maxChars: 15_000 };
+
 /** Per UTC day. */
 export const PLUS_TTS_DAILY: TtsLimits = { maxRequests: 40, maxChars: 10_000 };
 

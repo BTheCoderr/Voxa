@@ -175,6 +175,8 @@ export async function fetchTtsAudio(
       scenarioId: input.scenarioId,
       learningPath: input.learningPath,
       dialect: input.dialect,
+      // Without it, the server gives the daily limits of versions that can't sell Plus.
+      plusReady: true,
     }),
   }).catch((e: unknown) => {
     failed('network');

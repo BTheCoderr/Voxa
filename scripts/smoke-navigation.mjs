@@ -301,6 +301,44 @@ async function practice() {
   await context.close();
 }
 
+/** Every event opens its own practices, and one event is played from the link to its recap. */
+async function playEvents() {
+  const { context, page, problems } = await open('returning');
+  const button = (name) => page.getByRole('button', { name }).last();
+  const practiceStep = async (event, index, finish) => {
+    const step = event.steps[index];
+    const before = coach.requests.length;
+    await button(/^(Start|Continue)$/).click();
+    await page.getByRole('button', { name: 'Start text practice' }).click();
+    const line = page.getByLabel('Your line');
+    await line.fill(`Line for ${event.slug}`);
+    await button('Send').click();
+    await page.waitForFunction(() => /What did you learn from it/.test(document.body.innerText));
+    const sent = coach.requests.slice(before).find(({ messages }) => messages.at(-1).content === `Line for ${event.slug}`);
+    if (sent?.scenarioId !== step.scenarioId) fail(`${event.slug}: opened ${sent?.scenarioId}, not ${step.scenarioId}`);
+    if (!sent?.sessionGoal?.includes(step.mission.slice(0, 40))) fail(`${event.slug}: the coach did not get the task`);
+    if (event.path && sent?.learningPath !== event.path) fail(`${event.slug}: practiced ${sent?.learningPath}`);
+    if (!finish) return;
+    await button('Finish session').click();
+    await page.waitForFunction(() => /Good start/.test(document.body.innerText));
+  };
+
+  for (const event of PRACTICE_EVENTS.slice(1)) {
+    await page.goto(`${BASE}/event/${event.slug}`);
+    await practiceStep(event, 0, false);
+    await page.evaluate(() => Object.keys(localStorage).filter((key) => /unfinished/i.test(key)).forEach((key) => localStorage.removeItem(key)));
+  }
+  const [event] = PRACTICE_EVENTS;
+  for (const [index] of event.steps.entries()) {
+    await page.goto(`${BASE}/event/${event.slug}`);
+    await check(`${event.slug}, step ${index + 1}`, page, problems, new RegExp(`${index} of ${event.steps.length} done`));
+    await practiceStep(event, index, true);
+  }
+  await page.goto(`${BASE}/event/${event.slug}`);
+  await check('finished event', page, problems, /You finished it/);
+  await context.close();
+}
+
 /** Everything the app would like to have is missing. It must still open. */
 async function noServices() {
   const { context, page, problems } = await open('returning');
@@ -356,6 +394,7 @@ await Promise.all([
   journey('large text', largeText),
   journey('onboarding', onboarding),
   journey('practice', practice),
+  journey('playing events', playEvents),
   journey('no services', noServices),
   journey('silent services', silentServices),
   journey('language testers', languageTesters),
@@ -367,4 +406,4 @@ if (failures.length) {
   console.error(`\n${failures.length} problems.`);
   process.exit(1);
 }
-console.log(`Navigation OK: ${files.length} screens and ${events.length} event links for new and returning people, plus onboarding, practice, large text and no-service runs.`);
+console.log(`Navigation OK: ${files.length} screens and ${events.length} event links for new and returning people, plus onboarding, practice, every event, large text and no-service runs.`);

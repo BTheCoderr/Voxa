@@ -21,6 +21,8 @@ import {
 import { clearTrialReminder } from '@/lib/reminders/reminders';
 
 let configured = false;
+/** The signed-in Voxa account. */
+let accountId: string | null = null;
 
 export function configureRevenueCat(): void {
   if (Platform.OS === 'web') return;
@@ -49,6 +51,7 @@ export function configureRevenueCat(): void {
 /** Purchases follow the Voxa account, which is also how the server recognizes a Plus member. */
 export async function logInRevenueCat(appUserId: string): Promise<void> {
   if (!configured || !appUserId) return;
+  accountId = appUserId;
   try {
     updatePlus((await Purchases.logIn(appUserId)).customerInfo);
   } catch {
@@ -58,6 +61,7 @@ export async function logInRevenueCat(appUserId: string): Promise<void> {
 
 export async function logOutRevenueCat(): Promise<void> {
   if (!configured) return;
+  accountId = null;
   try {
     updatePlus(await Purchases.logOut());
   } catch {
@@ -166,8 +170,18 @@ export function trackPaywallViewed(offering: PurchasesOffering, placement: strin
 /** `inactive`: the store finished without an error, but there is no Plus membership. */
 export type StoreOutcome = 'active' | 'inactive' | 'cancelled' | 'pending' | 'failed';
 
+/**
+ * The first log-in fails without a connection. Someone who then bought a plan would pay while the
+ * server still finds no plan for their account, so the store only opens once the two are linked.
+ */
+async function linkAccount(): Promise<void> {
+  if (!accountId) throw new Error('Not signed in');
+  if ((await Purchases.getAppUserID()) !== accountId) updatePlus((await Purchases.logIn(accountId)).customerInfo);
+}
+
 export async function buyPlan(pkg: PurchasesPackage): Promise<StoreOutcome> {
   try {
+    await linkAccount();
     const { customerInfo } = await Purchases.purchasePackage(pkg);
     updatePlus(customerInfo);
     return hasPlus(customerInfo) ? 'active' : 'inactive';
@@ -181,6 +195,7 @@ export async function buyPlan(pkg: PurchasesPackage): Promise<StoreOutcome> {
 
 export async function restorePlus(): Promise<StoreOutcome> {
   try {
+    await linkAccount();
     const info = await Purchases.restorePurchases();
     updatePlus(info);
     return hasPlus(info) ? 'active' : 'inactive';

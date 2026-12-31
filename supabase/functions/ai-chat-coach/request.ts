@@ -1,4 +1,5 @@
 /** Reads and checks what the app sends. No Deno imports, so it can be unit tested. */
+import { usesOldDailyLimits } from "../_shared/appVersion.ts";
 import { type CoachModeInfo, getCoachMode } from "../_shared/coachModes.ts";
 import {
   type Dialect,
@@ -43,6 +44,8 @@ export type CoachRequest = {
   includeTranslation: boolean;
   includeRomanization: boolean;
   suggestReplies: boolean;
+  /** From an app version that can't sell Voxa Plus. */
+  oldDailyLimits: boolean;
   /** Arabic only. */
   vowelMarks: boolean;
   messages: ChatMessage[];
@@ -148,6 +151,7 @@ export function parseCoachRequest(raw: string, maxInputChars: number, readSwitch
     includeTranslation: o.includeTranslation === true,
     includeRomanization: o.includeRomanization === true && Boolean(getTrack(track.id)?.romanization),
     suggestReplies: o.suggestReplies === true,
+    oldDailyLimits: usesOldDailyLimits(o, readSwitch),
     vowelMarks: o.vowelMarks === true && track.id === "arabic",
     messages: mode === "explain" ? normalized.slice(-1) : normalized,
   };

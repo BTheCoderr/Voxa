@@ -9,6 +9,8 @@
  *   FREE_DAILY_PRACTICE_ENABLED — the same switch as ai-chat-coach; free plays then restart daily
  *   PLUS_TTS_DAILY_REQUEST_LIMIT / PLUS_TTS_DAILY_CHAR_LIMIT — optional, per UTC day
  *                             Defaults are in quota.ts.
+ *   OLD_APPS_DAILY_LIMITS — the same switch as ai-chat-coach, for versions before 1.1.0
+ *   TTS_DAILY_REQUEST_LIMIT / TTS_DAILY_CHAR_LIMIT — optional, only for those versions
  *   FRENCH_ENABLED / ARABIC_ENABLED and their _DIALECTS — the same switches as ai-chat-coach
  *   REVENUECAT_SECRET_KEY   — optional; without it nobody can go past the free plays
  *
@@ -21,9 +23,10 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
+import { usesOldDailyLimits } from "../_shared/appVersion.ts";
 import { enabledDialects, isTrackEnabled, LANGUAGE_TRACKS } from "../_shared/languages.ts";
 import { lookupPlus, PLUS_CHECK_FAILED_MESSAGE } from "../_shared/plus.ts";
-import { consumeTtsQuota, FREE_TTS, FREE_USAGE_DATE, PLUS_TTS_DAILY, type TtsLimits } from "./quota.ts";
+import { consumeTtsQuota, FREE_TTS, FREE_USAGE_DATE, OLD_APPS_TTS_DAILY, PLUS_TTS_DAILY, type TtsLimits } from "./quota.ts";
 
 function envInt(name: string, fallback: number): number {
   const n = Number.parseInt(Deno.env.get(name)?.trim() ?? "", 10);
@@ -37,7 +40,7 @@ function limitsFromEnv(prefix: string, defaults: TtsLimits): TtsLimits {
   };
 }
 
-async function reserveTtsQuota(userId: string, chars: number) {
+async function reserveTtsQuota(userId: string, chars: number, oldApp: boolean) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")?.trim();
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim();
   if (!supabaseUrl || !serviceRoleKey) return { decision: "unavailable" as const };
@@ -58,13 +61,18 @@ async function reserveTtsQuota(userId: string, chars: number) {
 
   const today = new Date().toISOString().slice(0, 10);
   // With the daily free practice on, the free plays start again each day too.
-  const freeDate = Deno.env.get("FREE_DAILY_PRACTICE_ENABLED")?.trim().toLowerCase() === "true" ? today : FREE_USAGE_DATE;
-  const free = await consume(freeDate, limitsFromEnv("FREE_TTS", FREE_TTS));
+  const dailyFree = Deno.env.get("FREE_DAILY_PRACTICE_ENABLED")?.trim().toLowerCase() === "true";
+  const freeDate = oldApp || dailyFree ? today : FREE_USAGE_DATE;
+  const free = await consume(
+    freeDate,
+    oldApp ? limitsFromEnv("TTS_DAILY", OLD_APPS_TTS_DAILY) : limitsFromEnv("FREE_TTS", FREE_TTS),
+  );
   if (free !== "limited") return { decision: free, refund: refundOn(freeDate) };
 
   const plus = await lookupPlus(userId, Deno.env.get("REVENUECAT_SECRET_KEY"));
   if (plus === "unknown") return { decision: "plan_check_failed" as const };
-  if (plus === "inactive") return { decision: "free_used" as const };
+  // Older versions have a text for the daily limit only.
+  if (plus === "inactive") return { decision: oldApp ? "limited" as const : "free_used" as const };
   return {
     decision: await consume(today, limitsFromEnv("PLUS_TTS_DAILY", PLUS_TTS_DAILY)),
     refund: refundOn(today),
@@ -85,6 +93,7 @@ type TtsRequest = {
   voiceId?: string;
   scenarioId: string;
   learningPath: string;
+  oldDailyLimits: boolean;
   dialect?: string;
   /** Only for the languages behind a switch, so released ones sound as they always did. */
   languageCode?: string;
@@ -198,6 +207,7 @@ function parseBody(raw: string): TtsRequest {
     voiceId: typeof voiceId === "string" ? voiceId.trim() : undefined,
     scenarioId: resolvedScenarioId,
     learningPath: track.id,
+    oldDailyLimits: usesOldDailyLimits(o, readEnv),
     dialect: dialect?.id,
     languageCode: track.switchName ? track.code : undefined,
   };
@@ -328,7 +338,7 @@ Deno.serve(async (req) => {
     return errorResponse("Could not read request body", 400, "invalid_body");
   }
 
-  const { decision: quota, refund } = await reserveTtsQuota(user.id, body.text.length);
+  const { decision: quota, refund } = await reserveTtsQuota(user.id, body.text.length, body.oldDailyLimits);
   if (quota === "free_used") {
     return errorResponse("You've used your free voice plays. Voxa Plus has more every day.", 429, "tts_free_used");
   }

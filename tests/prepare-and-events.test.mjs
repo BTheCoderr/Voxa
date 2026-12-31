@@ -96,3 +96,25 @@ test('the weekly summary reports, and never invents an improvement', () => {
   assert.equal(readWeeklyGoal('6'), null);
   assert.equal(readWeeklyGoal('3'), 3);
 });
+
+test('every event link in the registry and on the phone leads to that event', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { createRequire } = await import('node:module');
+  const require = createRequire(import.meta.url);
+  // The router's own link reader, without the part that only exists on a phone.
+  const Module = require('node:module');
+  const load = Module._load;
+  Module._load = (name, ...rest) => (name === 'expo-linking' ? { unwrapDevLaunchURL: (url) => url } : load(name, ...rest));
+  const { extractExpoPathFromURL } = require('expo-router/build/fork/extractPathFromURL');
+
+  const { scheme } = JSON.parse(await readFile(new URL('../app.json', import.meta.url), 'utf8')).expo;
+  const registry = await readFile(new URL('../VOXA_EVENT_REGISTRY.md', import.meta.url), 'utf8');
+  for (const { slug } of PRACTICE_EVENTS) {
+    const link = `${scheme}://event/${slug}`;
+    assert.equal(extractExpoPathFromURL([], link), `event/${slug}`);
+    assert.equal(extractExpoPathFromURL([], `${link}/?utm=x`).split('?')[0].replace(/\/$/, ''), `event/${slug}`);
+    assert.ok(registry.includes(`\`${link}\``), `${link} is not in the registry`);
+    assert.match(slug, /^[a-z0-9-]+$/);
+  }
+  Module._load = load;
+});

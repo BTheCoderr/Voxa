@@ -24,6 +24,17 @@ export const FREE_USAGE_DATE = "1970-01-01";
  */
 export const FREE_DAILY = { messages: 12, practices: 1 };
 
+/** What App Store versions before 1.1.0 have always had. See `_shared/appVersion.ts`. */
+export const OLD_APPS_DAILY = { messages: 20, sessions: 5 };
+/** Unchanged, and without Plus: those versions have no way to buy it. */
+export const OLD_APPS_LIMIT_MESSAGE =
+  "You've reached today's free practice limit. Come back tomorrow to keep practicing.";
+
+/** Practices started count, not finished ones, and the last reply isn't kept back: as before. */
+export function isOldAppDayOver(usage: Usage, turn: Turn, limits = OLD_APPS_DAILY): boolean {
+  return usage.messages >= limits.messages || (turn.startsNewSession && usage.sessions >= limits.sessions);
+}
+
 export type FreeAllowance = { kind: "once" | "daily"; messages: number; practices: number };
 
 /** `readInt` returns the setting, or the fallback when it isn't a positive number. */

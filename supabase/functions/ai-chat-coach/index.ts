@@ -18,6 +18,8 @@
  *   PLUS_DAILY_MESSAGE_LIMIT / PLUS_DAILY_SESSION_LIMIT — optional, per UTC day
  *                            Defaults are in limits.ts.
  *   REVENUECAT_SECRET_KEY  — optional; without it nobody can go past the free practice
+ *   OLD_APPS_DAILY_LIMITS  — optional; "false" ends the daily limits of versions before 1.1.0
+ *   AI_DAILY_MESSAGE_LIMIT / AI_DAILY_SESSION_LIMIT — optional, only for those versions
  *   AI_MAX_INPUT_CHARS     — optional (default 1500)
  *   AI_MAX_OUTPUT_TOKENS   — optional (default 1024)
  *
@@ -44,8 +46,11 @@ import {
   FREE_PRACTICE,
   FREE_USAGE_DATE,
   isFreePracticeOver,
+  isOldAppDayOver,
   isPlusDayOver,
   LIMIT_MESSAGES,
+  OLD_APPS_DAILY,
+  OLD_APPS_LIMIT_MESSAGE,
   PLUS_DAILY,
   readFreeAllowance,
 } from "./limits.ts";
@@ -262,17 +267,28 @@ Deno.serve(async (req) => {
     startsNewSession: body.mode === "practice" && isNewSessionStart(body.messages),
   };
   const free = readFreeAllowance(readEnv, envInt);
-  const freeDate = free.kind === "daily" ? utcToday() : FREE_USAGE_DATE;
+  const oldApp = body.oldDailyLimits;
+  const freeDate = oldApp || free.kind === "daily" ? utcToday() : FREE_USAGE_DATE;
   let usageDate = freeDate;
   let onFreePractice = true;
   let usage = await getUsage(userId, usageDate);
   if (!usage) return quotaError();
 
-  if (isFreePracticeOver(usage, turn, free.messages, free.practices)) {
+  const freeOver = oldApp
+    ? isOldAppDayOver(usage, turn, {
+      messages: envInt("AI_DAILY_MESSAGE_LIMIT", OLD_APPS_DAILY.messages),
+      sessions: envInt("AI_DAILY_SESSION_LIMIT", OLD_APPS_DAILY.sessions),
+    })
+    : isFreePracticeOver(usage, turn, free.messages, free.practices);
+  if (freeOver) {
     const plus = await lookupPlus(userId, Deno.env.get("REVENUECAT_SECRET_KEY"));
     if (plus === "unknown") return errorResponse(PLUS_CHECK_FAILED_MESSAGE, 503, "plan_check_failed");
     const freeUsed = free.kind === "daily" ? LIMIT_MESSAGES.freeDailyUsed : LIMIT_MESSAGES.freeUsed;
-    let limitMessage = turn.startsNewSession ? freeUsed : LIMIT_MESSAGES.freeEnding;
+    let limitMessage = oldApp
+      ? OLD_APPS_LIMIT_MESSAGE
+      : turn.startsNewSession
+      ? freeUsed
+      : LIMIT_MESSAGES.freeEnding;
     let limited = plus === "inactive";
 
     if (plus === "active") {
@@ -302,6 +318,7 @@ Deno.serve(async (req) => {
     learningPath: body.learningPath,
     mode: body.mode,
     onFreePractice,
+    oldApp,
     messageCount: usage.messages,
     userMessagesInPayload: body.messages.filter((m) => m.role === "user").length,
     inputChars: lastUserMessage?.content.length ?? 0,
@@ -323,7 +340,7 @@ Deno.serve(async (req) => {
     );
     await incrementMessages(userId, usageDate);
     const finishedFreePractice = body.mode === "review" && countUserMessages(body.messages) >= FREE_PRACTICE.minLines;
-    if (onFreePractice ? finishedFreePractice : turn.startsNewSession) await incrementSessions(userId, usageDate);
+    if (onFreePractice && !oldApp ? finishedFreePractice : turn.startsNewSession) await incrementSessions(userId, usageDate);
     console.log(JSON.stringify({
       event: "ai_coach_success",
       userId,
