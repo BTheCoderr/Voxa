@@ -302,7 +302,9 @@ function TextSessionActive({
     void clearUnfinished();
     const opener = starter.firstAssistantMessage;
     const openerId = nextId('assistant');
-    setMessages([{ id: openerId, role: 'assistant', text: opener }]);
+    setMessages([
+      { id: openerId, role: 'assistant', text: opener, english: starter.openerEnglish, pinyin: starter.openerPinyin },
+    ]);
     setLatestAssistantText(opener);
     void persistMessage('assistant', opener, openerId);
 
@@ -324,7 +326,7 @@ function TextSessionActive({
     requestAiConsent,
     scenario.id,
     situation,
-    starter.firstAssistantMessage,
+    starter,
     userLevel,
   ]);
 
@@ -375,6 +377,7 @@ function TextSessionActive({
           learningPath,
           userLevel,
           sessionGoal,
+          includeEnglish: learningPath !== 'business_english',
           messages: [...coachMessages, { role: 'user', content: text }],
         },
         accessToken,
@@ -382,7 +385,13 @@ function TextSessionActive({
 
       void persistMessage('user', text, userIdMsg);
       const assistantId = nextId('assistant');
-      const assistantMsg: TextChatMessage = { id: assistantId, role: 'assistant', text: result.reply };
+      const assistantMsg: TextChatMessage = {
+        id: assistantId,
+        role: 'assistant',
+        text: result.reply,
+        english: result.replyEnglish,
+        pinyin: result.replyPinyin,
+      };
       setMessages((prev) => [...prev, assistantMsg]);
       setLatestCorrections(result.corrections);
       setLatestEncouragement(result.encouragement);
@@ -401,7 +410,7 @@ function TextSessionActive({
         conversationId: conversationIdRef.current,
         situation,
         lessonId: lessonIdRef.current,
-        messages: [...nextMessages, assistantMsg].map(({ id, role, text: line }) => ({ id, role, text: line })),
+        messages: [...nextMessages, assistantMsg],
         corrections: sessionCorrectionsRef.current,
         correctionCount: correctionCountRef.current,
         elapsedSeconds: startedAt ? Math.round((Date.now() - startedAt) / 1000) : 0,

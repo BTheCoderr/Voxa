@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 
+import { EnglishHelp } from '@/components/practice/EnglishHelp';
 import { GlassPanel } from '@/components/ui/GlassPanel';
 import { VoxaText } from '@/components/ui/VoxaText';
 import { palette, radii, spacing } from '@/constants/theme';
@@ -12,7 +13,8 @@ type Props = {
 
 /** Shown under the opening question until the learner sends a first reply. */
 export function ScenarioStarterCard({ starter, onUseSuggestedReply }: Props) {
-  const { suggestedUserReply } = starter;
+  const { promptEnglish, suggestedEnglish, suggestedUserReply } = starter;
+  const english = [promptEnglish, suggestedEnglish && `Try this: ${suggestedEnglish}`].filter(Boolean).join('\n');
 
   return (
     <GlassPanel style={styles.card}>
@@ -32,6 +34,7 @@ export function ScenarioStarterCard({ starter, onUseSuggestedReply }: Props) {
           <VoxaText variant="body">{suggestedUserReply}</VoxaText>
         </Pressable>
       ) : null}
+      {english ? <EnglishHelp english={english} /> : null}
     </GlassPanel>
   );
 }

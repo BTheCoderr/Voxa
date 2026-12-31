@@ -8,12 +8,12 @@
 | 14 strategy documents | Done, waiting for Baheem's read |
 | Changes 1 to 7 below | Done in commit `0b7e882`, not on a phone |
 | README and architecture corrections | Done |
-| Show in English, dictated lines | Proposed. Needs Baheem's approval |
+| 8. Show in English, 9. dictated lines | Built 2026-12-31 with Baheem's approval. **The server part isn't deployed** and needs its own yes |
 | Build 9 | Not started. Needs Baheem's approval |
 
 Build 1.0.1 (8) on TestFlight was made from `b823ce3`. It has **none** of the changes below.
 
-Every change below was checked with the type check, 86 unit tests, and a browser run against a mock server. **None was checked on an iPhone.**
+Every change below was checked with the type check, 91 unit tests, and a browser run against a mock server. **None was checked on an iPhone.**
 
 ## 1. Long messages no longer break a practice (P0)
 
@@ -88,4 +88,26 @@ Every change below was checked with the type check, 86 unit tests, and a browser
 - **Change:** each reminder has a fixed id, so a new one replaces the old one.
 - **Files:** `lib/reminders/reminders.ts`
 - **Tests:** the schedule is unit tested. Real notifications need a phone.
+- **Marketing:** none.
+
+## 8. Show in English (P1)
+
+- **Problem:** beginners get lost when the coach writes only Spanish or Mandarin.
+- **Evidence:** 28 of 149 low reviews of AI speaking apps are about level. R0018, R0217 and R0304 name missing help or translation.
+- **Before:** corrections were explained in English, but the coach's own lines had no translation.
+- **Change:** a "Show in English" tap under each Spanish or Mandarin coach line, with pinyin for Mandarin. It also covers the opening line, the instructions and the suggested first reply. Hidden until tapped.
+- **Files:** `components/practice/EnglishHelp.tsx`, `components/conversation/TextMessageList.tsx`, `components/practice/ScenarioStarterCard.tsx`, `lib/practice/scenarioStarter.ts`, practice screen, `supabase/functions/ai-chat-coach/replyHelp.ts` and its prompt, index and provider files
+- **Tests:** `tests/reply-help.test.mjs`. Server run locally with a pretend AI. Browser: opener, reply, resume, a server without the feature, and Business English.
+- **Cost:** no extra request, and nothing taken from the free practice. The reply is longer, which costs a little more. Older app versions don't ask for it.
+- **Limit:** no real AI model has written these translations yet, so their quality and the pinyin are unchecked. The built-in opening lines were written by Claude and need a fluent speaker's read. Until the server is updated, only the built-in lines have the tap. History doesn't keep translations.
+- **Marketing:** "Stuck? See it in English", once live and checked.
+
+## 9. Dictated lines (P1)
+
+- **Problem:** dictation slips were corrected as if the person made them.
+- **Evidence:** R0197 describes speech being judged as writing.
+- **Change:** the coach and the recap are told not to correct punctuation, capitals, spacing, missing accents or likely mishearings. The app can't tell dictation from typing, so this applies to everyone.
+- **Files:** `supabase/functions/ai-chat-coach/prompts.ts`
+- **Tests:** the rule is in both prompts. How well the AI follows it is untested.
+- **Limit:** someone who wants accent marks corrected won't get that.
 - **Marketing:** none.

@@ -5,6 +5,11 @@ export type ScenarioStarter = {
   starterPrompt: string;
   firstAssistantMessage: string;
   suggestedUserReply?: string;
+  /** English help, for Spanish and Mandarin only. */
+  openerEnglish?: string;
+  openerPinyin?: string;
+  promptEnglish?: string;
+  suggestedEnglish?: string;
 };
 
 /** Base starters keyed by scenario (English / path-agnostic defaults). */
@@ -75,12 +80,17 @@ const STARTER_OVERRIDES: Partial<Record<`${ScenarioId}:${LaunchLanguage}`, Parti
     starterPrompt: 'Say hello and ask how the other person is doing.',
     firstAssistantMessage: '¡Hola! ¿Cómo estás hoy?',
     suggestedUserReply: '¡Hola! Estoy bien, gracias. ¿Y tú?',
+    openerEnglish: 'Hi! How are you today?',
+    suggestedEnglish: 'Hi! I’m well, thanks. And you?',
   },
   'small_talk:mandarin': {
     starterTitle: 'Start in Mandarin',
     starterPrompt: 'Say hello and introduce yourself.',
     firstAssistantMessage: '你好！你叫什么名字？',
     suggestedUserReply: '你好！我叫…',
+    openerEnglish: 'Hello! What’s your name?',
+    openerPinyin: 'Nǐ hǎo! Nǐ jiào shénme míngzi?',
+    suggestedEnglish: 'Hello! My name is…',
   },
   'job_interview:spanish': {
     starterTitle: 'Empieza la entrevista',
@@ -88,102 +98,142 @@ const STARTER_OVERRIDES: Partial<Record<`${ScenarioId}:${LaunchLanguage}`, Parti
     firstAssistantMessage:
       'Hola, soy Karen, la responsable de contratación. ¿Puedes contarme un poco sobre ti?',
     suggestedUserReply: 'Muchas gracias por la oportunidad. Me interesa este puesto porque…',
+    openerEnglish: 'Hi, I’m Karen, the hiring manager. Can you tell me a little about yourself?',
+    suggestedEnglish: 'Thank you very much for the opportunity. I’m interested in this position because…',
   },
   'job_interview:mandarin': {
     starterTitle: '开始面试',
     starterPrompt: '介绍自己并说明为什么对这个职位感兴趣。',
     firstAssistantMessage: '你好，我是Karen，招聘经理。请先简单介绍一下你自己好吗？',
     suggestedUserReply: '谢谢您给我这个机会。我对这个职位很感兴趣，因为…',
+    openerEnglish: 'Hello, I’m Karen, the hiring manager. Could you start by briefly introducing yourself?',
+    openerPinyin: 'Nǐ hǎo, wǒ shì Karen, zhāopìn jīnglǐ. Qǐng xiān jiǎndān jièshào yíxià nǐ zìjǐ hǎo ma?',
+    suggestedEnglish: 'Thank you for giving me this opportunity. I’m very interested in this position because…',
   },
   'networking:spanish': {
     starterTitle: 'Empieza la conversación',
     starterPrompt: 'Saluda y presenta a qué te dedicas.',
     firstAssistantMessage: '¡Hola! Encantado/a. ¿Qué te trae a este evento?',
     suggestedUserReply: '¡Hola! Soy… Trabajo en…',
+    openerEnglish: 'Hi! Nice to meet you. What brings you to this event?',
+    suggestedEnglish: 'Hi! I’m… I work in…',
   },
   'networking:mandarin': {
     starterTitle: '开始交流',
     starterPrompt: '打招呼并介绍你的工作。',
     firstAssistantMessage: '你好！很高兴认识你。是什么把你带到这个活动来的？',
     suggestedUserReply: '你好！我是…我在…工作。',
+    openerEnglish: 'Hello! Nice to meet you. What brings you to this event?',
+    openerPinyin: 'Nǐ hǎo! Hěn gāoxìng rènshi nǐ. Shì shénme bǎ nǐ dàidào zhège huódòng lái de?',
+    suggestedEnglish: 'Hello! I’m… I work at…',
   },
   'customer_support:spanish': {
     starterTitle: 'Abre la llamada',
     starterPrompt: 'Saluda al cliente y confirma el motivo de la llamada.',
     firstAssistantMessage: 'Gracias por unirte. ¿Puedes darme un resumen de lo que te gustaría tratar hoy?',
     suggestedUserReply: 'Gracias por su tiempo. Llamo porque…',
+    openerEnglish: 'Thanks for joining. Can you give me a summary of what you’d like to discuss today?',
+    suggestedEnglish: 'Thank you for your time. I’m calling because…',
   },
   'customer_support:mandarin': {
     starterTitle: '开始通话',
     starterPrompt: '问候客户并确认通话目的。',
     firstAssistantMessage: '感谢参加。能简单说一下今天想讨论的内容吗？',
     suggestedUserReply: '谢谢。我打电话是想了解…',
+    openerEnglish: 'Thanks for joining. Could you briefly say what you’d like to discuss today?',
+    openerPinyin: 'Gǎnxiè cānjiā. Néng jiǎndān shuō yíxià jīntiān xiǎng tǎolùn de nèiróng ma?',
+    suggestedEnglish: 'Thank you. I’m calling to find out about…',
   },
   'business_meeting:spanish': {
     starterTitle: 'Únete a la reunión',
     starterPrompt: 'Comparte tu opinión o haz una pregunta para aclarar.',
     firstAssistantMessage: 'Gracias a todos por venir. Empecemos con una ronda rápida de novedades.',
     suggestedUserReply: 'Por mi parte, la prioridad principal de esta semana es…',
+    openerEnglish: 'Thank you all for coming. Let’s start with a quick round of updates.',
+    suggestedEnglish: 'On my side, the main priority this week is…',
   },
   'business_meeting:mandarin': {
     starterTitle: '加入会议',
     starterPrompt: '分享你的看法或提出一个澄清的问题。',
     firstAssistantMessage: '感谢大家参加。我们先简单地轮流汇报一下最新进展吧。',
     suggestedUserReply: '我这边本周的主要重点是… (wǒ zhè biān běn zhōu de zhǔyào zhòngdiǎn shì…)',
+    openerEnglish: 'Thank you all for joining. Let’s start by briefly taking turns to share the latest updates.',
+    openerPinyin: 'Gǎnxiè dàjiā cānjiā. Wǒmen xiān jiǎndān de lúnliú huìbào yíxià zuìxīn jìnzhǎn ba.',
+    suggestedEnglish: 'On my side, the main focus this week is…',
   },
   'airport:spanish': {
     starterTitle: 'En el aeropuerto',
     starterPrompt: 'Pide ayuda o confirma los datos de tu viaje.',
     firstAssistantMessage: 'Hola, ¿en qué puedo ayudarle hoy?',
     suggestedUserReply: 'Hola, tengo una reserva a nombre de… ¿Podría ayudarme a facturar?',
+    openerEnglish: 'Hello, how can I help you today?',
+    suggestedEnglish: 'Hello, I have a reservation under the name… Could you help me check in?',
   },
   'airport:mandarin': {
     starterTitle: '在机场',
     starterPrompt: '寻求帮助或确认你的出行信息。',
     firstAssistantMessage: '您好，今天有什么可以帮您的吗？',
     suggestedUserReply: '您好，我有一个预订，名字是… 能帮我办理登机吗？(néng bāng wǒ bànlǐ dēngjī ma?)',
+    openerEnglish: 'Hello, is there anything I can help you with today?',
+    openerPinyin: 'Nín hǎo, jīntiān yǒu shénme kěyǐ bāng nín de ma?',
+    suggestedEnglish: 'Hello, I have a reservation under the name… Can you help me check in?',
   },
   'restaurant:spanish': {
     starterTitle: 'En el restaurante',
     starterPrompt: 'Saluda al camarero y pide con amabilidad.',
     firstAssistantMessage: '¡Buenas noches! ¿Ya están listos para pedir o necesitan unos minutos más?',
     suggestedUserReply: 'Creo que estamos listos. ¿Me podría traer…?',
+    openerEnglish: 'Good evening! Are you ready to order, or do you need a few more minutes?',
+    suggestedEnglish: 'I think we’re ready. Could you bring me…?',
   },
   'restaurant:mandarin': {
     starterTitle: '在餐厅',
     starterPrompt: '问候服务员并礼貌地点餐。',
-    firstAssistantMessage: '晚上好！您们准备好点菜了吗，还是需要再看几分钟？',
+    firstAssistantMessage: '晚上好！你们准备好点菜了吗，还是需要再看几分钟？',
     suggestedUserReply: '我们准备好了。请给我… (qǐng gěi wǒ…)',
+    openerEnglish: 'Good evening! Are you ready to order, or do you need a few more minutes to look?',
+    openerPinyin: 'Wǎnshang hǎo! Nǐmen zhǔnbèi hǎo diǎncài le ma, háishi xūyào zài kàn jǐ fēnzhōng?',
+    suggestedEnglish: 'We’re ready. Please give me…',
   },
   'travel:spanish': {
     starterTitle: 'En el viaje',
     starterPrompt: 'Pide indicaciones o confirma tu reserva.',
     firstAssistantMessage: 'Hola, ¿necesita ayuda para encontrar algo?',
     suggestedUserReply: 'Sí, ¿me podría decir cómo llegar a…?',
+    openerEnglish: 'Hello, do you need help finding something?',
+    suggestedEnglish: 'Yes, could you tell me how to get to…?',
   },
   'travel:mandarin': {
     starterTitle: '在旅途中',
     starterPrompt: '询问方向或确认你的预订。',
     firstAssistantMessage: '你好，需要帮忙找什么地方吗？',
     suggestedUserReply: '是的，请问怎么去…？(qǐng wèn zěnme qù…?)',
+    openerEnglish: 'Hello, do you need help finding a place?',
+    openerPinyin: 'Nǐ hǎo, xūyào bāngmáng zhǎo shénme dìfang ma?',
+    suggestedEnglish: 'Yes, how do I get to…?',
   },
   'dating:spanish': {
     starterTitle: 'Conócete con alguien',
     starterPrompt: 'Empieza con un saludo amable y una pregunta sencilla.',
     firstAssistantMessage: '¡Hola! Qué bueno conocerte. ¿Cómo va tu día?',
     suggestedUserReply: '¡Hola! Igualmente, encantado/a. Mi día va muy bien, gracias. ¿Y el tuyo?',
+    openerEnglish: 'Hi! It’s great to meet you. How’s your day going?',
+    suggestedEnglish: 'Hi! Likewise, nice to meet you. My day is going very well, thanks. And yours?',
   },
   'dating:mandarin': {
     starterTitle: '认识新朋友',
     starterPrompt: '用友好的问候和一个简单的问题开场。',
     firstAssistantMessage: '你好！很高兴认识你。今天过得怎么样？',
     suggestedUserReply: '你好！我也很高兴认识你。我今天过得很好，谢谢。你呢？(nǐ ne?)',
+    openerEnglish: 'Hello! Nice to meet you. How has your day been?',
+    openerPinyin: 'Nǐ hǎo! Hěn gāoxìng rènshi nǐ. Jīntiān guò de zěnmeyàng?',
+    suggestedEnglish: 'Hello! Nice to meet you too. I’ve had a good day, thanks. And you?',
   },
 };
 
 export function getScenarioStarter(scenarioId: ScenarioId, language: LaunchLanguage): ScenarioStarter {
-  return {
-    ...SCENARIO_STARTERS[scenarioId],
-    ...STARTER_OVERRIDES[`${scenarioId}:${language}`],
-  };
+  const base = SCENARIO_STARTERS[scenarioId];
+  const starter = { ...base, ...STARTER_OVERRIDES[`${scenarioId}:${language}`] };
+  // The English instruction says the same thing, so it doubles as the help for a translated one.
+  return starter.openerEnglish ? { ...starter, promptEnglish: base.starterPrompt } : starter;
 }

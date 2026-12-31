@@ -1,3 +1,5 @@
+import { replyHelpPrompt } from "./replyHelp.ts";
+
 type LearningPath = "business_english" | "spanish" | "mandarin";
 type UserLevel = "beginner" | "intermediate" | "advanced";
 type CoachMode = "practice" | "review";
@@ -18,6 +20,10 @@ const SCENARIO_SUMMARY: Record<string, string> = {
 const ALLOWED_SCENARIOS = Object.keys(SCENARIO_SUMMARY).join(", ");
 const ALLOWED_SKILL_TAGS =
   "clarity | grammar | vocabulary | fluency | natural_phrasing | professional_tone | response_building | conversation_flow | conciseness | politeness";
+
+/** The app receives keyboard dictation as plain text and can't tell it from typing. */
+const DICTATION_RULE =
+  "The learner may be dictating. Never correct punctuation, capitalization, spacing, missing accents, or a word that was probably misheard. Answer what they most likely meant.";
 
 function languageBrief(path: LearningPath): string {
   switch (path) {
@@ -79,7 +85,9 @@ function buildPracticePrompt(
   learningPath: LearningPath,
   userLevel: UserLevel,
   sessionGoal?: string,
+  replyHelp = false,
 ): string {
+  const help = replyHelp ? replyHelpPrompt(learningPath) : { fields: "", rules: [] };
   const scenarioLine =
     SCENARIO_SUMMARY[scenarioId] ??
     "a realistic conversation tailored to the learner's goals.";
@@ -96,6 +104,7 @@ function buildPracticePrompt(
     "- Identify 0–2 soft corrections from the learner's latest message when useful.",
     "- Keep reply concise (2–4 sentences unless the scene genuinely needs more).",
     "- Do not over-correct every error. Prioritize meaning, natural phrasing, and confidence.",
+    `- ${DICTATION_RULE}`,
     "",
     languageBrief(learningPath),
     levelBrief(userLevel),
@@ -105,7 +114,8 @@ function buildPracticePrompt(
     sessionGoal ? "Give extra attention to the special coaching goal while keeping the dialogue natural." : "",
     "",
     "Respond with valid JSON only matching this schema:",
-    '{"reply":"string","corrections":[{"original":"string","improved":"string","explanation":"string"}],"encouragement":"string"}',
+    `{"reply":"string",${help.fields}"corrections":[{"original":"string","improved":"string","explanation":"string"}],"encouragement":"string"}`,
+    ...help.rules,
     "- corrections may be an empty array.",
     "- encouragement is one short supportive sentence.",
   ].join("\n");
@@ -128,6 +138,7 @@ function buildReviewPrompt(
     "",
     "Give the learner a useful debrief that feels specific to what actually happened.",
     "Do not invent mistakes, pronunciation problems, emotions, or facts that are not present in the transcript.",
+    DICTATION_RULE,
     "Do not score the learner. Do not use school-style grades.",
     "Choose one concrete strength and one highest-leverage focus for the next practice.",
     "Assign one standardized strengthTag and one focusTag so Voxa can detect patterns across sessions.",
@@ -157,8 +168,9 @@ export function buildCoachSystemPrompt(
   userLevel: UserLevel,
   mode: CoachMode = "practice",
   sessionGoal?: string,
+  replyHelp = false,
 ): string {
   return mode === "review"
     ? buildReviewPrompt(scenarioId, learningPath, userLevel, sessionGoal)
-    : buildPracticePrompt(scenarioId, learningPath, userLevel, sessionGoal);
+    : buildPracticePrompt(scenarioId, learningPath, userLevel, sessionGoal, replyHelp);
 }

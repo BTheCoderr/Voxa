@@ -24,6 +24,7 @@ import { buildCoachSystemPrompt } from "./prompts.ts";
 import { callGeminiCoach } from "./providers/gemini.ts";
 import { callGroqCoach } from "./providers/groq.ts";
 import type { ChatCoachResponse } from "./providers/types.ts";
+import { REPLY_HELP_TOKENS, wantsReplyHelp } from "./replyHelp.ts";
 import {
   diagnosticsFlags,
   normalizeProviderSecret,
@@ -71,6 +72,8 @@ type CoachRequest = {
   userLevel: UserLevel;
   mode: CoachMode;
   sessionGoal?: string;
+  /** Asks for an English translation with each reply. Sent by app versions that can show it. */
+  includeEnglish?: boolean;
   messages: ChatMessage[];
 };
 
@@ -171,6 +174,7 @@ function parseBody(raw: string, maxInputChars: number): CoachRequest {
     ...(typeof sessionGoal === "string" && sessionGoal.trim()
       ? { sessionGoal: sessionGoal.trim() }
       : {}),
+    includeEnglish: o.includeEnglish === true,
     messages: normalized,
   };
 }
@@ -370,19 +374,21 @@ Deno.serve(async (req) => {
     sessionGoalChars: body.sessionGoal?.length ?? 0,
   }));
 
+  const replyHelp = wantsReplyHelp(body);
   const systemPrompt = buildCoachSystemPrompt(
     body.scenarioId,
     body.learningPath,
     body.userLevel,
     body.mode,
     body.sessionGoal,
+    replyHelp,
   );
 
   try {
     const { result, providerUsed, usedFallback } = await runCoachWithFallback(
       body,
       systemPrompt,
-      maxOutputTokens,
+      maxOutputTokens + (replyHelp ? REPLY_HELP_TOKENS : 0),
     );
     await incrementMessages(userId, usageDate);
     const finishedFreePractice = body.mode === "review" && countUserMessages(body.messages) >= FREE_PRACTICE.minLines;
@@ -396,6 +402,7 @@ Deno.serve(async (req) => {
       usedFallback,
       messageCountAfter: usage.messages + 1,
       replyLength: result.reply.length,
+      replyHelp: replyHelp ? Boolean(result.replyEnglish) : null,
     }));
     return jsonResponse({
       ...result,

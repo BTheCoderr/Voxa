@@ -30,6 +30,8 @@ export type ChatCoachResponse = {
   reply: string;
   corrections: ChatCoachCorrection[];
   encouragement: string;
+  replyEnglish?: string;
+  replyPinyin?: string;
   review?: SessionCoachReview;
 };
 

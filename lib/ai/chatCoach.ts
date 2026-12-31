@@ -164,6 +164,8 @@ export async function fetchChatCoachReply(
     reply,
     corrections: parsedCorrections,
     encouragement: typeof encouragement === 'string' ? encouragement : '',
+    replyEnglish: typeof json.replyEnglish === 'string' ? json.replyEnglish : undefined,
+    replyPinyin: typeof json.replyPinyin === 'string' ? json.replyPinyin : undefined,
     ...(review ? { review } : {}),
     providerUsed:
       typeof json._meta === 'object' &&

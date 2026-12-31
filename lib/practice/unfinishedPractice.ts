@@ -9,7 +9,7 @@ export type UnfinishedPractice = {
   conversationId: string | null;
   situation: string;
   lessonId?: string;
-  messages: { id: string; role: 'user' | 'assistant'; text: string }[];
+  messages: { id: string; role: 'user' | 'assistant'; text: string; english?: string; pinyin?: string }[];
   corrections: ChatCoachCorrection[];
   correctionCount: number;
   elapsedSeconds: number;

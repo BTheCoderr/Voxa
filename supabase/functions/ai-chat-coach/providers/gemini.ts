@@ -1,4 +1,5 @@
 import { normalizeProviderSecretOrThrow } from "../envNormalize.ts";
+import { readReplyHelp } from "../replyHelp.ts";
 import type { ChatCoachResponse, CoachProviderParams, CoachSkillTag } from "./types.ts";
 
 const COACH_SKILL_TAGS = new Set<CoachSkillTag>([
@@ -69,6 +70,7 @@ function parseCoachJson(raw: string): ChatCoachResponse {
 
   return {
     reply,
+    ...readReplyHelp(parsed, reply),
     corrections,
     encouragement: encouragement || "Nice effort — keep going.",
     ...(review ? { review } : {}),

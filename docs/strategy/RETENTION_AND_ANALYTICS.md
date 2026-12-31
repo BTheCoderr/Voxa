@@ -12,6 +12,7 @@ PostHog holds app events. RevenueCat is the only correct source for trials turni
 | First conversation | `text_session_started` | PostHog | Ready. Now carries language, level and whether they wrote their own situation |
 | First correction | `correction_received` | PostHog | Ready |
 | First completed session | `text_session_completed` | PostHog | Ready. Now carries language, level, Plus and number of lines |
+| Needed English | `english_help_shown` | PostHog | New |
 | Came back unfinished | `practice_resumed` | PostHog | New |
 | Return visit | Any screen view on a later day | PostHog | Ready |
 | Saw the Plus screen | `paywall_viewed`, with where from | PostHog, RevenueCat | Ready |
@@ -37,7 +38,7 @@ Not created yet. These use the events above and need no code.
 | Question | Number | Act when |
 |---|---|---|
 | Do people reach value? | Started to finished first practice | Under half finish. Watch five people use it before changing anything |
-| Are beginners lost? | Same, by level and language | Beginner Spanish or Mandarin is 10 points lower. Ship "Show in English" first |
+| Are beginners lost? | Same, by level and language | Beginner Spanish or Mandarin is 10 points lower. Check whether they open "Show in English" |
 | Does their own situation help? | Return on a later day, with and without | People who write one choose to, so treat any gap as a hint, not proof |
 | Is one free practice enough? | `paywall_viewed` to trial | Read with return visits, never alone |
 | Do trials feel fair? | Refund rate and cancellations by plan, in RevenueCat | Any plan stands out |

@@ -23,7 +23,7 @@ The reviews support the need (124 praise speaking practice, 31 mention confidenc
 
 ## Who Voxa isn't for yet
 
-- Complete beginners in Spanish or Mandarin, until help in English exists
+- Complete beginners in Spanish or Mandarin, until help in English is live and checked
 - Anyone who wants a live spoken call or pronunciation marks
 - Children
 

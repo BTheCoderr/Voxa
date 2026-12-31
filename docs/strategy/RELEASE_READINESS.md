@@ -7,9 +7,9 @@
 | Check | Result |
 |---|---|
 | Type check | Pass |
-| Unit tests | 86 of 86 pass |
+| Unit tests | 91 of 91 pass |
 | App settings check | Pass |
-| Browser run with a mock server | Pass: long messages, resume, own situation, level change, Home, plan screens |
+| Browser run with a mock server | Pass: long messages, resume, own situation, level change, Show in English, Home, plan screens |
 | Mobile CI on GitHub | **Doesn't run** for PR 46, because it only runs on pull requests into `main`. The checks above were run by hand |
 | Lint | The app has no lint script |
 | Expo Doctor | 18 of 20 pass. The other 2 couldn't run |
@@ -43,6 +43,7 @@ A browser preview shows layout and logic. It proves nothing about sound, dictati
 5. Submit the app with the three plans, set to manual release
 6. When approved, release it, then deploy `ai-chat-coach` and `elevenlabs-tts` straight after
 7. Buy a plan with a real account and check that practice works
+8. Do one practice in Spanish and one in Mandarin. Every coach reply has "Show in English", and the English and pinyin match
 
 Merging to `main` publishes the website. If step 1 is done, it doesn't touch the server.
 
@@ -53,6 +54,7 @@ Merging to `main` publishes the website. If step 1 is done, it doesn't touch the
 - [ ] Practice with typed and dictated lines, with one very long line
 - [ ] Write a situation. The coach's questions fit it
 - [ ] Change the level mid-practice. The next reply is simpler
+- [ ] Tap "Show in English" on a Spanish and a Mandarin opening line. Later replies get it only after the server update
 - [ ] Close the app mid-practice, reopen it, and continue from Home
 - [ ] Take a phone call while a reply is being read aloud
 - [ ] Turn on airplane mode mid-practice. The message can be sent again after reconnecting

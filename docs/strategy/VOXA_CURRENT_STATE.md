@@ -6,7 +6,7 @@ Checked 2026-12-31 from the code on `claude/project-thread-rye9v7`, plus a read 
 
 ## Summary
 
-Voxa is a typed or dictated conversation coach with 9 situations and 3 languages (Business English, Spanish, Mandarin). Replies can be read aloud. The strongest parts are gentle level-aware corrections, a recap without scores, and a clear plan screen. The biggest holes are no live voice, no help in English when a beginner gets lost, and no measured learning result.
+Voxa is a typed or dictated conversation coach with 9 situations and 3 languages (Business English, Spanish, Mandarin). Replies can be read aloud. The strongest parts are gentle level-aware corrections, a recap without scores, and a clear plan screen. The biggest holes are no live voice and no measured learning result.
 
 | Area | State | Detail |
 |---|---|---|
@@ -20,7 +20,7 @@ Voxa is a typed or dictated conversation coach with 9 situations and 3 languages
 | Situations | Fully implemented | Job interview, business meeting, networking, small talk, airport, restaurant, customer support, travel, dating. The first coach line is the same every time |
 | Own situation | New on this branch | "What are you preparing for?" is sent with that practice only |
 | Corrections | Partial | 0 to 2 per reply, with a reason. The recap keeps only one phrase |
-| Help in English for beginners | Missing | Correction reasons are in English, but the coach's own Spanish or Mandarin reply has no translation |
+| Help in English for beginners | Built, server not updated | "Show in English" under coach lines, with pinyin for Mandarin |
 | Personalization | Partial | Level, focus and recurring skill tags (`coachMemory`, `correctionMastery`, `adaptiveDifficulty`). It doesn't remember what someone talked about |
 | Weekly plan and daily practice | Works in code | `weeklyCoachPlan.ts`, Home card |
 | Guided lessons | Works in code | Reading lessons, free, saved to the account |
@@ -32,7 +32,7 @@ Voxa is a typed or dictated conversation coach with 9 situations and 3 languages
 | Database and security | Fully implemented | Row-level security, 12 migrations, server-side limits, account deletion. Apple disconnect on deletion needs three server secrets |
 | Website | Built, not published | Real privacy, terms and support pages are on this branch |
 | App Store listing | Live, old version | [Listing](https://apps.apple.com/app/voxa-ai-speaking-practice/id6771445659) has no ratings yet |
-| Automated tests | Fully implemented | 86 unit tests. No automatic test drives the app on a phone. Mobile CI runs only for pull requests into `main`, so not for PR 46 |
+| Automated tests | Fully implemented | 91 unit tests. No automatic test drives the app on a phone. Mobile CI runs only for pull requests into `main`, so not for PR 46 |
 
 ## Broken things found in this audit
 

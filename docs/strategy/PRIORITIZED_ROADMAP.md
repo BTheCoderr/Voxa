@@ -4,13 +4,13 @@ Each idea is scored 1 to 5 on six things, then weighted to 100: demand 25%, rete
 
 | Idea | Demand | Retention | Subs | Different | Learning | Ease | Score | Confidence | Priority |
 |---|---|---|---|---|---|---|---|---|---|
-| Show the coach's reply in English | 4 | 4 | 3 | 3 | 5 | 4 | **77** | Medium | P1, needs approval |
+| Show the coach's reply in English | 4 | 4 | 3 | 3 | 5 | 4 | **77** | Medium | P1, **built**, server not updated |
 | Practice your own situation | 3 | 4 | 4 | 3 | 4 | 5 | **74** | Medium | P1, **built** |
 | Change the coach level any time | 4 | 4 | 3 | 2 | 4 | 5 | **73** | Medium | P1, **built** |
 | Clear billing and a trial reminder | 5 | 3 | 4 | 3 | 1 | 5 | **71** | High | P1, **built** |
 | Live voice conversation | 4 | 4 | 4 | 2 | 4 | 1 | **68** | Medium | P3, needs approval and a cost test |
 | Say it again, next to your first try | 2 | 3 | 3 | 3 | 5 | 4 | **63** | Low | P2 |
-| Tell the coach a line was dictated | 3 | 3 | 2 | 3 | 4 | 4 | **62** | Medium | P1, needs a server update |
+| Tell the coach a line was dictated | 3 | 3 | 2 | 3 | 4 | 4 | **62** | Medium | P1, **built**, server not updated |
 | Several opening lines per situation | 3 | 4 | 2 | 2 | 3 | 4 | **60** | Medium | P2 |
 | Better correction patterns screen | 2 | 3 | 3 | 3 | 4 | 4 | **60** | Low | P2 |
 | Continue an unfinished practice | 3 | 4 | 2 | 2 | 2 | 5 | **59** | Medium | P1, **built** |
@@ -32,8 +32,8 @@ Each idea is scored 1 to 5 on six things, then weighted to 100: demand 25%, rete
 
 | Item | Depends on | Accepted when | We expect |
 |---|---|---|---|
-| Show in English | Approval, server update | A tap under a Spanish or Mandarin reply shows its meaning, and pinyin for Mandarin. It works at every level, uses no extra practice, and says so if it fails. Business English doesn't show it | More beginners finish a first practice |
-| Dictated lines | Same server update | Punctuation, spelling and capitals in a dictated line are never "corrected" | Fewer wrong corrections |
+| Show in English, built | Server update, a real AI check, a fluent read of the opening lines | A tap under a Spanish or Mandarin reply shows its meaning, and pinyin for Mandarin. It works at every level, uses no extra practice, and says so if it fails. Business English doesn't show it | More beginners finish a first practice |
+| Dictated lines, built | Same server update | Punctuation, spelling and capitals in a dictated line are never "corrected" | Fewer wrong corrections |
 | Real store test of trial and renewal text | Build 9, sandbox account | Trial date, reminder, cancel and expiry match Apple's own screen | Fewer surprise charges |
 
 **Cost of "Show in English":** the translation can come with the reply, so no extra request. That adds roughly the reply's length again to what the model writes. At about $1 per 1,000 messages today, even doubling it stays near $2 per 1,000. This is an estimate to confirm in testing.
@@ -51,6 +51,6 @@ Several openings, say it again, the correction patterns screen, forgiving streak
 
 1. Build 9 with today's fixes, on a phone
 2. Server update and release, in the order in [RELEASE_READINESS.md](RELEASE_READINESS.md)
-3. Show in English and dictated lines
+3. Check Show in English and dictated lines with the real AI, as part of that server update
 4. Two to four weeks of real numbers
 5. Pick from P2
