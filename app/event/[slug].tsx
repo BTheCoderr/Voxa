@@ -127,7 +127,7 @@ function EventPage({ event }: { event: PracticeEvent }) {
           </VoxaText>
         </>
       ) : (
-        <VoxaButton title={t('Practice something now')} onPress={() => router.replace(signedIn ? '/(app)/(tabs)/library' : '/')} />
+        <VoxaButton title={t('Practice something now')} onPress={() => router.replace(signedIn ? '/(app)/(tabs)/library?view=conversations' : '/')} />
       )}
     </ScrollScreen>
   );
