@@ -27,6 +27,7 @@ export default function AppLayout() {
           animation: 'slide_from_bottom',
         }}
       />
+      <Stack.Screen name="guide/[guideId]" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="lesson-map" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="lesson/[lessonId]" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen

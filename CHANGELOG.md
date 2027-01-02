@@ -10,6 +10,7 @@ The repository mobile configuration is currently version **1.0.0**. The product 
 
 Realtime voice remains disabled.
 
+- Library: a Learn section with 24 teaching guides for Business English, Spanish and Mandarin. Each explains one idea, shows common mistakes, checks understanding, asks for the lines from memory and leads into a conversation. Needs a fluent read before release.
 - Redesign: plum, ivory, lavender and apricot across every screen, with the folded V icon and a plum launch screen.
 - Navigation: Home now leads with today’s practice; scenarios move to a new Library tab and difficulty lives in Profile.
 - Practice: corrections show what you said, a better version with only the change marked, the reason, and replay. The recap leads with one phrase to keep.

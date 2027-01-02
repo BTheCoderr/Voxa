@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GuideLibrary } from '@/components/guides/GuideLibrary';
 import { GuidedLessonsCard } from '@/components/lessons/GuidedLessonsCard';
 import { ScreenshotMarketingBanner } from '@/components/marketing/ScreenshotMarketingBanner';
 import { LanguagePathPicker } from '@/components/practice/LanguagePathPicker';
@@ -11,6 +12,7 @@ import { ScenarioRow } from '@/components/scenario/ScenarioRow';
 import { BetaDisclaimer } from '@/components/ui/BetaDisclaimer';
 import { GradientBackground } from '@/components/ui/GradientBackground';
 import { ScreenLoading } from '@/components/ui/ScreenStates';
+import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { VoxaText } from '@/components/ui/VoxaText';
 import {
   SCENARIOS,
@@ -46,8 +48,11 @@ async function loadLibrary(language: LaunchLanguage): Promise<LibraryState> {
   return { language, lessonLevel, completedLessonIds };
 }
 
+/** Learn: guides and lessons. Conversations: every scenario. `?view=conversations` opens the second. */
 export default function LibraryScreen() {
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ view?: string }>();
+  const view = params.view === 'conversations' ? 'conversations' : 'learn';
   const [library, setLibrary] = useState<LibraryState | null>(null);
   const [topic, setTopic] = useState<ScenarioTopic | 'all'>('all');
 
@@ -98,48 +103,67 @@ export default function LibraryScreen() {
   return (
     <GradientBackground>
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.scroll,
           { paddingTop: insets.top + spacing.lg, paddingBottom: spacing.xxl },
         ]}
         showsVerticalScrollIndicator={false}>
-        <VoxaText variant="hero">{t('Conversations')}</VoxaText>
+        <VoxaText variant="hero" accessibilityRole="header">
+          {t('Library')}
+        </VoxaText>
 
         <LanguagePathPicker value={library.language} onChange={(next) => void selectLanguage(next)} />
 
-        <View style={styles.topics}>
-          <TopicChip label={t('All')} active={topic === 'all'} onPress={() => setTopic('all')} />
-          {SCENARIO_TOPICS.map((option) => (
-            <TopicChip
-              key={option.id}
-              label={t(option.label)}
-              active={topic === option.id}
-              onPress={() => setTopic(option.id)}
-            />
-          ))}
-        </View>
+        <SegmentTabs
+          tabs={[
+            { id: 'learn', label: t('Learn') },
+            { id: 'conversations', label: t('Conversations') },
+          ]}
+          value={view}
+          onChange={(next) => router.setParams({ view: next })}
+        />
 
-        {isScreenshotMode() ? <ScreenshotMarketingBanner /> : null}
+        {view === 'learn' ? (
+          <>
+            <GuideLibrary key={library.language} language={library.language} level={library.lessonLevel} />
+            <View style={styles.lessons}>
+              <GuidedLessonsCard
+                language={library.language}
+                level={library.lessonLevel}
+                completedIds={library.completedLessonIds}
+              />
+            </View>
+          </>
+        ) : (
+          <>
+            <View style={styles.topics}>
+              <TopicChip label={t('All')} active={topic === 'all'} onPress={() => setTopic('all')} />
+              {SCENARIO_TOPICS.map((option) => (
+                <TopicChip
+                  key={option.id}
+                  label={t(option.label)}
+                  active={topic === option.id}
+                  onPress={() => setTopic(option.id)}
+                />
+              ))}
+            </View>
 
-        <View>
-          {scenarios.map((scenario) => (
-            <ScenarioRow
-              key={scenario.id}
-              scenario={scenario}
-              onPress={() => startScenario(scenario.id)}
-            />
-          ))}
-        </View>
+            {isScreenshotMode() ? <ScreenshotMarketingBanner /> : null}
 
-        <View style={styles.lessons}>
-          <GuidedLessonsCard
-            language={library.language}
-            level={library.lessonLevel}
-            completedIds={library.completedLessonIds}
-          />
-        </View>
+            <View>
+              {scenarios.map((scenario) => (
+                <ScenarioRow
+                  key={scenario.id}
+                  scenario={scenario}
+                  onPress={() => startScenario(scenario.id)}
+                />
+              ))}
+            </View>
 
-        {!isScreenshotMode() && !isVoicePracticeMode() ? <PracticeModeFraming /> : null}
+            {!isScreenshotMode() && !isVoicePracticeMode() ? <PracticeModeFraming /> : null}
+          </>
+        )}
 
         <BetaDisclaimer compact />
       </ScrollView>

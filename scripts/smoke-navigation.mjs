@@ -15,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { PRACTICE_EVENTS } from '../constants/events.ts';
+import { findGuide } from '../constants/guides/index.ts';
 import { session, startStandIn } from './web-stand-in.mjs';
 
 const require = createRequire(import.meta.url);
@@ -82,7 +83,8 @@ const SCREENS = {
   'legal/privacy.tsx': ['/legal/privacy', /Privacy/],
   'legal/terms.tsx': ['/legal/terms', /Terms/],
   '(app)/(tabs)/index.tsx': ['/?tab', /coming up/i, 'returning'],
-  '(app)/(tabs)/library.tsx': ['/library', /Difficult conversation/],
+  '(app)/(tabs)/library.tsx': ['/library', /Ser and estar|Tell me about yourself/],
+  '(app)/guide/[guideId].tsx': ['/guide/es_guide_ser_estar', /The pattern/],
   '(app)/(tabs)/progress.tsx': ['/progress', /Your progress/],
   '(app)/(tabs)/profile.tsx': ['/profile', /Coach settings/],
   '(app)/coaching.tsx': ['/coaching', /Playback speed/],
@@ -100,6 +102,7 @@ const SCREENS = {
   '(app)/debug-health.tsx': ['/debug-health', /.{3}/],
   'event/[slug].tsx': ['/event/nope', /Event not found/],
 };
+const more = [['/library?view=conversations', /Difficult conversation/], ['/guide/zh_guide_bu_mei', /Common mistakes/], ['/guide/nope', /Guide not found/]];
 const events = PRACTICE_EVENTS.map(({ slug, name }) => [`/event/${slug}`, new RegExp(name)]);
 
 const failures = [];
@@ -166,7 +169,7 @@ const warm = (page, url) =>
   }, url);
 
 async function visitAll(kind) {
-  const list = [...Object.values(SCREENS), ...events].filter(([, , only]) => !only || only === kind);
+  const list = [...Object.values(SCREENS), ...more, ...events].filter(([, , only]) => !only || only === kind);
   const lanes = Array.from({ length: 4 }, (_, lane) => list.filter((_, index) => index % 4 === lane));
   await Promise.all(
     lanes.map(async (lane) => {
@@ -195,7 +198,7 @@ async function warmEvents() {
 /** 200% text on a phone leaves half the width. Nothing may be cut off sideways. */
 async function largeText() {
   const { context, page, problems } = await open('returning', { width: 195, height: 422 });
-  for (const [url, expected] of [['/', /coming up/i], ['/prepare', /Job interview/], ['/coaching', /Playback/], ['/phrases', /Saved/], ['/plus', /Voxa/], events[0]]) {
+  for (const [url, expected] of [['/', /coming up/i], ['/prepare', /Job interview/], ['/coaching', /Playback/], ['/phrases', /Saved/], ['/library', /Open guide/], ['/guide/es_guide_past', /The pattern/], ['/plus', /Voxa/], events[0]]) {
     await page.goto(BASE + url);
     await check(`large text ${url}`, page, problems, expected);
     const wide = await page.evaluate(() =>
@@ -301,6 +304,47 @@ async function practice() {
   await context.close();
 }
 
+/** Find a guide, learn it, miss a question, fix it, recall the lines, then use them with the coach. */
+async function learn() {
+  const { context, page, problems } = await open('returning');
+  const button = (name) => page.getByRole('button', { name }).last();
+  const tab = (name) => page.getByRole('tab', { name, exact: true }).last();
+  const guide = findGuide('es_guide_gustar');
+  await page.addInitScript(() => localStorage.setItem('@voxa/preferences/v1/language', 'spanish'));
+  await page.goto(`${BASE}/library`);
+  await page.getByLabel('Search the guides').fill('encanta');
+  await button(guide.title).click();
+  await check('guide', page, problems, /Yo gusto la música/);
+  await button('Check yourself').click();
+  for (const [index, { answer, options }] of guide.check.entries()) {
+    await page.getByRole('button', { name: options[index === 0 ? (answer + 1) % options.length : answer], exact: true }).last().click();
+  }
+  await check('a missed question is explained', page, problems, /Not this time[^]*two of them: gustan/);
+  await accessibility('answered questions', page);
+  await button('Try the missed ones again').click();
+  await page.getByRole('button', { name: guide.check[0].options[guide.check[0].answer], exact: true }).last().click();
+  await check('guide finished', page, problems, /Completed[^]*say it without looking/);
+  await button('Go to Say it').click();
+  if ((await page.innerText('body')).includes(guide.examples[0].text)) fail('the answer shows before the learner tries');
+  await button(`Show the answer: ${guide.examples[0].means}`).click();
+  await check('recall', page, problems, new RegExp(guide.examples[0].text));
+  await accessibility('recall', page);
+  await button('Save all for review').click();
+  await check('saved together', page, problems, /Saved for review/);
+  await button('Start practice').click();
+  await page.getByRole('button', { name: 'Start text practice' }).click();
+  await page.getByLabel('Your line').fill('Me gusta el cine');
+  await button('Send').click();
+  await check('practice from a guide', page, problems, /What did you learn from it/);
+  const sent = coach.requests.find(({ messages }) => messages.at(-1).content === 'Me gusta el cine');
+  if (sent?.learningPath !== 'spanish' || !sent.sessionGoal?.includes(guide.mission)) fail('the coach did not get the guide’s task');
+  await page.goto(`${BASE}/library`);
+  await check('progress is kept', page, problems, /1 of 8 guides finished/);
+  await tab('Conversations').click();
+  await check('conversations', page, problems, /Difficult conversation/);
+  await context.close();
+}
+
 /** Every event opens its own practices, and one event is played from the link to its recap. */
 async function playEvents() {
   const { context, page, problems } = await open('returning');
@@ -343,7 +387,7 @@ async function playEvents() {
 async function noServices() {
   const { context, page, problems } = await open('returning');
   await context.route(/\/(auth|rest|functions)\/v1\//, (route) => route.abort());
-  for (const [url, expected] of [['/', /coming up/i], ['/library', /Difficult/], ['/lesson-map', /Guided/], ['/progress', /progress/i], ['/profile', /Coach settings/]]) {
+  for (const [url, expected] of [['/', /coming up/i], ['/library', /Open guide/], ['/library?view=conversations', /Difficult/], ['/guide/be_guide_star', /The pattern/], ['/lesson-map', /Guided/], ['/progress', /progress/i], ['/profile', /Coach settings/]]) {
     await page.goto(BASE + url);
     await check(`no services ${url}`, page, problems, expected);
   }
@@ -394,6 +438,7 @@ await Promise.all([
   journey('large text', largeText),
   journey('onboarding', onboarding),
   journey('practice', practice),
+  journey('learning from a guide', learn),
   journey('playing events', playEvents),
   journey('no services', noServices),
   journey('silent services', silentServices),
